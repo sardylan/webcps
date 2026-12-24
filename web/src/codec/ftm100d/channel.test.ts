@@ -13,16 +13,16 @@ import {
   writeChannel,
   type ChannelEdit,
 } from './channel'
-import { fixture } from '../fixtures.test-helper'
 import { loadImage, type RadioImage } from './image'
+import { fullBackup, memoryBackup, ODD_SLOT } from './sample.test-helper'
 
-const load = (name: 'CLNFTM100D.dat' | 'MEMFTM100D.dat'): RadioImage => {
-  const r = loadImage(name, fixture(name))
+const load = (fileName: string, bytes: Uint8Array): RadioImage => {
+  const r = loadImage(fileName, bytes)
   if (!r.ok) throw new Error(r.error)
   return r.value
 }
 
-const full = load('CLNFTM100D.dat')
+const full = load('CLNFTM100D.dat', fullBackup())
 
 const changedOffsets = (a: RadioImage, b: RadioImage): number[] =>
   [...a.bytes].flatMap((v, i) => (v === b.bytes[i] ? [] : [i]))
@@ -45,17 +45,17 @@ describe('readChannel', () => {
   it('reads the sample channels', () => {
     const channels = readChannels(full)
     expect(channels).toHaveLength(SLOT_COUNT)
-    expect(channels.filter((c) => c.used)).toHaveLength(91)
+    expect(channels.filter((c) => c.used)).toHaveLength(11)
 
     const simp = readChannel(full, 518)
     expect(simp).toMatchObject({ used: true, name: 'Simp V1', rxHz: 145_550_000, duplex: 'simplex', band: 1 })
 
     const repeater = readChannel(full, 557)
-    expect(repeater).toMatchObject({ name: 'IR0EO', rxHz: 145_625_000, duplex: 'minus', offsetHz: 600_000 })
+    expect(repeater).toMatchObject({ name: 'RPT 1', rxHz: 145_625_000, duplex: 'minus', offsetHz: 600_000 })
 
     const sat = readChannel(full, 642)
     expect(sat).toMatchObject({
-      name: 'PO-101 1',
+      name: 'SAT-1  1',
       rxHz: 145_900_000,
       duplex: 'split',
       txHz: 437_490_000,
@@ -71,7 +71,7 @@ describe('readChannel', () => {
   })
 
   it('reads the same channels from a memory backup', () => {
-    const memory = load('MEMFTM100D.dat')
+    const memory = load('MEMFTM100D.dat', memoryBackup())
     const strip = (slot: number) => {
       const { record, ...rest } = readChannel(memory, slot)
       return { ...rest, record: [...record] }
@@ -80,7 +80,7 @@ describe('readChannel', () => {
       const { record, ...rest } = readChannel(full, slot)
       return { ...rest, record: [...record] }
     }
-    ;[0, 518, 557, 642, 718, 1035].forEach((slot) => expect(strip(slot)).toEqual(stripFull(slot)))
+    ;[0, 518, 557, 642, ODD_SLOT, 1035].forEach((slot) => expect(strip(slot)).toEqual(stripFull(slot)))
   })
 })
 
@@ -92,6 +92,14 @@ describe('writeChannel', () => {
         const r = writeChannel(full, c.slot, editOf(c))
         expect(r.ok && changedOffsets(full, r.value)).toEqual([])
       })
+  })
+
+  it('keeps the bits and the name it does not understand when another field changes', () => {
+    const c = readChannel(full, ODD_SLOT)
+    expect(c.nameExact).toBe(false)
+    const r = writeChannel(full, ODD_SLOT, { ...editOf(c), powerCode: 1 })
+    if (!r.ok) throw new Error(r.error)
+    expect(changedOffsets(full, r.value)).toEqual([0x800 + ODD_SLOT * 16 + 9])
   })
 
   it('changes only the edited fields', () => {
@@ -152,7 +160,7 @@ describe('writeChannel', () => {
     expect((c.record[11] ?? 0) & 0x80).toBe(0x80)
   })
 
-  it('writes the fields of the record layout (ftm100d-dat-format.md §3)', () => {
+  it('writes the fields of the record layout', () => {
     const c = readChannel(full, 557)
     const r = writeChannel(full, 557, {
       ...editOf(c),

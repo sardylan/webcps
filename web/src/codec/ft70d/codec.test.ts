@@ -108,7 +108,7 @@ describe('frequencies', () => {
 
 describe('names', () => {
   it('uses the radio table and 0xFF padding', () => {
-    expect(encodeName('IR0 #1').slice(0, 7)).toEqual(Uint8Array.of(0x49, 0x52, 0x30, 0x20, 0xff, 0x31, 0xff))
+    expect(encodeName('RPT #1').slice(0, 7)).toEqual(Uint8Array.of(0x52, 0x50, 0x54, 0x20, 0xff, 0x31, 0xff))
     expect(decodeName(encodeName('AB-12/Ω'))).toEqual({ text: 'AB-12/Ω', exact: true })
     expect(decodeName(Uint8Array.of(0x41, 0x61, 0xff))).toEqual({ text: 'A?', exact: false })
   })
@@ -152,7 +152,7 @@ describe('channels', () => {
       digital: 'dn',
       powerCode: 1,
       skipCode: 1,
-      name: 'IR0UGN',
+      name: 'RPT-70',
       showName: true,
     })
   })
@@ -164,8 +164,8 @@ describe('channels', () => {
   })
 
   it('writes a channel touching only its record and directory byte', () => {
-    const edited = write(image, 1, { rxHz: 145_612_500, duplex: 'minus', offsetHz: 600_000, name: 'IR0EO', digital: 'analog', skipCode: 0 })
-    expect(readChannel(edited, 1)).toMatchObject({ rxHz: 145_612_500, offsetHz: 600_000, name: 'IR0EO', digital: 'analog', skipCode: 0, toneIndex: 8 })
+    const edited = write(image, 1, { rxHz: 145_612_500, duplex: 'minus', offsetHz: 600_000, name: 'RPT 2', digital: 'analog', skipCode: 0 })
+    expect(readChannel(edited, 1)).toMatchObject({ rxHz: 145_612_500, offsetHz: 600_000, name: 'RPT 2', digital: 'analog', skipCode: 0, toneIndex: 8 })
     expect(diff(image.bytes, edited.bytes).every((i) => (i >= 11_616 && i < 11_648) || i === 10_241)).toBe(true)
     expect(isChanged(image, edited, 1)).toBe(true)
     expect(isChanged(image, edited, 0)).toBe(false)
@@ -200,7 +200,7 @@ describe('channels', () => {
 
   it('switches channels off and on, keeping the data', () => {
     const off = setEnabled(image, 1, false)
-    expect(readChannel(off, 1)).toMatchObject({ used: false, name: 'IR0UGN', skipCode: 1 })
+    expect(readChannel(off, 1)).toMatchObject({ used: false, name: 'RPT-70', skipCode: 1 })
     expect(setEnabled(off, 1, true).bytes).toEqual(image.bytes)
     const fresh = setEnabled(image, 2, true)
     expect(readChannel(fresh, 2)).toMatchObject({ used: true, valid: true, rxHz: 145_000_000 })
@@ -226,7 +226,7 @@ describe('channels', () => {
 describe('settings', () => {
   it('reads the callsign and the menu values', () => {
     const s = readSettingsEdit(image)
-    expect(s.callsign).toBe('IK0ABC')
+    expect(s.callsign).toBe('N0CALL')
     expect(s.menu.micGain).toBe(4)
     expect(s.menu.apo).toBe(3)
   })
@@ -234,9 +234,9 @@ describe('settings', () => {
   it('writes only what changed, within the settings regions', () => {
     const s = readSettingsEdit(image)
     expect(writeSettings(image, s)).toEqual({ ok: true, value: image })
-    const r = writeSettings(image, { ...s, callsign: 'IK0ABC/P', menu: { ...s.menu, micGain: 8, pagerRx1: 5 } })
+    const r = writeSettings(image, { ...s, callsign: 'N0CALL/P', menu: { ...s.menu, micGain: 8, pagerRx1: 5 } })
     if (!r.ok) throw new Error(r.error)
-    expect(readSettingsEdit(r.value)).toMatchObject({ callsign: 'IK0ABC/P', menu: { micGain: 8, pagerRx1: 5 } })
+    expect(readSettingsEdit(r.value)).toMatchObject({ callsign: 'N0CALL/P', menu: { micGain: 8, pagerRx1: 5 } })
     expect(r.value.bytes[1088 + 72]).toBe(4)
     expect(diff(image.bytes, r.value.bytes)).toEqual([1088 + 72, 1088 + 141, 52_928 + 12, 52_928 + 13])
     expect(settingsChanged(image, r.value)).toBe(true)
@@ -253,7 +253,7 @@ describe('settings', () => {
 
   it('refuses invalid values', () => {
     const s = readSettingsEdit(image)
-    expect(validateSettings({ ...s, callsign: '/IK0ABC' }, s).callsign).toBeDefined()
+    expect(validateSettings({ ...s, callsign: '/N0CALL' }, s).callsign).toBeDefined()
     expect(validateSettings({ ...s, menu: { ...s.menu, pagerRx1: 60 } }, s)['menu.pagerRx1']).toBe('1 to 50')
     expect(validateSettings({ ...s, menu: { ...s.menu, micGain: 9 } }, s)['menu.micGain']).toBeDefined()
   })

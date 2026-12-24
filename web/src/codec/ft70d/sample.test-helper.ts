@@ -1,5 +1,5 @@
-// Test helper: an FT-70D buffer built from doc/analysis/FT70D/ft70d-format.md, with the blocks the radio sums holding their
-// sums, memory 1 as the radio's record of a new memory and a few channels written.
+// Test helper: an FT-70D buffer made up here, not read from a radio: the blocks the radio sums hold their
+// sums, memory 1 is the radio's record of a new memory, and a few channels are written.
 import { BUFFER_SIZE, ID_LENGTH, transferChecksum } from './image'
 
 const sumInto = (buffer: Uint8Array, offset: number, length: number) => {
@@ -23,11 +23,11 @@ export const sampleBuffer = (): Uint8Array => {
   // Memory 1: the default record, in use.
   buffer.set(DEFAULT_RECORD, 11_584)
   buffer[10_240] = 0x03
-  // Memory 2: "IR0UGN" 430.0625 MHz (12.5 kHz step), −1.6 MHz, tone SQL 88.5 Hz, DN, low power,
+  // Memory 2: "RPT-70" 430.0625 MHz (12.5 kHz step), −1.6 MHz, tone SQL 88.5 Hz, DN, low power,
   // skipped.
   buffer.set(
     Uint8Array.of(
-      0x85, 0x14, 0x43, 0x00, 0x62, 0x62, 0x00, 0x00, ...[...'IR0UGN'].map((c) => c.charCodeAt(0)), ...new Array<number>(10).fill(0xff),
+      0x85, 0x14, 0x43, 0x00, 0x62, 0x62, 0x00, 0x00, ...[...'RPT-70'].map((c) => c.charCodeAt(0)), ...new Array<number>(10).fill(0xff),
       0x00, 0x16, 0x00, 0x08, 0x00, 0x0d, 0x00, 0x18,
     ),
     11_584 + 32,
@@ -37,8 +37,8 @@ export const sampleBuffer = (): Uint8Array => {
   buffer.set(DEFAULT_RECORD, 43_584)
   buffer.set(Uint8Array.of(0x14, 0x40, 0x00), 43_584 + 2)
   buffer[10_240 + 1000] = 0x02
-  // Settings: callsign "IK0ABC", mic gain level 5, APO 1.5 h.
-  buffer.set([...'IK0ABC'].map((c) => c.charCodeAt(0)), 52_928 + 6)
+  // Settings: callsign "N0CALL", mic gain level 5, APO 1.5 h.
+  buffer.set([...'N0CALL'].map((c) => c.charCodeAt(0)), 52_928 + 6)
   buffer[1088 + 141] = 4
   buffer[1088 + 115] = 3
   return buffer
