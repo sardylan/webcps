@@ -5,9 +5,10 @@ SHOULD and MAY are used as in RFC 2119.
 
 ## The project
 
-WebCPS is a **static web application with no backend** (React + TypeScript + Vite, in `web/`)
-that edits the memory channels and settings of radios, from a file or through the radio's cable
-(Web Serial). [`README.md`](README.md) says what it does and how to run it.
+WebCPS is a **Web CPS**: a web portal to program radios directly from the browser, through the
+radio's cable (Web Serial) or from a file. It is a **static web application with no backend**
+(React + TypeScript + Vite, in `web/`). [`RADIO.md`](RADIO.md) lists the supported radios, and
+[`DEVELOP.md`](DEVELOP.md) says how to run, check and host it.
 
 | Path | Content |
 |------|---------|
@@ -35,7 +36,7 @@ that edits the memory channels and settings of radios, from a file or through th
 
 **To add a radio:** its codec, protocol and model, an entry in `devices.ts`,
 `web/<brand>/<radio>.html` and `web/src/pages/<brand>/<radio>.tsx`. **To add a brand:** an entry in
-`devices.ts` and `web/<brand>.html`.
+`devices.ts` and `web/<brand>.html`. Both also go in [`RADIO.md`](RADIO.md).
 
 ## Tools and checks
 
@@ -45,19 +46,6 @@ that edits the memory channels and settings of radios, from a file or through th
 
 ## Git
 
-- **Commits** follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/):
-  `type(scope): description`, in the imperative. Types: `feat`, `fix`, `docs`, `refactor`, `test`,
-  `perf`, `build`, `ci`, `chore`. The scope is optional (`ft70d`, `ftm100d`, `ui`, `serial`). An
-  incompatible change has `!` before the colon and a `BREAKING CHANGE:` footer.
-- **Versions** follow [Semantic Versioning 2.0.0](https://semver.org), the same in
-  `web/package.json` and `web/package-lock.json`. A release is a tag `vMAJOR.MINOR.PATCH` on
-  `main`; a published tag is never moved.
-- **Branches** follow Gitflow, and changes arrive through pull requests on GitHub:
-
-  | Branch | From | Pull request to |
-  |--------|------|-----------------|
-  | `feature/<name>` | `develop` | `develop` |
-  | `release/<version>` | `develop` | `main`, then back to `develop` |
-  | `hotfix/<version>` | `main` | `main`, then back to `develop` |
-
-- `main` and `develop` MUST NOT be pushed to directly, unless the owner asks for it.
+Branches, commit messages and versions MUST follow [`CONTRIBUTING.md`](CONTRIBUTING.md): Gitflow with
+pull requests on GitHub, Conventional Commits and Semantic Versioning. `main` and `develop` MUST NOT
+be pushed to directly, unless the owner asks for it.
