@@ -1,0 +1,25 @@
+// Whether this browser can read from the radio through a serial port (Web Serial).
+
+export type SerialSupport = { available: true } | { available: false; reason: string }
+
+/** Decides from what the browser offers; kept apart from `window` so it can be tested. */
+export const serialSupport = (env: { secure: boolean; hasSerial: boolean }): SerialSupport =>
+  !env.secure
+    ? { available: false, reason: 'Reading from the radio needs the page to be opened over HTTPS.' }
+    : !env.hasSerial
+      ? {
+          available: false,
+          reason: 'Reading from the radio needs a browser with Web Serial: Chrome, Edge or Opera on a computer.',
+        }
+      : { available: true }
+
+export const browserSerialSupport = (): SerialSupport =>
+  serialSupport({ secure: window.isSecureContext, hasSerial: navigator.serial !== undefined })
+
+const hex4 = (n: number): string => n.toString(16).padStart(4, '0')
+
+/** How a port chosen by the user is shown: its USB vendor and product id when it has them. */
+export const portLabel = (info: SerialPortInfo): string =>
+  info.usbVendorId === undefined
+    ? 'serial port'
+    : `USB serial port ${hex4(info.usbVendorId)}:${hex4(info.usbProductId ?? 0)}`

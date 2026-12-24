@@ -1,0 +1,132 @@
+// What the shared editor (Editor.tsx) needs from a radio. Each radio implements it in its own
+// folder (ui/ftm100d, ui/ft70d) on top of its codec; the editor itself knows no radio.
+
+import type { ComponentType, ReactNode } from 'react'
+import type { Result } from '../codec/result'
+import type { Device } from '../devices'
+import type { TransferOptions } from '../serial/port'
+import type { SerialSupport } from '../serial/support'
+
+/** An image loaded in the page: never changed in place, every edit makes a new one. */
+export interface ModelImage {
+  fileName: string
+  bytes: Uint8Array
+}
+
+/** A channel as the list shows it: texts already formatted by the radio's model. */
+export interface ChannelView {
+  slot: number
+  used: boolean
+  /** True when the channel cannot be switched off (the FT-70D's home channels). */
+  fixed?: boolean
+  name: string
+  rxHz: number
+  /** Short texts, empty when there is nothing to show. */
+  shift: string
+  squelch: string
+  power: string
+  skip: string
+  step: string
+  mode: string
+}
+
+/** A group of slots with its own tab, for example a side of the radio or the PMS memories. */
+export interface ChannelTab {
+  id: string
+  label: string
+}
+
+export interface ChannelDialogProps<I extends ModelImage> {
+  image: I
+  slot: number
+  changed: boolean
+  /** Called with the image holding the saved channel; the dialog then closes. */
+  onSave: (image: I) => void
+  onRevert: () => void
+  onClose: () => void
+}
+
+export interface SettingsPanelProps<I extends ModelImage> {
+  image: I
+  /** True when the settings differ from the loaded image. */
+  changed: boolean
+  onSave: (image: I) => void
+  onRevert: () => void
+}
+
+/** The steps the cable dialog shows; each radio is started in its own way. */
+export interface CableGuide {
+  connect: ReactNode
+  prepare: ReactNode
+  startRead: ReactNode
+  startWrite: ReactNode
+  /** What writing replaces, and what the radio keeps. */
+  writeWarning: string
+  /**
+   * The radio's USB port exists only while the radio is on: the port is then chosen after the
+   * radio is put in clone mode.
+   */
+  portAfterPrepare?: boolean
+}
+
+export interface Cable<I extends ModelImage> {
+  guide: CableGuide
+  baudText: string
+  /** Bytes of a whole transfer, for the progress bar before the first byte arrives. */
+  transferSize: number
+  read: (port: SerialPort, options: TransferOptions) => Promise<Result<Uint8Array>>
+  write: (port: SerialPort, image: I, options: TransferOptions) => Promise<Result<void>>
+  /** Wraps what the radio sent as an image. */
+  fromRadio: (bytes: Uint8Array) => Result<I>
+  /** Shown once an image was read. */
+  readNotice: string
+  /** Why this image cannot be written to the radio, or null when it can. */
+  writeBlocked: (image: I) => string | null
+  /** A warning shown before writing this image (for example, made for another radio), or null. */
+  writeCheck?: (image: I) => string | null
+}
+
+/** A kind of file the image can be saved as. */
+export interface SaveFormat<I extends ModelImage> {
+  /** Short name on the button, such as ".img". */
+  label: string
+  /** What the file is for, as the button's tooltip. */
+  title: string
+  /** Why this image cannot be saved so, or null when it can. */
+  blocked: (image: I) => string | null
+  file: (image: I) => { name: string; bytes: Uint8Array }
+}
+
+export interface RadioModel<I extends ModelImage> {
+  device: Device
+  /** File types offered by the file chooser. */
+  accept: string
+  load: (fileName: string, bytes: Uint8Array) => Result<I>
+  /** Shown once a file was loaded. */
+  loadedNotice: (image: I) => string
+  Welcome: ComponentType<{ serial: SerialSupport }>
+  /** The kinds of file the image can be saved as; the first is the main one. */
+  saveFormats: readonly SaveFormat<I>[]
+  /** Shown once a file was saved; `what` lists the changes. */
+  exportedNotice: (name: string, what: string) => string
+
+  tabs: readonly ChannelTab[]
+  slotCount: number
+  tabOf: (slot: number) => string
+  slotLabel: (slot: number) => string
+  channels: (image: I) => ChannelView[]
+  isChanged: (a: I, b: I, slot: number) => boolean
+  setEnabled: (image: I, slot: number, enabled: boolean) => I
+  restoreChannel: (image: I, source: I, slot: number) => I
+  ChannelDialog: ComponentType<ChannelDialogProps<I>>
+
+  settings: {
+    /** Why this image holds no settings, or null when it does. */
+    missing: (image: I) => string | null
+    changed: (a: I, b: I) => boolean
+    restore: (image: I, source: I) => I
+    Panel: ComponentType<SettingsPanelProps<I>>
+  }
+
+  cable: Cable<I>
+}
