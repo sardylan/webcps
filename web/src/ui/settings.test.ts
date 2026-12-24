@@ -9,10 +9,10 @@ describe('parseSettings', () => {
   })
 
   it('reads valid values', () => {
-    expect(parseSettings('{"tab":"B","show":"enabled","search":"IR0","device":"ftm100d"}')).toEqual({
+    expect(parseSettings('{"tab":"B","show":"enabled","search":"RPT","device":"ftm100d"}')).toEqual({
       tab: 'B',
       show: 'enabled',
-      search: 'IR0',
+      search: 'RPT',
       device: 'ftm100d',
     })
   })
