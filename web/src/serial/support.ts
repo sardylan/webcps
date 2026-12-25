@@ -9,7 +9,7 @@ export const serialSupport = (env: { secure: boolean; hasSerial: boolean }): Ser
     : !env.hasSerial
       ? {
           available: false,
-          reason: 'Reading from the radio needs a browser with Web Serial: Chrome, Edge or Opera on a computer.',
+          reason: 'This browser does not support WebSerial: reading from the radio needs Chrome, Edge or Opera on a computer.',
         }
       : { available: true }
 
