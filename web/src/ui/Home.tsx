@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { DEVICES, devicePath, type Brand } from '../devices'
+import { browserSerialSupport } from '../serial/support'
 import { DeviceImage } from './DeviceImage'
 import { readSettings } from './settings'
 import { SiteFooter } from './SiteFooter'
@@ -14,6 +15,7 @@ interface Props {
 export function Home({ brand }: Props) {
   /** The radio opened last, marked in the list. */
   const [last] = useState(() => readSettings().device)
+  const serial = browserSerialSupport()
   const devices = DEVICES.filter((d) => brand === null || d.brand.id === brand.id)
 
   return (
@@ -22,6 +24,7 @@ export function Home({ brand }: Props) {
         <div className="title">
           <SiteTitle root="./" />
         </div>
+        {brand === null && !serial.available && <p className="serial-warning">{serial.reason}</p>}
       </header>
       <main className="home">
         <h1>Choose your {brand ? `${brand.name} ` : ''}radio</h1>

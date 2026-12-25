@@ -619,6 +619,15 @@ dialog.editor::backdrop {
   width: 5rem;
 }
 
+.topbar .serial-warning {
+  max-width: 26rem;
+  margin: 0;
+  padding: 0.35rem 0.75rem;
+  border-left: 3px solid var(--danger);
+  background: var(--error-bg);
+  font-size: 0.85rem;
+}
+
 .topbar .title {
   display: flex;
   align-items: baseline;
