@@ -6,6 +6,8 @@ What changes for the users of WebCPS, newest version first. Versions follow
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-25
+
 ### Added
 
 - The website in Italian, with a menu to change language in the upper right corner of each page.
