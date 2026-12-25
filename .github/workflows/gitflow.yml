@@ -1,0 +1,35 @@
+# Runs on every pull request: checks its branches, commit messages and version against
+# CONTRIBUTING.md. The rules are in .github/scripts/gitflow.sh.
+name: Gitflow
+
+on:
+  pull_request:
+    # "edited" covers a change of the target branch.
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gitflow-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gitflow:
+    name: Gitflow
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check branches, commit messages and version
+        env:
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.head_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash .github/scripts/gitflow.sh
