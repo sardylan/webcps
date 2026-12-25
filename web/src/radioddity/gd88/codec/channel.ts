@@ -11,6 +11,19 @@ export const MIN_HZ = 136_000_000
 export const MAX_HZ = 480_000_000
 /** RX groups and scan lists have this many places each; 0 is none. */
 export const LIST_COUNT = 250
+const RX_GROUPS = { offset: 0xe6bf, length: 210 }
+const SCAN_LISTS = { offset: 0x13cf, length: 216 }
+
+/** The lists that have a name, by the number channels use, from 1. */
+const readListNames = (image: Gd88Image, { offset, length }: typeof RX_GROUPS): Map<number, string> =>
+  new Map(
+    Array.from({ length: LIST_COUNT }, (_, i): [number, string] => {
+      const start = offset + i * length
+      return [i + 1, decodeName(image.bytes.subarray(start, start + NAME_LENGTH))]
+    }).filter(([, name]) => name !== ''),
+  )
+export const readRxGroups = (image: Gd88Image): Map<number, string> => readListNames(image, RX_GROUPS)
+export const readScanLists = (image: Gd88Image): Map<number, string> => readListNames(image, SCAN_LISTS)
 
 /** In the order of their codes: the last two receive both, and transmit as their name says. */
 export const CHANNEL_TYPES = ['analog', 'digital', 'bothTxAnalog', 'bothTxDigital'] as const
@@ -92,6 +105,19 @@ export const readChannel = (image: Gd88Image, zone: number, index: number): Chan
 
 export const readChannels = (image: Gd88Image, zone: number): Channel[] =>
   Array.from({ length: zoneChannels(image, zone).count }, (_, index) => readChannel(image, zone, index))
+
+const recordOf = (image: Gd88Image, zone: number, index: number): Uint8Array =>
+  image.bytes.subarray(offsetOf(image, zone, index), offsetOf(image, zone, index) + RECORD_LENGTH)
+
+/** Compares a channel of two images with the same zones. */
+export const isChanged = (a: Gd88Image, b: Gd88Image, zone: number, index: number): boolean => {
+  const record = recordOf(b, zone, index)
+  return recordOf(a, zone, index).some((byte, i) => byte !== record[i])
+}
+
+/** Puts back a channel as it is in `source`, an image with the same zones. */
+export const restoreChannel = (image: Gd88Image, source: Gd88Image, zone: number, index: number): Gd88Image =>
+  patchImage(image, offsetOf(image, zone, index), recordOf(source, zone, index))
 
 export type ChannelErrors = Partial<Record<keyof Channel, Message>>
 

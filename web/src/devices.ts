@@ -1,6 +1,7 @@
 // The brands and radios the application knows, shown on the home page. Each brand lists its own in
 // <brand>/devices.ts.
 
+import { RADIODDITY, RADIODDITY_DEVICES } from './radioddity/devices.ts'
 import { YAESU, YAESU_DEVICES } from './yaesu/devices.ts'
 
 export interface Brand {
@@ -27,9 +28,9 @@ export interface Device {
   status: DeviceStatus
 }
 
-export const BRANDS: readonly Brand[] = [YAESU]
+export const BRANDS: readonly Brand[] = [YAESU, RADIODDITY]
 
-export const DEVICES: readonly Device[] = [...YAESU_DEVICES]
+export const DEVICES: readonly Device[] = [...YAESU_DEVICES, ...RADIODDITY_DEVICES]
 
 export const deviceById = (id: unknown): Device | undefined => DEVICES.find((d) => d.id === id)
 

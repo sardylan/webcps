@@ -21,6 +21,8 @@ export const sampleBytes = (): Uint8Array => {
   })
   bytes.set([1, 0, 0, ...encodeName('Home'), 3, 0, 2, 0], ZONES)
   bytes.set([2, 0, 0, ...encodeName('Away'), 5, 0, 1, 0], ZONES + RECORD_LENGTH)
+  text(0xe6bf + 210, 'Group two')
+  text(0x13cf, 'Scan one')
   const channels = [
     // Analog, 12.5 kHz, high power, 88.5 Hz both ways; alarm bit, relay and APRS channel set, not edited here.
     [1, 0, ...encodeName('Analog'), ...numberBytes(145_600_000, 4), ...numberBytes(145_000_000, 4), 0x28, 0x01, 0, 0, 0, 0xc0, 0x05, 9, 9, 0x15, 0, 0x90],

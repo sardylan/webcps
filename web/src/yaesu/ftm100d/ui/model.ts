@@ -7,7 +7,6 @@ import {
   setEnabled,
   slotId,
   slotLabel,
-  SLOT_COUNT,
   type Channel,
 } from '../codec/channel'
 import { loadImage, type RadioImage } from '../codec/image'
@@ -19,7 +18,7 @@ import {
 import { formatMode, formatPower, formatPrTone, formatSkip, formatSquelch, formatStep } from '../codec/tables'
 import { formatDcs, formatTone } from '../../../codec/tones'
 import { formatMhz } from '../../../codec/frequency'
-import { ok } from '../../../codec/result'
+import { message, ok } from '../../../codec/result'
 import { textOf, tr } from '../../../i18n'
 import { FTM100D } from '../../devices'
 import { WINDOWS_DRIVER } from '../../serial/cable'
@@ -89,11 +88,10 @@ export const ftm100d: RadioModel<RadioImage> = {
   exportedNotice: (name, what) =>
     tr('yaesu/ftm100d:file.saved', { file: name, changes: what }),
 
-  tabs: [
-    { id: 'A', label: 'yaesu/ftm100d:tab.A' },
-    { id: 'B', label: 'yaesu/ftm100d:tab.B' },
+  tabs: () => [
+    { id: 'A', label: message('yaesu/ftm100d:tab.A') },
+    { id: 'B', label: message('yaesu/ftm100d:tab.B') },
   ],
-  slotCount: SLOT_COUNT,
   tabOf: (slot) => slotId(slot).bank,
   slotLabel,
   channels: (image) => readChannels(image).map(viewOf),

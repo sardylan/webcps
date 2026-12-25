@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Result } from '../../../codec/result'
-import { readChannel, readChannels, validateChannel, writeChannel, type Channel } from './channel'
+import { isChanged, readChannel, readChannels, readRxGroups, readScanLists, restoreChannel, validateChannel, writeChannel, type Channel } from './channel'
 import { MAX_DMR_ID, readContact, readContacts, writeContact } from './contact'
 import { loadImage, zonesOffset, type Gd88Image } from './image'
 import { sampleBytes } from './sample.test-helper'
@@ -93,6 +93,16 @@ describe('channels', () => {
     ])
     expect(readChannels(image, 1).map((c) => [c.name, c.doubleSlot, c.contactId])).toEqual([['Full name!', false, 2]])
     expect([TONES_HZ[9], TONES_HZ.length, DCS[0], DCS.length]).toEqual([88.5, 51, '017', 108])
+  })
+
+  it('name their RX group and scan list by number', () => {
+    expect([...readRxGroups(image), ...readScanLists(image)]).toEqual([[2, 'Group two'], [1, 'Scan one']])
+  })
+
+  it('are told apart from the loaded ones, and put back', () => {
+    const changed = value(change(0, 1, { name: 'Other' }))
+    expect([isChanged(image, changed, 0, 0), isChanged(image, changed, 0, 1)]).toEqual([false, true])
+    expect(diff(image, restoreChannel(changed, image, 0, 1))).toEqual([])
   })
 
   it('come back the same when nothing is changed', () => {

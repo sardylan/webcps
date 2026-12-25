@@ -14,6 +14,7 @@ describe('devices', () => {
   it('finds a radio by its id, and nothing for anything else', () => {
     expect(deviceById('ftm100d')?.name).toBe('FTM-100D')
     expect(deviceById('ft70d')?.name).toBe('FT-70D')
+    expect(deviceById('gd88')?.name).toBe('GD-88')
     expect(deviceById('ft-1')).toBeUndefined()
     expect(deviceById(42)).toBeUndefined()
   })

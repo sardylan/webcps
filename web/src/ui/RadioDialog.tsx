@@ -166,7 +166,7 @@ export function RadioDialog(props: Props) {
         </header>
 
         {reading && guide.readWarning && <p className="warning">{tr(guide.readWarning)}</p>}
-        {!reading && <p className="warning">{tr(guide.writeWarning)}</p>}
+        {!reading && guide.writeWarning && <p className="warning">{tr(guide.writeWarning)}</p>}
         {props.direction === 'write' && props.warning && (
           <p className="warning strong" role="alert">
             {props.warning}
@@ -188,7 +188,7 @@ export function RadioDialog(props: Props) {
           </li>
           {guide.portAfterPrepare && portStep}
           <li>
-            <Rich id={reading ? guide.startRead : guide.startWrite} />
+            <Rich id={(reading ? undefined : guide.startWrite) ?? guide.startRead} />
           </li>
         </ol>
         {reading && guide.readNote && (

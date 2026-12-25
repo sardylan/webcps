@@ -57,11 +57,12 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
   /** Bumped to reset the settings form when the settings change from outside it. */
   const [settingsRevision, setSettingsRevision] = useState(0)
 
+  const tabs = useMemo(() => (image ? model.tabs(image) : []), [model, image])
   // A tab stored for another radio falls back to this radio's first one.
   const tab =
-    settings.tab === SETTINGS_TAB || model.tabs.some((t) => t.id === settings.tab)
+    (settings.tab === SETTINGS_TAB && model.settings) || tabs.some((t) => t.id === settings.tab)
       ? settings.tab
-      : (model.tabs[0]?.id ?? SETTINGS_TAB)
+      : (tabs[0]?.id ?? '')
 
   const { brand, name } = model.device
   const pageTitle = t('editor.pageTitle', { brand: brand.name, radio: name })
@@ -77,14 +78,14 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
     () =>
       new Set(
         loaded && image
-          ? Array.from({ length: model.slotCount }, (_, slot) => slot).filter((slot) => model.isChanged(loaded, image, slot))
+          ? channels.map((c) => c.slot).filter((slot) => model.isChanged(loaded, image, slot))
           : [],
       ),
-    [model, loaded, image],
+    [model, loaded, image, channels],
   )
 
   // Changes are saved by exporting the file or by writing it to the radio.
-  const settingsEdited = loaded !== null && image !== null && model.settings.changed(loaded, image)
+  const settingsEdited = loaded !== null && image !== null && (model.settings?.changed(loaded, image) ?? false)
   /** Number of things changed, for the save buttons: channels, and the settings as one. */
   const changeCount = changed.size + (settingsEdited ? 1 : 0)
   const changesUnsaved = useMemo(
@@ -183,8 +184,9 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
   }
 
   const { ChannelDialog, Welcome } = model
-  const SettingsPanel = model.settings.Panel
-  const settingsMissing = image ? model.settings.missing(image) : null
+  const { settings: radioSettings } = model
+  const { write } = model.cable
+  const settingsMissing = image && radioSettings ? radioSettings.missing(image) : null
 
   return (
     <div
@@ -253,15 +255,17 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
                 <ReadRadioIcon />
                 {t('editor.read')}
               </button>
-              <button
-                type="button"
-                disabled={writeBlocked !== null}
-                title={image && writeBlocked !== null ? writeBlocked : t('editor.writeTitle')}
-                onClick={() => setRadio('write')}
-              >
-                <WriteRadioIcon />
-                {t('editor.write')}
-              </button>
+              {write && (
+                <button
+                  type="button"
+                  disabled={writeBlocked !== null}
+                  title={image && writeBlocked !== null ? writeBlocked : t('editor.writeTitle')}
+                  onClick={() => setRadio('write')}
+                >
+                  <WriteRadioIcon />
+                  {t('editor.write')}
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -282,7 +286,7 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
       ) : (
         <main>
           <div className="tabs" role="tablist" aria-label={t('editor.tabs')}>
-            {model.tabs.map((group) => (
+            {tabs.map((group) => (
               <button
                 key={group.id}
                 type="button"
@@ -293,28 +297,30 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
                 className={tab === group.id ? 'active' : ''}
                 onClick={() => onSettings({ tab: group.id })}
               >
-                {tr(group.label)}{' '}
+                {textOf(group.label)}{' '}
                 <span className="count">{t('editor.enabled', { count: enabledCount(channels, group.id, model.tabOf) })}</span>
               </button>
             ))}
-            <button
-              type="button"
-              role="tab"
-              id={`tab-${SETTINGS_TAB}`}
-              aria-selected={tab === SETTINGS_TAB}
-              aria-controls="settings-panel"
-              className={tab === SETTINGS_TAB ? 'active' : ''}
-              onClick={() => onSettings({ tab: SETTINGS_TAB })}
-            >
-              {t('editor.radioSettings')}
-              {settingsEdited && <span className="count">{t('editor.settingsChanged')}</span>}
-            </button>
+            {radioSettings && (
+              <button
+                type="button"
+                role="tab"
+                id={`tab-${SETTINGS_TAB}`}
+                aria-selected={tab === SETTINGS_TAB}
+                aria-controls="settings-panel"
+                className={tab === SETTINGS_TAB ? 'active' : ''}
+                onClick={() => onSettings({ tab: SETTINGS_TAB })}
+              >
+                {t('editor.radioSettings')}
+                {settingsEdited && <span className="count">{t('editor.settingsChanged')}</span>}
+              </button>
+            )}
           </div>
 
-          {tab === SETTINGS_TAB ? (
+          {tab === SETTINGS_TAB && radioSettings ? (
             <div id="settings-panel" role="tabpanel" aria-labelledby={`tab-${SETTINGS_TAB}`}>
               {settingsMissing === null ? (
-                <SettingsPanel
+                <radioSettings.Panel
                   key={settingsRevision}
                   image={image}
                   changed={settingsEdited}
@@ -322,7 +328,7 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
                   onTyped={setSettingsTyped}
                   onRevert={() => {
                     if (loaded) {
-                      setImage(model.settings.restore(image, loaded))
+                      setImage(radioSettings.restore(image, loaded))
                       setSettingsRevision((n) => n + 1)
                     }
                   }}
@@ -361,7 +367,7 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
                   onToggle={(slot, enabled) => setImage((current) => current && model.setEnabled(current, slot, enabled))}
                 />
                 <p className="count-line">
-                  {t('editor.shown', { count: shown.length, tab: tr(model.tabs.find((group) => group.id === tab)?.label ?? '') })}
+                  {t('editor.shown', { count: shown.length, tab: textOf(tabs.find((group) => group.id === tab)?.label ?? '') })}
                 </p>
               </div>
             </>
@@ -405,10 +411,10 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
           onClose={() => setRadio(null)}
         />
       )}
-      {radio === 'write' && image && (
+      {radio === 'write' && image && write && (
         <RadioDialog
           direction="write"
-          transfer={{ ...model.cable, write: (port, options) => model.cable.write(port, image, options) }}
+          transfer={{ ...model.cable, write: (port, options) => write(port, image, options) }}
           warning={model.cable.writeCheck?.(image) ?? null}
           onWritten={() => {
             // The radio now holds this image: nothing is left unsaved.

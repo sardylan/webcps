@@ -6,6 +6,10 @@ What changes for the users of WebCPS, newest version first. Versions follow
 
 ## [Unreleased]
 
+### Added
+
+- Radioddity GD-88: read the radio using the programming cable, open and save its .bin files, and change the channels of each zone. Writing to the radio is not available yet.
+
 ## [0.4.1] - 2026-12-26
 
 ### Fixed

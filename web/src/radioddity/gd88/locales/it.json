@@ -1,4 +1,64 @@
 {
+  "welcome": {
+    "title": "Apri un'immagine della memoria di un GD-88",
+    "cable": "Collega la radio con il suo cavo di programmazione e usa <strong>Radio → Leggi…</strong>.",
+    "file": "Oppure usa <strong>File → Apri…</strong>, o trascina qui il file: un'immagine <code>.bin</code> della memoria della radio.",
+    "readOnly": "Questa pagina non scrive ancora sul GD-88: le modifiche si salvano in un file."
+  },
+  "file": {
+    "loaded": "{{file}} caricato.",
+    "binTitle": "La memoria della radio, come la invia la radio",
+    "saved": "{{file}} salvato con {{changes}}.",
+    "read": "Memoria della radio letta. Salvala come file .bin per tenerne una copia."
+  },
+  "guide": {
+    "connect": "<strong>Collega il cavo.</strong> Inserisci lo spinotto fino in fondo nella radio e collega l'altro capo a questo computer.",
+    "prepare": "<strong>Accendi la radio</strong> e lasciala su un canale, non in un menu.",
+    "startRead": "<strong>Avvia.</strong> Premi <strong>Avvia lettura</strong> qui sotto e lascia il cavo collegato fino alla fine del trasferimento."
+  },
+  "type": {
+    "analog": "Analogico",
+    "digital": "Digitale (DMR)",
+    "bothTxAnalog": "Analogico e digitale, TX analogica",
+    "bothTxDigital": "Analogico e digitale, TX digitale"
+  },
+  "power": {
+    "high": "Alta",
+    "low": "Bassa"
+  },
+  "tone": {
+    "off": "No",
+    "ctcss": "CTCSS",
+    "dcs": "DCS",
+    "dcsInverted": "DCS invertito"
+  },
+  "policy": {
+    "always": "Sempre",
+    "colorCode": "Color code libero",
+    "free": "Canale libero"
+  },
+  "channel": {
+    "nameHint": "Fino a {{max}} caratteri, senza accenti.",
+    "type": "Tipo",
+    "bandwidth": "Larghezza di banda",
+    "rxOnly": "Solo ricezione",
+    "rxTone": "Tono RX",
+    "txTone": "Tono TX",
+    "rxCode": "Tono o codice RX",
+    "txCode": "Tono o codice TX",
+    "contact": "Contatto",
+    "rxGroup": "Gruppo RX",
+    "scanList": "Lista di scansione",
+    "rxColorCode": "Color code RX",
+    "txColorCode": "Color code TX",
+    "rxSlot": "Time slot RX",
+    "txSlot": "Time slot TX",
+    "doubleSlot": "Usa i time slot",
+    "doubleSlotTitle": "Se disattivato, il canale funziona in DMR simplex",
+    "policy": "Trasmetti quando",
+    "number": "Numero {{number}}",
+    "kept": "Gli altri bit del canale (allarme, relay, cifratura, canale APRS) restano come sono nel file."
+  },
   "error": {
     "notImage": "Questa non è un'immagine di un GD-88: un file .bin fatto di pagine intere, con dentro il modello della radio.",
     "damaged": "Le zone e i canali di questa immagine non sono coerenti: il file è danneggiato o incompleto.",

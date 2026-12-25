@@ -1,6 +1,6 @@
 // The FT-70D in the shared editor: its codec, channel dialog, settings panel and cable.
 
-import { isChanged, listOf, readChannels, restoreChannel, setEnabled, slotLabel, SLOT_COUNT, type Channel } from '../codec/channel'
+import { isChanged, listOf, readChannels, restoreChannel, setEnabled, slotLabel, type Channel } from '../codec/channel'
 import {
   ft70dFile,
   formatIdentification,
@@ -25,7 +25,7 @@ import {
 } from '../codec/tables'
 import { formatDcs, formatTone } from '../../../codec/tones'
 import { formatMhz } from '../../../codec/frequency'
-import { ok } from '../../../codec/result'
+import { message, ok } from '../../../codec/result'
 import { textOf, tr } from '../../../i18n'
 import { FT70D } from '../../devices'
 import { losesUsbData } from '../../../serial/support'
@@ -144,13 +144,12 @@ export const ft70d: RadioModel<Ft70Image> = {
   ],
   exportedNotice: (name, what) => tr('yaesu/ft70d:file.saved', { file: name, changes: what }),
 
-  tabs: [
-    { id: 'memory', label: 'yaesu/ft70d:tab.memory' },
-    { id: 'pms', label: 'yaesu/ft70d:tab.pms' },
-    { id: 'skip', label: 'yaesu/ft70d:tab.skip' },
-    { id: 'home', label: 'yaesu/ft70d:tab.home' },
+  tabs: () => [
+    { id: 'memory', label: message('yaesu/ft70d:tab.memory') },
+    { id: 'pms', label: message('yaesu/ft70d:tab.pms') },
+    { id: 'skip', label: message('yaesu/ft70d:tab.skip') },
+    { id: 'home', label: message('yaesu/ft70d:tab.home') },
   ],
-  slotCount: SLOT_COUNT,
   tabOf: listOf,
   slotLabel,
   channels: (image) => readChannels(image).map(viewOf),

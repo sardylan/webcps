@@ -1,0 +1,7 @@
+{
+  "gd88": {
+    "kind": "Handheld, dual band, DMR",
+    "summary": "Channels of each zone, read using programming cable or file (.bin). Writing to the radio is not available yet."
+  },
+  "windowsDriver": "<strong>Windows:</strong> install the driver of the cable from Radioddity's website; the cable then appears as a COM port in the Device Manager."
+}

@@ -4,9 +4,10 @@
 |-------|-------|------|-------|-------|------|
 | Yaesu | [FTM-100D](#yaesu-ftm-100d) | mobile, dual band, C4FM | read and write | `.dat` (SD-card backup) | `/yaesu/ftm100d` |
 | Yaesu | [FT-70D](#yaesu-ft-70d) | handheld, dual band, C4FM | read and write | `.img`, `.ft70d` | `/yaesu/ft70d` |
+| Radioddity | [GD-88](#radioddity-gd-88) | handheld, dual band, DMR | read only | `.bin` | `/radioddity/gd88` |
 
-Both transfers were checked on a real radio, reading and writing. The cable needs Chrome, Edge,
-Opera or Firefox on a computer; files work in any modern browser.
+The transfers of the Yaesu radios were checked on a real radio, reading and writing. The cable needs
+Chrome, Edge, Opera or Firefox on a computer; files work in any modern browser.
 
 Only the fields whose meaning is known are edited; every other byte is kept as read. A channel
 switched off keeps its data and comes back unchanged when switched on again.
@@ -75,3 +76,19 @@ page warns, but it cannot check the radio that is about to receive.
 
 **Still to be checked on a radio:** a few squelch types, the beep level and two ON/OFF settings. The
 names and order of the values follow the open-source CHIRP driver.
+
+## Radioddity GD-88
+
+**What can be edited:** the existing channels of each zone: name, frequencies, analog or digital type,
+power, bandwidth, tones, time slots, color codes, contact, RX group and scan list. Channels, zones and
+contacts are not added or removed, and the radio's settings are not shown.
+
+**With the cable**
+
+Turn the radio on, leave it on a channel, and use *Radio → Read…*. The same requests were checked on a
+real radio with a script. The page does not write to the radio yet.
+
+**Files**
+
+*Save .bin*: the radio's memory as it sends it. A `.bin` file made by another program may
+lack a part of it, so keep one read from the radio as your copy.

@@ -1,4 +1,64 @@
 {
+  "welcome": {
+    "title": "Open a GD-88 memory image",
+    "cable": "Connect the radio with its programming cable and use <strong>Radio → Read…</strong>.",
+    "file": "Or use <strong>File → Open…</strong>, or drop the file here: a <code>.bin</code> image of the radio's memory.",
+    "readOnly": "This page does not write to the GD-88 yet: changes are saved to a file."
+  },
+  "file": {
+    "loaded": "{{file}} loaded.",
+    "binTitle": "The radio's memory, as the radio sends it",
+    "saved": "{{file}} saved with {{changes}}.",
+    "read": "Radio memory read. Save it as a .bin file to keep a copy."
+  },
+  "guide": {
+    "connect": "<strong>Connect the cable.</strong> Push the plug all the way into the radio, and connect the other end to this computer.",
+    "prepare": "<strong>Turn the radio on</strong> and leave it on a channel, not in a menu.",
+    "startRead": "<strong>Start.</strong> Press <strong>Start reading</strong> below, and leave the cable connected until the transfer ends."
+  },
+  "type": {
+    "analog": "Analog",
+    "digital": "Digital (DMR)",
+    "bothTxAnalog": "Analog and digital, TX analog",
+    "bothTxDigital": "Analog and digital, TX digital"
+  },
+  "power": {
+    "high": "High",
+    "low": "Low"
+  },
+  "tone": {
+    "off": "Off",
+    "ctcss": "CTCSS",
+    "dcs": "DCS",
+    "dcsInverted": "DCS inverted"
+  },
+  "policy": {
+    "always": "Always",
+    "colorCode": "Color code free",
+    "free": "Channel free"
+  },
+  "channel": {
+    "nameHint": "Up to {{max}} characters, without accents.",
+    "type": "Type",
+    "bandwidth": "Bandwidth",
+    "rxOnly": "Receive only",
+    "rxTone": "RX tone",
+    "txTone": "TX tone",
+    "rxCode": "RX tone or code",
+    "txCode": "TX tone or code",
+    "contact": "Contact",
+    "rxGroup": "RX group",
+    "scanList": "Scan list",
+    "rxColorCode": "RX color code",
+    "txColorCode": "TX color code",
+    "rxSlot": "RX time slot",
+    "txSlot": "TX time slot",
+    "doubleSlot": "Use the time slots",
+    "doubleSlotTitle": "Switched off, the channel works in DMR simplex mode",
+    "policy": "Transmit when",
+    "number": "Number {{number}}",
+    "kept": "Other bits of the channel (alarm, relay, encryption, APRS channel) are kept as they are in the file."
+  },
   "error": {
     "notImage": "This is not a GD-88 image: a .bin file made of whole pages, with the radio's model in it.",
     "damaged": "The zones and channels of this image do not fit together: the file is damaged or incomplete.",
