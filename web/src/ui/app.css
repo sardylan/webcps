@@ -703,6 +703,15 @@ a.device:focus-visible {
   font-weight: 400;
 }
 
+dialog.confirm {
+  width: min(28rem, 95vw);
+}
+
+.confirm p {
+  margin: 0 0 0.6rem;
+  line-height: 1.5;
+}
+
 dialog.disclaimer {
   width: min(40rem, 95vw);
 }

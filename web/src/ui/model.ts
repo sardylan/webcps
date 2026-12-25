@@ -51,6 +51,8 @@ export interface SettingsPanelProps<I extends ModelImage> {
   /** True when the settings differ from the loaded image. */
   changed: boolean
   onSave: (image: I) => void
+  /** Tells whether the form holds settings typed but not saved into the image. */
+  onTyped: (typed: boolean) => void
   onRevert: () => void
 }
 
