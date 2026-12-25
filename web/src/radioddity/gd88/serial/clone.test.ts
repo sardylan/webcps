@@ -16,7 +16,7 @@ interface Faults {
 }
 
 /** A radio that answers only what it is asked, as the GD-88 does. */
-const simulatedRadio = ({ model = '+DR-880UV+', pages = [PAGES, 0], stopAfter = Infinity, sumError = 0, closed = false }: Faults = {}) => {
+const simulatedRadio = ({ model = 'EOPSAB.000', pages = [55, 2], stopAfter = Infinity, sumError = 0, closed = false }: Faults = {}) => {
   let output: number[] = []
   let sent = -1
   const requests: number[][] = []
@@ -25,8 +25,8 @@ const simulatedRadio = ({ model = '+DR-880UV+', pages = [PAGES, 0], stopAfter = 
       requests.push([...bytes])
       const request = String.fromCharCode(...bytes)
       if (request.startsWith('Flash Read ')) {
-        const answer = new Uint8Array(103)
-        answer.set(new TextEncoder().encode(model), 60)
+        const answer = new Uint8Array(106)
+        answer.set(new TextEncoder().encode(model), 31)
         answer[18] = pages[0]
         answer[20] = pages[1]
         output.push(...answer)
@@ -73,7 +73,7 @@ describe('receiveImage', () => {
   })
 
   it('adds the two page counts of the answer', async () => {
-    const r = await receiveImage(simulatedRadio({ pages: [50, 7] }).link, () => undefined)
+    const r = await receiveImage(simulatedRadio({ pages: [PAGES, 0] }).link, () => undefined)
     expect(r.ok && r.value).toEqual(memory)
   })
 

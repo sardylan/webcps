@@ -6,7 +6,8 @@
 // "ChecksumR" and the 32-bit sum of every byte, big-endian. The number of pages depends on how many
 // contacts, zones and channels are stored.
 //
-// It matches RT73-utils (M0DMP), which reads a radio of the same family; not checked on a radio yet.
+// It matches RT73-utils (M0DMP), which reads a radio of the same family, and was checked on a radio
+// (firmware EOPSAB.021).
 //
 // Pure: the serial port is reached through a `Link`, so the protocol is tested with a simulated
 // radio.
@@ -24,7 +25,7 @@ export const READ_REQUEST = Uint8Array.of(...ascii('Flash Read '), 0x00, 0x3c, 0
 export const PAGE_REQUEST = ascii('Read')
 export const CHECKSUM_LABEL = 'ChecksumR'
 
-/** The number of pages is the sum of these two bytes of the answer. */
+/** The pages up to the contacts, and the ones of the zones and channels: their bytes in the answer. */
 const PAGE_COUNT_BYTES = [18, 20] as const
 /** One of these is in the answer of a GD-88; radios of the same family answer with others. */
 const MODEL_CODES = ['880', 'EHRSAB', 'EHPSAB', 'EOPSAB']
