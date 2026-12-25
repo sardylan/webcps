@@ -1,5 +1,8 @@
 {
   "error": {
+    "notImage": "Questa non è un'immagine di un GD-88: un file .bin fatto di pagine intere, con dentro il modello della radio.",
+    "damaged": "Le zone e i canali di questa immagine non sono coerenti: il file è danneggiato o incompleto.",
+    "nameCharacter": "solo lettere senza accenti, cifre, spazi e simboli comuni",
     "notRadio": "La radio ha risposto, ma non come un GD-88.",
     "noAnswer": "La radio non ha risposto. Controlla che sia accesa, non in un menu, e che il cavo sia inserito fino in fondo.",
     "stopped": "La radio ha smesso di inviare ({{received, number}} di {{total, number}} byte). Controlla il cavo e riprova.",

@@ -1,5 +1,8 @@
 {
   "error": {
+    "notImage": "This is not a GD-88 image: a .bin file made of whole pages, with the radio's model in it.",
+    "damaged": "The zones and channels of this image do not fit together: the file is damaged or incomplete.",
+    "nameCharacter": "only letters without accents, digits, spaces and common symbols",
     "notRadio": "The radio answered, but not as a GD-88.",
     "noAnswer": "The radio did not answer. Check that it is on, not in a menu, and that the cable is pushed all the way in.",
     "stopped": "The radio stopped sending ({{received, number}} of {{total, number}} bytes). Check the cable and try again.",

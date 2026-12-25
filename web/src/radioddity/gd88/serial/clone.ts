@@ -14,9 +14,9 @@
 
 import { fail, ok, type Result } from '../../../codec/result'
 import { LinkError, type Link } from '../../../serial/link'
+import { isGd88, PAGE_SIZE } from '../codec/image'
 
 export const BAUD_RATE = 115_200
-export const PAGE_SIZE = 2_048
 
 const ascii = (text: string): Uint8Array => new TextEncoder().encode(text)
 
@@ -27,8 +27,6 @@ export const CHECKSUM_LABEL = 'ChecksumR'
 
 /** The pages up to the contacts, and the ones of the zones and channels: their bytes in the answer. */
 const PAGE_COUNT_BYTES = [18, 20] as const
-/** One of these is in the answer of a GD-88; radios of the same family answer with others. */
-const MODEL_CODES = ['880', 'EHRSAB', 'EHPSAB', 'EOPSAB']
 
 const ANSWER_TIMEOUT_MS = 5_000
 /** The answer has no length: it ends when the radio is silent for this long. */
@@ -62,7 +60,7 @@ export const receiveImage = async (link: Link, onProgress: (received: number, to
     const answer = await readAnswer(link)
     answered = true
     const pages = PAGE_COUNT_BYTES.reduce((sum, at) => sum + (answer[at] ?? 0), 0)
-    if (pages === 0 || !MODEL_CODES.some((code) => text(answer).includes(code))) {
+    if (pages === 0 || !isGd88(text(answer))) {
       return fail('radioddity/gd88:error.notRadio')
     }
     total = pages * PAGE_SIZE

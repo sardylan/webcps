@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { LinkError, type Link } from '../../../serial/link'
-import { CHECKSUM_LABEL, PAGE_REQUEST, PAGE_SIZE, READ_REQUEST, receiveImage } from './clone'
+import { PAGE_SIZE } from '../codec/image'
+import { CHECKSUM_LABEL, PAGE_REQUEST, READ_REQUEST, receiveImage } from './clone'
 
 const PAGES = 57
 /** Made up: every page differs, and the sum does not fit 16 bits. */
