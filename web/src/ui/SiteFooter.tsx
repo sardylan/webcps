@@ -4,6 +4,7 @@ import { Changelog } from './Changelog'
 import { Copyright } from './Copyright'
 import { Disclaimer } from './Disclaimer'
 import { disclaimerAccepted } from './disclaimerStorage'
+import { UpdateNotice } from './UpdateNotice'
 
 interface Props {
   /** What the page adds, such as the file being edited. */
@@ -22,6 +23,7 @@ export function SiteFooter({ children }: Props) {
 
   return (
     <>
+      <UpdateNotice />
       <footer className="footer">
         <span>WebCPS {__APP_VERSION__}</span>
         <span>{t('site.filesStay')}</span>

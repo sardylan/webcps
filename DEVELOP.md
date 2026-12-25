@@ -42,6 +42,21 @@ folder:
 | `/<brand>` | the home page, with one brand selected |
 | `/<brand>/<radio>` | the editor of one radio |
 
+## App and use without internet
+
+`web/public/manifest.webmanifest` lets browsers install the site as an app. The build also writes
+`sw.js`, a service worker made from `web/src/offline.worker.js`, which keeps every file of the site in
+the browser and opens it from there:
+
+- A new version is downloaded whole, next to the old one. The page then offers to reload, and never
+  does it by itself; otherwise the new version starts once every page of the site is closed.
+- The dev server has no service worker. To try it, build the site and serve `web/dist/` on
+  `http://localhost`, or on HTTPS with a certificate the browser trusts: browsers refuse a service
+  worker behind a self-signed one.
+- The page may connect to nothing. Only `sw.js` may, to the site itself (`web/public/_headers`).
+- Do not just remove `sw.js` to go back: browsers that have it keep the old site. Publish one that
+  removes its files and unregisters itself.
+
 ## Publishing
 
 https://webcps.net is on Cloudflare, as static files without server code (`web/wrangler.jsonc`; the
