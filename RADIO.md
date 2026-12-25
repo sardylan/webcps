@@ -5,8 +5,8 @@
 | Yaesu | [FTM-100D](#yaesu-ftm-100d) | mobile, dual band, C4FM | read and write | `.dat` (SD-card backup) | `/yaesu/ftm100d` |
 | Yaesu | [FT-70D](#yaesu-ft-70d) | handheld, dual band, C4FM | read and write | `.img`, `.ft70d` | `/yaesu/ft70d` |
 
-Both transfers were checked on a real radio, reading and writing. The cable needs Chrome, Edge or
-Opera on a computer; files work in any modern browser.
+Both transfers were checked on a real radio, reading and writing. The cable needs Chrome, Edge,
+Opera or Firefox on a computer; files work in any modern browser.
 
 Only the fields whose meaning is known are edited; every other byte is kept as read. A channel
 switched off keeps its data and comes back unchanged when switched on again.
@@ -51,7 +51,8 @@ The radio has its own USB port, which the computer sees only while the radio is 
 1. Turn the radio off, then hold **AMS** while turning it on: **ADMS** appears. Do this before
    **every** transfer: a radio that has already sent once sends its memory in another form, which
    the page refuses.
-2. Choose the port in the dialog.
+2. Choose the port in the dialog. **On a Mac, read with Firefox**: Chrome, Edge and Opera lose part of
+   what this radio sends, and the page then refuses the incomplete memory.
 3. To read, press *Start reading*, then **BAND** on the radio. To write, press **MODE** on the radio
    first (**-WAIT-** appears), then *Start writing*. A transfer takes about 20 seconds.
 

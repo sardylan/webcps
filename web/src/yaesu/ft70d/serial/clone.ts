@@ -20,6 +20,9 @@ export const CHUNK_SIZE = 64
 
 /** The user starts the radio after this page: wait long for it. */
 export const FIRST_BYTE_TIMEOUT_MS = 60_000
+/** Bytes that may come before the identification: noise when the line starts, or an echoed ACK. */
+const MAX_STRAY = 16
+const NOT_FT70D = 'The radio answered, but not as an FT-70D: its identification is not the expected one.'
 /** Longest wait for each piece. */
 export const CHUNK_TIMEOUT_MS = 5_000
 /** When writing, the radio is already waiting, so its ACK comes sooner. */
@@ -40,17 +43,19 @@ export const TRANSFER_SIZE = ID_LENGTH + BUFFER_SIZE + 1
 export const receiveImage = async (link: Link, onProgress: (received: number, total: number) => void): Promise<Result<Uint8Array>> => {
   const out = new Uint8Array(ID_LENGTH + BUFFER_SIZE)
   let received = 0
+  let arrived = 0
   try {
-    // Some cables echo what the PC sends: a stray ACK before the identification is skipped.
-    let first = await link.read(1, FIRST_BYTE_TIMEOUT_MS)
-    while (first[0] === ACK) {
-      first = await link.read(1, CHUNK_TIMEOUT_MS)
-    }
+    // The last bytes that arrived, until they are the identification: stray ones are pushed out.
     const id = new Uint8Array(ID_LENGTH)
-    id.set(first)
-    id.set(await link.read(ID_LENGTH - 1, CHUNK_TIMEOUT_MS), 1)
-    if (!hasModelCode(id)) {
-      return fail('The radio answered, but not as an FT-70D: its identification is not the expected one.')
+    while (!hasModelCode(id)) {
+      if (arrived === ID_LENGTH + MAX_STRAY) {
+        return fail(NOT_FT70D)
+      }
+      // A stray byte may come long before the user starts the radio.
+      const next = await link.read(1, arrived < ID_LENGTH ? FIRST_BYTE_TIMEOUT_MS : CHUNK_TIMEOUT_MS)
+      id.copyWithin(0, 1)
+      id.set(next, ID_LENGTH - 1)
+      arrived++
     }
     out.set(id)
     received = ID_LENGTH
@@ -70,6 +75,9 @@ export const receiveImage = async (link: Link, onProgress: (received: number, to
     onProgress(TRANSFER_SIZE, TRANSFER_SIZE)
   } catch (e) {
     if (e instanceof LinkError) {
+      if (e.kind === 'timeout' && received === 0 && arrived >= ID_LENGTH) {
+        return fail(NOT_FT70D)
+      }
       return fail(
         e.kind === 'closed'
           ? 'The serial port was closed before the transfer ended.'

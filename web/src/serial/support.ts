@@ -9,12 +9,18 @@ export const serialSupport = (env: { secure: boolean; hasSerial: boolean }): Ser
     : !env.hasSerial
       ? {
           available: false,
-          reason: 'This browser does not support WebSerial: reading from the radio needs Chrome, Edge or Opera on a computer.',
+          reason: 'This browser does not support WebSerial: reading from the radio needs Chrome, Edge, Opera or Firefox on a computer.',
         }
       : { available: true }
 
 export const browserSerialSupport = (): SerialSupport =>
   serialSupport({ secure: window.isSecureContext, hasSerial: navigator.serial !== undefined })
+
+/**
+ * Chrome and the browsers made from it lose data on macOS when a radio with its own USB port sends
+ * its memory (see port.ts). Firefox does not.
+ */
+export const losesUsbData = (userAgent: string): boolean => userAgent.includes('Macintosh') && userAgent.includes('Chrome/')
 
 const hex4 = (n: number): string => n.toString(16).padStart(4, '0')
 

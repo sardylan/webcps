@@ -164,6 +164,7 @@ export function RadioDialog(props: Props) {
           <h2 id="radio-title">{reading ? 'Read from radio' : 'Write to radio'}</h2>
         </header>
 
+        {reading && guide.readWarning && <p className="warning">{guide.readWarning}</p>}
         {!reading && <p className="warning">{guide.writeWarning}</p>}
         {props.direction === 'write' && props.warning && (
           <p className="warning strong" role="alert">

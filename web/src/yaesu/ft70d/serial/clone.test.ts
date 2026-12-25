@@ -44,9 +44,13 @@ describe('receiveImage', () => {
     expect(progress.at(-1)).toBe(TRANSFER_SIZE)
   })
 
-  it('skips an echoed ACK before the identification', async () => {
-    const r = await receiveImage(sendingRadio(new Uint8Array([ACK, ...radioStream()])), () => undefined)
-    expect(r.ok).toBe(true)
+  it('skips stray bytes before the identification', async () => {
+    for (const stray of [[ACK], [0x00], [0xff, 0x41, 0x48]]) {
+      const r = await receiveImage(sendingRadio(new Uint8Array([...stray, ...radioStream()]), false), () => undefined)
+      expect(r.ok && r.value).toEqual(new Uint8Array([...SAMPLE_ID, ...sampleBuffer()]))
+    }
+    const noise = await receiveImage(sendingRadio(new Uint8Array(100), false), () => undefined)
+    expect(noise).toEqual({ ok: false, error: expect.stringContaining('not as an FT-70D') })
   })
 
   it('reports a damaged transfer, another radio and a radio that stops', async () => {

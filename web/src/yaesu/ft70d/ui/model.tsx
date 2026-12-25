@@ -27,6 +27,7 @@ import { formatDcs, formatTone } from '../../../codec/tones'
 import { formatMhz } from '../../../codec/frequency'
 import { ok } from '../../../codec/result'
 import { FT70D } from '../../devices'
+import { losesUsbData } from '../../../serial/support'
 import { WINDOWS_DRIVER } from '../../serial/cable'
 import { readRadio, writeRadio } from '../serial/radio'
 import { TRANSFER_SIZE } from '../serial/clone'
@@ -188,6 +189,9 @@ export const ft70d: RadioModel<Ft70Image> = {
     // CHIRP's instructions for the keys; checked on a radio (ft70d-format.md).
     guide: {
       windowsDriver: WINDOWS_DRIVER,
+      readWarning: losesUsbData(navigator.userAgent)
+        ? 'On a Mac, this browser loses part of what this radio sends, so reading usually fails. Use Firefox to read it.'
+        : null,
       connect: (
         <>
           <strong>Connect the cable.</strong> Plug a USB cable into the radio's USB port and into this computer. Turn
