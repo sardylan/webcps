@@ -161,7 +161,7 @@
   "cable": {
     "readTitle": "Leggi dalla radio",
     "writeTitle": "Scrivi nella radio",
-    "choosePort": "<strong>Seleziona la porta seriale.</strong> Il browser elenca le porte che vede: scegli quella del cavo.",
+    "choosePort": "<strong>Seleziona la porta seriale.</strong> Il browser elenca le porte seriali disponibili: seleziona quella corretta.",
     "choose": "Seleziona porta…",
     "chooseAnother": "Seleziona un'altra porta…",
     "noPort": "nessuna porta selezionata",

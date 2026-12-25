@@ -181,12 +181,22 @@ export function RadioDialog(props: Props) {
           {!guide.portAfterPrepare && portStep}
           <li>
             <Rich id={guide.prepare} />
+            {guide.prepareWarning && (
+              <p className="warning">
+                <Rich id={guide.prepareWarning} />
+              </p>
+            )}
           </li>
           {guide.portAfterPrepare && portStep}
           <li>
             <Rich id={reading ? guide.startRead : guide.startWrite} />
           </li>
         </ol>
+        {reading && guide.readNote && (
+          <p>
+            <Rich id={guide.readNote} />
+          </p>
+        )}
 
         {phase.kind === 'running' && (
           <div className="transfer" role="status">

@@ -161,7 +161,7 @@
   "cable": {
     "readTitle": "Read from radio",
     "writeTitle": "Write to radio",
-    "choosePort": "<strong>Choose the serial port.</strong> The browser lists the ports it can see: pick the one of the cable.",
+    "choosePort": "<strong>Choose the serial port.</strong> The browser lists the ports it can see: pick the right one.",
     "choose": "Choose port…",
     "chooseAnother": "Choose another port…",
     "noPort": "no port chosen",

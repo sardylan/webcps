@@ -183,7 +183,8 @@ export const ft70d: RadioModel<Ft70Image> = {
       image.id === null
         ? tr('yaesu/ft70d:file.writeBlocked')
         : null,
-    // CHIRP's instructions for the keys; checked on a radio (ft70d-format.md).
+    // The keys are CHIRP's. Power must be removed first: a radio only turned off and on with AMS
+    // held shows ADMS too, but its transfer fails (seen on a radio).
     guide: {
       windowsDriver: WINDOWS_DRIVER,
       readWarning: losesUsbData(navigator.userAgent)
@@ -191,8 +192,10 @@ export const ft70d: RadioModel<Ft70Image> = {
         : null,
       connect: 'yaesu/ft70d:guide.connect',
       prepare: 'yaesu/ft70d:guide.prepare',
+      prepareWarning: 'yaesu/ft70d:guide.prepareWarning',
       startRead: 'yaesu/ft70d:guide.startRead',
       startWrite: 'yaesu/ft70d:guide.startWrite',
+      readNote: 'yaesu/ft70d:guide.readNote',
       portAfterPrepare: true,
       writeWarning:
         'yaesu/ft70d:guide.writeWarning',
