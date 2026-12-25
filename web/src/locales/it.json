@@ -40,6 +40,10 @@
     "translated": "Questa è una traduzione: se differisce dal testo inglese, prevale il testo inglese.",
     "accept": "Ho capito"
   },
+  "changelog": {
+    "title": "Changelog",
+    "close": "Chiudi"
+  },
   "value": {
     "off": "Disattivato",
     "none": "nessuno",

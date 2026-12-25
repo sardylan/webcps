@@ -40,6 +40,10 @@
     "translated": "This is a translation: if it differs from the English text, the English text prevails.",
     "accept": "I understand"
   },
+  "changelog": {
+    "title": "Changelog",
+    "close": "Close"
+  },
   "value": {
     "off": "Off",
     "none": "none",
