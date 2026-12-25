@@ -85,7 +85,6 @@ export interface CableGuide {
 
 export interface Cable<I extends ModelImage> {
   guide: CableGuide
-  baudText: string
   /** Bytes of a whole transfer, for the progress bar before the first byte arrives. */
   transferSize: number
   read: (port: SerialPort, options: TransferOptions) => Promise<Result<Uint8Array>>

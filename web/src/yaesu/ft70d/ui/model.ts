@@ -167,7 +167,6 @@ export const ft70d: RadioModel<Ft70Image> = {
   },
 
   cable: {
-    baudText: '38400 baud, 8N1',
     transferSize: TRANSFER_SIZE,
     read: readRadio,
     write: writeRadio,
