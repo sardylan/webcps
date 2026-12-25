@@ -26,6 +26,7 @@ it at your own risk.
 |------|---------|
 | [`RADIO.md`](RADIO.md) | supported brands and radios |
 | [`DEVELOP.md`](DEVELOP.md) | running, testing, building and hosting |
+| [`TRANSLATE.md`](TRANSLATE.md) | correcting a translation or adding a language |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | how to contribute: branches, commits, versions |
 | [`AGENTS.md`](AGENTS.md) | instructions for AI coding agents, with the code layout and rules |
 

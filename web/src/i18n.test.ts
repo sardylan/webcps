@@ -11,9 +11,9 @@ describe('chooseLanguage', () => {
   })
 
   it("then the first of the browser's languages that the site has, else English", () => {
-    expect(chooseLanguage(null, ['fr-FR', 'it-CH', 'en-US'])).toBe('it')
+    expect(chooseLanguage(null, ['xx-XX', 'it-CH', 'en-US'])).toBe('it')
     expect(chooseLanguage(null, ['en-GB', 'it'])).toBe('en')
-    expect(chooseLanguage(null, ['fr', 'toString'])).toBe('en')
+    expect(chooseLanguage(null, ['xx', 'toString'])).toBe('en')
     expect(chooseLanguage(null, [])).toBe('en')
   })
 })

@@ -27,15 +27,6 @@ Before every commit, in `web/`:
 npm run lint && npm test && npm run build
 ```
 
-## Translating
-
-Each `locales/` folder in `web/src/` has one JSON file per language, with the same keys as `en.json`.
-Keep the placeholders (`{{brand}}`) and the tags (`<strong>`); leave out what you cannot translate, and
-English is shown there. `npm test` checks the files and lists what is missing.
-
-To add a language, add its files, its name to `LANGUAGES` in `web/src/i18n.ts` and its flag in
-`web/src/ui/LanguageSwitch.tsx`.
-
 ## Building and hosting
 
 `npm run build` writes the site to `web/dist/`. Any static web server can serve it, also from a
