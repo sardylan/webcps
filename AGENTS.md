@@ -13,11 +13,18 @@ radio's cable (Web Serial) or from a file. It is a **static web application with
 | Path | Content |
 |------|---------|
 | `web/index.html`, `web/<brand>.html`, `web/<brand>/<radio>.html` | the pages: home, one per brand, one per radio |
-| `web/src/pages/` | the script of each page |
-| `web/src/devices.ts` | the brands, the radios, and the addresses of their pages |
-| `web/src/codec/` | pure functions that read and write a radio's image: no React, no DOM |
-| `web/src/serial/` | Web Serial and the cable protocol of each radio |
-| `web/src/ui/` | React components; the editor is shared, and each radio implements `RadioModel` (`model.ts`) in `ui/<radio>/model.tsx` |
+| `web/src/` | the home page, and the code every radio shares |
+| `web/src/<brand>/` | the brand's page, its list of radios (`devices.ts`), and the code its radios share |
+| `web/src/<brand>/<radio>/` | the radio's page, and its own code |
+
+The source follows the addresses of the pages. At each level `index.tsx` is the script of the page, and
+the code is in the same folders, where there is any:
+
+| Folder | Content |
+|--------|---------|
+| `codec/` | pure functions that read and write a radio's image: no React, no DOM |
+| `serial/` | Web Serial and the cable protocols |
+| `ui/` | React components; the editor is shared, and each radio implements `RadioModel` (`web/src/ui/model.ts`) in its `ui/model.tsx` |
 
 ## Rules
 
@@ -27,6 +34,9 @@ radio's cable (Web Serial) or from a file. It is a **static web application with
   the simulated radio, and SHOULD be checked on a real one before a release.
 - Local storage holds display settings and the last radio's identification, never the loaded
   image. Keys are versioned (`webcps.<name>.v1`) and every access is guarded.
+- Code MUST be in the folder of what it belongs to: a radio, else its brand, else `web/src/`. It
+  imports only from its own level and the ones above, never from another brand or radio; a test checks
+  it. Only `web/src/devices.ts` names the brands.
 - Pages link to each other relatively and without `.html`. The version shown is the one of
   `web/package.json`.
 - Tests MUST NOT use dumps of real radios, which hold personal data (callsigns, positions, stations
@@ -34,9 +44,10 @@ radio's cable (Web Serial) or from a file. It is a **static web application with
   the callsign.
 - Documents, code and comments MUST be in English.
 
-**To add a radio:** its codec, protocol and model, an entry in `devices.ts`,
-`web/<brand>/<radio>.html` and `web/src/pages/<brand>/<radio>.tsx`. **To add a brand:** an entry in
-`devices.ts` and `web/<brand>.html`. Both also go in [`RADIO.md`](RADIO.md).
+**To add a radio:** its folder `web/src/<brand>/<radio>/` (codec, protocol, model and `index.tsx`), an
+entry in the brand's `devices.ts`, and `web/<brand>/<radio>.html`. **To add a brand:** its folder
+`web/src/<brand>/` (`devices.ts` and `index.tsx`), its lists in `web/src/devices.ts`, and
+`web/<brand>.html`. Both also go in [`RADIO.md`](RADIO.md).
 
 ## Tools and checks
 

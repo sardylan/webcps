@@ -2,9 +2,9 @@
 // transceiver, a handheld), made for this page. They follow the page's colours (app.css,
 // `.device-art`), in light and dark mode.
 
-import type { DeviceId } from '../devices'
+import type { Device } from '../devices'
 
-/** A mobile transceiver with its microphone: the FTM-100D. */
+/** A mobile transceiver with its microphone. */
 const Mobile = () => (
   <svg viewBox="0 0 260 120" role="img" aria-label="Mobile transceiver">
     {/* Microphone on its coiled cord. */}
@@ -28,7 +28,7 @@ const Mobile = () => (
   </svg>
 )
 
-/** A handheld transceiver: the FT-70D. */
+/** A handheld transceiver. */
 const Handheld = () => (
   <svg viewBox="0 0 120 120" role="img" aria-label="Handheld transceiver">
     <rect className="body" x="49" y="2" width="9" height="30" rx="4" />
@@ -47,6 +47,6 @@ const Handheld = () => (
 )
 
 /** The picture of a radio. */
-export function DeviceImage({ id }: { id: DeviceId }) {
-  return <span className="device-art">{id === 'ft70d' ? <Handheld /> : <Mobile />}</span>
+export function DeviceImage({ shape }: Pick<Device, 'shape'>) {
+  return <span className="device-art">{shape === 'handheld' ? <Handheld /> : <Mobile />}</span>
 }
