@@ -1,0 +1,72 @@
+# Supported radios
+
+| Brand | Radio | Kind | Cable | Files | Page |
+|-------|-------|------|-------|-------|------|
+| Yaesu | [FTM-100D](#yaesu-ftm-100d) | mobile, dual band, C4FM | read and write | `.dat` (SD-card backup) | `/yaesu/ftm100d` |
+| Yaesu | [FT-70D](#yaesu-ft-70d) | handheld, dual band, C4FM | read and write | `.img`, `.ft70d` | `/yaesu/ft70d` |
+
+Both transfers were checked on a real radio, reading and writing. The cable needs Chrome, Edge or
+Opera on a computer; files work in any modern browser.
+
+Only the fields whose meaning is known are edited; every other byte is kept as read. A channel
+switched off keeps its data and comes back unchanged when switched on again.
+
+## Yaesu FTM-100D
+
+**What can be edited**
+
+- Every slot of both sides: A-1…A-500, B-1…B-500 and the PMS limits LP1/UP1…LP9/UP9.
+- With a full image, the settings: digital and APRS callsigns, APRS SSID and symbols,
+  SmartBeaconing profiles, and about 60 Setup-menu settings. The active bands, VFOs, manual
+  position and WIRES-X frequency are shown but not edited.
+
+**With the SD card**
+
+1. On the radio, write a backup: Setup menu *11 SD → 1 BACKUP → Write to SD*, ALL or MEMORY.
+2. Open `CLNFTM100D.dat` (full) or `MEMFTM100D.dat` (memory only) from the card's
+   `FTM100D/BACKUP/…` folder, edit it, and use *Save .dat*.
+3. Keep a copy of the original, copy the saved file back to the same folder, and restore it on the
+   radio with *Read from SD*.
+
+**With the cable**
+
+Use *Radio → Read…* and *Radio → Write…*; the dialog guides you through the cable, the port and the
+radio's menu. Any full image can be written: one read from the radio, or a `CLN…` backup.
+
+An image read through the cable cannot be saved as `.dat`: the radio does not send its adjustment
+data, so the image is not a complete SD-card backup. Writing leaves that data as it is in the radio.
+
+## Yaesu FT-70D
+
+**What can be edited**
+
+- The 900 memories, the 50 PMS pairs, the 99 skip-search memories and the 12 home channels, with
+  the digital mode of each (analog, DN, VW, AMS).
+- The digital callsign, the opening message and about 45 Setup-menu settings.
+
+**With the cable**
+
+The radio has its own USB port, which the computer sees only while the radio is on.
+
+1. Turn the radio off, then hold **AMS** while turning it on: **ADMS** appears. Do this before
+   **every** transfer: a radio that has already sent once sends its memory in another form, which
+   the page refuses.
+2. Choose the port in the dialog.
+3. To read, press *Start reading*, then **BAND** on the radio. To write, press **MODE** on the radio
+   first (**-WAIT-** appears), then *Start writing*. A transfer takes about 20 seconds.
+
+**Files**
+
+- *Save .img*: the radio's own format, which CHIRP also opens.
+- *Save .ft70d*: a document holding the same memory, with the comments of the file opened, if any.
+- Bare 65,216-byte memory buffers can be opened too.
+
+**One file, several radios**
+
+A file can be written to several radios of the same version, changing only the callsign in between.
+Before the memory, the radio is sent an identification of its version. When the file has none, the
+page uses the one of the last radio it read, so read a radio once first. When the two differ, the
+page warns, but it cannot check the radio that is about to receive.
+
+**Still to be checked on a radio:** a few squelch types, the beep level and two ON/OFF settings. The
+names and order of the values follow the open-source CHIRP driver.

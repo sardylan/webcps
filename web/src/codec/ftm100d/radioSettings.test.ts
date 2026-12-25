@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { fixture } from '../fixtures.test-helper'
 import { loadImage, type RadioImage } from './image'
+import { fullBackup, memoryBackup } from './sample.test-helper'
 import { isAllowed, MENU_SETTINGS, valueLabel } from './menuSettings'
 import {
   readSettingsEdit,
@@ -12,13 +12,13 @@ import {
   type SettingsEdit,
 } from './radioSettings'
 
-const load = (name: 'CLNFTM100D.dat' | 'MEMFTM100D.dat'): RadioImage => {
-  const r = loadImage(name, fixture(name))
+const load = (fileName: string, bytes: Uint8Array): RadioImage => {
+  const r = loadImage(fileName, bytes)
   if (!r.ok) throw new Error(r.error)
   return r.value
 }
 
-const full = load('CLNFTM100D.dat')
+const full = load('CLNFTM100D.dat', fullBackup())
 
 const changedOffsets = (a: RadioImage, b: RadioImage): number[] =>
   [...a.bytes].flatMap((v, i) => (v === b.bytes[i] ? [] : [i]))
@@ -30,10 +30,10 @@ const written = (edit: Partial<SettingsEdit>): RadioImage => {
 }
 
 describe('radio settings', () => {
-  it('reads the confirmed settings of the sample', () => {
+  it('reads the settings of the sample', () => {
     const s = readSettingsEdit(full)
-    expect(s.digitalCallsign).toBe('IS0GVH/100')
-    expect(s.aprsCallsign).toBe('IS0GVH')
+    expect(s.digitalCallsign).toBe('N0CALL/100')
+    expect(s.aprsCallsign).toBe('N0CALL')
     expect(s.aprsSsid).toBe(9)
     expect(s.symbols).toEqual(['/>', '/R', '/-', 'YY'])
     expect(s.smartBeaconing).toEqual([0, 1, 2].map(() => [5, 70, 30, 120, 28, 26, 30]))
@@ -44,12 +44,12 @@ describe('radio settings', () => {
   })
 
   it('writes each setting in its own bytes only', () => {
-    // IS0GVH/100 → IK0ABC: only the differing characters and the new padding change.
-    expect(changedOffsets(full, written({ digitalCallsign: 'IK0ABC' }))).toEqual([1, 3, 4, 5, 6, 7, 8, 9].map((i) => 0x2b8 + i))
-    const shorter = written({ digitalCallsign: 'IK0ABC' })
-    expect([...shorter.bytes.subarray(0x2b8, 0x2c2)]).toEqual([...'IK0ABC'].map((c) => c.charCodeAt(0)).concat([0xff, 0xff, 0xff, 0xff]))
-    expect([...written({ aprsCallsign: 'IK0AB' }).bytes.subarray(0x508, 0x50f)]).toEqual([
-      0x49, 0x4b, 0x30, 0x41, 0x42, 0xca, 0x09,
+    // N0CALL/100 → N1CALL: only the differing character and the new padding change.
+    expect(changedOffsets(full, written({ digitalCallsign: 'N1CALL' }))).toEqual([1, 6, 7, 8, 9].map((i) => 0x2b8 + i))
+    const shorter = written({ digitalCallsign: 'N1CALL' })
+    expect([...shorter.bytes.subarray(0x2b8, 0x2c2)]).toEqual([...'N1CALL'].map((c) => c.charCodeAt(0)).concat([0xff, 0xff, 0xff, 0xff]))
+    expect([...written({ aprsCallsign: 'TEST1' }).bytes.subarray(0x508, 0x50f)]).toEqual([
+      0x54, 0x45, 0x53, 0x54, 0x31, 0xca, 0x09,
     ])
     expect(changedOffsets(full, written({ aprsSsid: null }))).toEqual([0x50e])
     expect(written({ aprsSsid: null }).bytes[0x50e]).toBe(0xca)
@@ -63,9 +63,9 @@ describe('radio settings', () => {
 
   it('refuses values outside the radio ranges', () => {
     const s = readSettingsEdit(full)
-    expect(validateSettings({ ...s, digitalCallsign: 'is0gvh' })).toHaveProperty('digitalCallsign')
-    expect(validateSettings({ ...s, digitalCallsign: 'IS0GVH/1000' })).toHaveProperty('digitalCallsign')
-    expect(validateSettings({ ...s, aprsCallsign: 'IS0GVH1' })).toHaveProperty('aprsCallsign')
+    expect(validateSettings({ ...s, digitalCallsign: 'n0call' })).toHaveProperty('digitalCallsign')
+    expect(validateSettings({ ...s, digitalCallsign: 'N0CALL/1000' })).toHaveProperty('digitalCallsign')
+    expect(validateSettings({ ...s, aprsCallsign: 'N0CALL1' })).toHaveProperty('aprsCallsign')
     expect(validateSettings({ ...s, aprsSsid: 16 })).toHaveProperty('aprsSsid')
     expect(validateSettings({ ...s, symbols: ['/>', '/', '/-', 'YY'] })).toHaveProperty(['symbols.1'])
     const profiles = s.smartBeaconing.map((p) => [...p])
@@ -81,7 +81,7 @@ describe('radio settings', () => {
   })
 
   it('is not offered for a memory backup', () => {
-    const memory = load('MEMFTM100D.dat')
+    const memory = load('MEMFTM100D.dat', memoryBackup())
     expect(writeSettings(memory, readSettingsEdit(full)).ok).toBe(false)
     expect(settingsChanged(memory, memory)).toBe(false)
   })
@@ -152,7 +152,7 @@ describe('radio settings', () => {
     const value = (label: string) => all.find((s) => s.label === label)?.value
     expect(value('Active band, side A')).toBe('UHF (400–480 MHz)')
     expect(value('VFO A, UHF (400–480 MHz)')).toBe('433.5500 MHz')
-    expect(value('10-20 My position')).toBe('41° 54.00′ N, 12° 30.00′ E')
+    expect(value('10-20 My position')).toBe('41° 54.25′ N, 123° 45.67′ W')
     expect(value('7-1 WIRES-X preset frequency')).toBe('145.3750 MHz')
   })
 })

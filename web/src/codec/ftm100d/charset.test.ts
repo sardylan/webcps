@@ -26,8 +26,8 @@ describe('decodeName', () => {
 
 describe('encodeName', () => {
   it('encodes and pads', () => {
-    const r = encodeName('IR0UBN')
-    expect(r.ok && [...r.value]).toEqual([0x12, 0x1b, 0x00, 0x1e, 0x0b, 0x17, NAME_PAD, NAME_PAD])
+    const r = encodeName('RPT0AB')
+    expect(r.ok && [...r.value]).toEqual([0x1b, 0x19, 0x1d, 0x00, 0x0a, 0x0b, NAME_PAD, NAME_PAD])
   })
 
   it('round-trips with decodeName', () => {

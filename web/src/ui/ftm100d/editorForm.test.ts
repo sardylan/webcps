@@ -4,7 +4,7 @@ import { editOfForm, filterName, fitDecimal, fitName, formOf } from './editorFor
 
 const edit: ChannelEdit = {
   enabled: true,
-  name: 'IR0EO',
+  name: 'RPT-1',
   rxHz: 145_625_000,
   duplex: 'minus',
   offsetHz: 600_000,
@@ -22,7 +22,7 @@ const edit: ChannelEdit = {
 
 describe('filterName', () => {
   it('keeps letters, digits, "-" and space, up to 8 characters', () => {
-    expect(filterName('IR0EO-a b')).toBe('IR0EO-a ')
+    expect(filterName('RPT-1-a b')).toBe('RPT-1-a ')
     expect(filterName('a/b.c!è_9')).toBe('abc9')
     expect(filterName('\uFFFDAB')).toBe('AB')
     expect(filterName('')).toBe('')
@@ -36,11 +36,11 @@ describe('fitName', () => {
   })
 
   it('keeps as much pasted text as fits, never the text after the caret', () => {
-    // "IS0" then "/ABCDEFG" pasted in the middle of "IS0|-N".
-    expect(fitName('IS0/ABCDEFG-N', 11)).toEqual({ text: 'IS0ABC-N', caret: 6 })
+    // "AB1" then "/ABCDEFG" pasted in the middle of "AB1|-N".
+    expect(fitName('AB1/ABCDEFG-N', 11)).toEqual({ text: 'AB1ABC-N', caret: 6 })
     // A full name: a 9th character typed is refused.
-    expect(fitName('IS0GVH-NX', 9)).toEqual({ text: 'IS0GVH-N', caret: 8 })
-    expect(fitName('IS0XGVH-N', 4)).toEqual({ text: 'IS0GVH-N', caret: 3 })
+    expect(fitName('AB1CDE-NX', 9)).toEqual({ text: 'AB1CDE-N', caret: 8 })
+    expect(fitName('AB1XCDE-N', 4)).toEqual({ text: 'AB1CDE-N', caret: 3 })
   })
 })
 
@@ -63,19 +63,19 @@ describe('editor form', () => {
   it('shows an edit as text and reads it back', () => {
     const form = formOf(edit)
     expect(form).toMatchObject({ rx: '145.6250', offset: '0.60', tx: '145.6250' })
-    expect(editOfForm(form, 'IR0EO')).toEqual({ ok: true, edit })
+    expect(editOfForm(form, 'RPT-1')).toEqual({ ok: true, edit })
   })
 
   it('reports fields that cannot be parsed or are invalid', () => {
-    const r = editOfForm({ ...formOf(edit), rx: 'x', offset: '0.07', name: 'a/b' }, 'IR0EO')
+    const r = editOfForm({ ...formOf(edit), rx: 'x', offset: '0.07', name: 'a/b' }, 'RPT-1')
     expect(r.ok).toBe(false)
     expect(!r.ok && Object.keys(r.errors).sort()).toEqual(['name', 'offsetHz', 'rxHz'])
   })
 
   it('reads the TX frequency only for split channels', () => {
-    const split = editOfForm({ ...formOf(edit), duplex: 'split', tx: '435.1650' }, 'IR0EO')
+    const split = editOfForm({ ...formOf(edit), duplex: 'split', tx: '435.1650' }, 'RPT-1')
     expect(split.ok && split.edit.txHz).toBe(435_165_000)
-    const simplex = editOfForm({ ...formOf(edit), duplex: 'simplex', tx: 'garbage' }, 'IR0EO')
+    const simplex = editOfForm({ ...formOf(edit), duplex: 'simplex', tx: 'garbage' }, 'RPT-1')
     expect(simplex.ok).toBe(true)
   })
 })

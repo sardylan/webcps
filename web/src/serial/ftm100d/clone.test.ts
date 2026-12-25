@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fixture } from '../../codec/fixtures.test-helper'
+import { distinctBlocks, memoryBackup } from '../../codec/ftm100d/sample.test-helper'
 import {
   ACK,
   ADJUST_OFFSET,
@@ -9,13 +9,14 @@ import {
   FRAME_SIZE,
   imageFrames,
   LinkError,
+  makeFrame,
   receiveImage,
   sendImage,
   TRANSFER_SIZE,
   type Link,
 } from './clone'
 
-const backup = fixture('CLNFTM100D.dat')
+const backup = distinctBlocks()
 
 /** The frames a radio holding `image` sends, in order: the same as the PC sends. */
 const radioFrames = imageFrames
@@ -74,6 +75,14 @@ describe('receiveImage', () => {
     expect([...r.value.subarray(ADJUST_OFFSET, ADJUST_OFFSET + CHUNK_SIZE)]).toEqual(new Array(CHUNK_SIZE).fill(0xff))
   })
 
+  it("ignores the payload of the end frame: a radio repeats the previous one there", async () => {
+    const frames = radioFrames(backup)
+    const previous = frames.at(-2) ?? new Uint8Array(0)
+    frames[frames.length - 1] = makeFrame(0xff, 0xfe, previous.subarray(2, 130))
+    const r = await receiveImage(simulatedRadio(frames).link, () => {})
+    expect(r.ok && [...r.value.subarray(128, 256)]).toEqual([...backup.subarray(128, 256)])
+  })
+
   it('reports a damaged frame', async () => {
     const frames = radioFrames(backup)
     const damaged = frames[5]?.slice()
@@ -100,17 +109,33 @@ describe('receiveImage', () => {
 })
 
 describe('imageFrames', () => {
-  it('builds the frames a real FTM-100D sent (capture of doc/analysis/FTM100D/read_radio.py)', () => {
-    const capture = fixture('radio-raw.bin')
-    const frames = imageFrames(fixture('radio-read.dat'))
-    const sent = (i: number) => capture.subarray(i * FRAME_SIZE, (i + 1) * FRAME_SIZE)
-    expect(capture.length).toBe(FRAME_COUNT * FRAME_SIZE)
-    frames.slice(0, -1).forEach((frame, i) => expect([...frame]).toEqual([...sent(i)]))
-    // The radio's end frame repeats the payload of the frame before it (a reused buffer);
-    // the page sends zeros, which the radio accepts. Only its header must match.
-    const end = sent(FRAME_COUNT - 1)
-    expect([...end.subarray(0, 2)]).toEqual([0xff, 0xfe])
-    expect([...end.subarray(2, 130)]).toEqual([...sent(FRAME_COUNT - 2).subarray(2, 130)])
+  const frames = imageFrames(backup)
+  const headers = frames.map((f) => [f[0], f[1]])
+
+  it('starts with the identification and ends with an empty frame', () => {
+    expect(frames).toHaveLength(FRAME_COUNT)
+    // "AH048$", 1, 0, then the version of the sample; zeros up to the sum.
+    const id = [0, 0, 0x41, 0x48, 0x30, 0x34, 0x38, 0x24, 1, 0, 2, 3, 4]
+    expect([...(frames[0] ?? [])]).toEqual([...id, ...new Array(117).fill(0), 0x53])
+    expect([...(frames.at(-1) ?? [])]).toEqual([0xff, 0xfe, ...new Array(128).fill(0), 0xfd])
+  })
+
+  it('names each chunk by its offset, as 16 bits, and the one at 128 by FF FD', () => {
+    expect(headers.slice(1, 3)).toEqual([[0x01, 0x00], [0x01, 0x80]])
+    // 1024 is skipped: 896 is followed by 1152.
+    expect(headers.slice(6, 8)).toEqual([[0x03, 0x80], [0x04, 0x80]])
+    // 65,536 is written 00 00; the last chunk is at 76,672 (0x12B80).
+    expect(headers[510]).toEqual([0x00, 0x00])
+    expect(headers.at(-3)).toEqual([0x2b, 0x80])
+    expect(headers.at(-2)).toEqual([0xff, 0xfd])
+  })
+
+  it('carries the bytes of each chunk and the sum of the frame', () => {
+    chunkOffsets().forEach((offset, i) => {
+      const frame = frames[i + 1] ?? new Uint8Array(0)
+      expect([...frame.subarray(2, 130)]).toEqual([...backup.subarray(offset, offset + CHUNK_SIZE)])
+      expect(frame[130]).toBe(frame.subarray(0, 130).reduce((s, b) => s + b, 0) % 256)
+    })
   })
 })
 
@@ -144,7 +169,7 @@ const receivingRadio = (answer: (frame: number) => number | null) => {
 describe('sendImage', () => {
   // 600 frames with the 10 ms gap: about 6 s.
   it('sends every frame and waits for each ACK', { timeout: 15_000 }, async () => {
-    const image = fixture('radio-read.dat')
+    const image = distinctBlocks()
     const { link, received } = receivingRadio(() => ACK)
     const progress: number[] = []
     const r = await sendImage(link, image, (sent) => progress.push(sent))
@@ -163,7 +188,7 @@ describe('sendImage', () => {
   })
 
   it('reports a radio that is not waiting, refuses or stops', { timeout: 15_000 }, async () => {
-    const image = fixture('radio-read.dat')
+    const image = distinctBlocks()
     const silent = await sendImage(receivingRadio(() => null).link, image, () => {})
     expect(silent).toEqual({ ok: false, error: expect.stringContaining('did not answer') })
     const refused = await sendImage(receivingRadio((n) => (n === 3 ? 0x15 : ACK)).link, image, () => {})
@@ -173,7 +198,7 @@ describe('sendImage', () => {
   })
 
   it('refuses an image that is not a full one', async () => {
-    const r = await sendImage(receivingRadio(() => ACK).link, fixture('MEMFTM100D.dat'), () => {})
+    const r = await sendImage(receivingRadio(() => ACK).link, memoryBackup(), () => {})
     expect(r).toEqual({ ok: false, error: expect.stringContaining('Only a full FTM-100D image') })
   })
 })
