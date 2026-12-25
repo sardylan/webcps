@@ -7,7 +7,7 @@ import { fail, ok, type Result } from './result'
 export const parseMhz = (text: string): Result<number> => {
   const normalized = text.trim().replace(',', '.')
   if (!/^\d{1,3}(\.\d{0,6})?$/.test(normalized)) {
-    return fail('type a frequency in MHz, for example 145.6125')
+    return fail('error.typeMhz')
   }
   const [whole = '0', fraction = ''] = normalized.split('.')
   return ok(Number(whole) * 1_000_000 + Number(fraction.padEnd(6, '0')))

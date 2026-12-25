@@ -45,6 +45,6 @@ describe('encodeName', () => {
   it('refuses long names and unknown characters', () => {
     expect(encodeName('123456789').ok).toBe(false)
     const r = encodeName('A/B')
-    expect(!r.ok && r.error).toContain('"/"')
+    expect(!r.ok && r.error.values).toEqual({ characters: '"/"' })
   })
 })

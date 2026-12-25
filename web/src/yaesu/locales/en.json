@@ -1,0 +1,40 @@
+{
+  "ftm100d": {
+    "kind": "Mobile, dual band, C4FM",
+    "summary": "Memory channels and radio settings, using SD-card backup or programming cable."
+  },
+  "ft70d": {
+    "kind": "Handheld, dual band, C4FM",
+    "summary": "Memories, PMS, skip-search, home channels and main settings, using programming cable or file (.img, .ft70d)."
+  },
+  "skip": {
+    "skip": "Skip",
+    "select": "Select"
+  },
+  "power": {
+    "high": "High ({{watts}} W)",
+    "mid": "Mid ({{watts}} W)",
+    "low": "Low ({{watts}} W)"
+  },
+  "squelch": {
+    "toneEnc": "Tone enc",
+    "toneSql": "Tone SQL",
+    "revTone": "Rev tone",
+    "prFreq": "PR freq",
+    "jrFreq": "JR freq",
+    "dcsEnc": "DCS enc",
+    "toneDcs": "Tone DCS"
+  },
+  "channel": {
+    "prTone": "PR FREQ tone",
+    "clockShift": "Clock shift",
+    "clockShiftTitle": "Shifts the radio's CPU clock on this channel, to move an internal spurious signal off the receive frequency"
+  },
+  "settings": {
+    "callsignHint": "Up to {{max}} characters: A–Z, 0–9, \"/\" and \"-\". Sent in C4FM digital mode."
+  },
+  "error": {
+    "callsign": "up to {{max}} characters: A–Z, 0–9, \"/\" and \"-\""
+  },
+  "windowsDriver": "<strong>Windows:</strong> install the driver of the cable from Yaesu's website; the cable then appears as a COM port in the Device Manager."
+}

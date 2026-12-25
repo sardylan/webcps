@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Copyright } from './Copyright'
 import { Disclaimer } from './Disclaimer'
 import { disclaimerAccepted } from './disclaimerStorage'
@@ -13,6 +14,7 @@ interface Props {
  * accepted once, and again from its link.
  */
 export function SiteFooter({ children }: Props) {
+  const { t } = useTranslation()
   const [accepted, setAccepted] = useState(disclaimerAccepted)
   const [showDisclaimer, setShowDisclaimer] = useState(() => !disclaimerAccepted())
 
@@ -20,13 +22,13 @@ export function SiteFooter({ children }: Props) {
     <>
       <footer className="footer">
         <span>WebCPS {__APP_VERSION__}</span>
-        <span>Files stay in your browser.</span>
+        <span>{t('site.filesStay')}</span>
         <button type="button" className="link" onClick={() => setShowDisclaimer(true)}>
-          Disclaimer
+          {t('disclaimer.title')}
         </button>
         {children}
         <a className="source" href="https://github.com/sardylan/webcps" target="_blank" rel="noreferrer">
-          Source code on GitHub
+          {t('site.source')}
         </a>
         <Copyright />
       </footer>

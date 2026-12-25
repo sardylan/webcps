@@ -1,5 +1,6 @@
 // Value tables of the channel record (doc/analysis/FTM100D/ftm100d-dat-format.md §3, §5.7).
 
+import { message, unknownCode, type Label } from '../../../codec/result'
 import { SKIPS, STEPS } from '../../codec/tables'
 
 // In the record: the step in byte 5 (bits 3-0), the skip in byte 0 (bits 6-5), the index of the CTCSS
@@ -17,25 +18,25 @@ export const MODES: ReadonlyMap<number, string> = new Map([
  * Squelch types by code (byte 5, bits 7-4), in the order of the radio's SQL TYPE menu; 7-9 are
  * the SQL EXPANSION types (ftm100d-dat-format.md §3).
  */
-export const SQUELCH_TYPES: ReadonlyMap<number, string> = new Map([
-  [0, 'Off'],
-  [1, 'Tone enc'],
-  [2, 'Tone SQL'],
-  [3, 'Rev tone'],
+export const SQUELCH_TYPES: ReadonlyMap<number, Label> = new Map<number, Label>([
+  [0, message('value.off')],
+  [1, message('yaesu:squelch.toneEnc')],
+  [2, message('yaesu:squelch.toneSql')],
+  [3, message('yaesu:squelch.revTone')],
   [4, 'DCS'],
-  [5, 'PR freq'],
+  [5, message('yaesu:squelch.prFreq')],
   [6, 'Pager'],
-  [7, 'DCS enc'],
-  [8, 'Tone DCS'],
+  [7, message('yaesu:squelch.dcsEnc')],
+  [8, message('yaesu:squelch.toneDcs')],
   [9, 'DCS TSQL'],
-  [10, 'JR freq'],
+  [10, message('yaesu:squelch.jrFreq')],
 ])
 
 /** TX power levels by code (byte 9, bits 7-6; code 3 is unused). */
-export const POWERS: ReadonlyMap<number, string> = new Map([
-  [0, 'High 50 W'],
-  [1, 'Mid 20 W'],
-  [2, 'Low 5 W'],
+export const POWERS: ReadonlyMap<number, Label> = new Map<number, Label>([
+  [0, message('yaesu:power.high', { watts: '50' })],
+  [1, message('yaesu:power.mid', { watts: '20' })],
+  [2, message('yaesu:power.low', { watts: '5' })],
 ])
 
 /**
@@ -45,15 +46,15 @@ export const POWERS: ReadonlyMap<number, string> = new Map([
  */
 export const PR_TONE_CODES: readonly number[] = Array.from({ length: 28 }, (_, i) => i + 3)
 
-export const formatPrTone = (code: number): string =>
-  PR_TONE_CODES.includes(code) ? `${code * 100} Hz` : `code ${code}`
+export const formatPrTone = (code: number): Label =>
+  PR_TONE_CODES.includes(code) ? `${code * 100} Hz` : unknownCode(code)
 
-export const formatStep = (code: number): string => STEPS.get(code) ?? `code ${code}`
+export const formatStep = (code: number): Label => STEPS.get(code) ?? unknownCode(code)
 
-export const formatMode = (code: number): string => MODES.get(code) ?? `code ${code}`
+export const formatMode = (code: number): Label => MODES.get(code) ?? unknownCode(code)
 
-export const formatSquelch = (code: number): string => SQUELCH_TYPES.get(code) ?? `code ${code}`
+export const formatSquelch = (code: number): Label => SQUELCH_TYPES.get(code) ?? unknownCode(code)
 
-export const formatPower = (code: number): string => POWERS.get(code) ?? `code ${code}`
+export const formatPower = (code: number): Label => POWERS.get(code) ?? unknownCode(code)
 
-export const formatSkip = (code: number): string => SKIPS.get(code) ?? `code ${code}`
+export const formatSkip = (code: number): Label => SKIPS.get(code) ?? unknownCode(code)

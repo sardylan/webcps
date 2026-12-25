@@ -7,6 +7,7 @@ Bug reports, corrections and new radios are welcome, through
   attach your radio's memory to a public issue: it holds your callsign and may hold your position.
 - **Changing the code:** [`DEVELOP.md`](DEVELOP.md) says how to run and check it. Code, comments and
   documents are in English.
+- **Translating:** [`TRANSLATE.md`](TRANSLATE.md) says how to correct a text or add a language.
 - **Licence:** contributions are published under the project's licence, AGPL-3.0-or-later.
 
 ## Branches

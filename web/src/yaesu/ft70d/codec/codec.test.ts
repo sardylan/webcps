@@ -8,7 +8,7 @@ import { readSettingsEdit, restoreSettings, settingsChanged, validateSettings, w
 
 const load = (bytes: Uint8Array, name = 'radio.img'): Ft70Image => {
   const r = loadImage(name, bytes)
-  if (!r.ok) throw new Error(r.error)
+  if (!r.ok) throw new Error(r.error.key)
   return r.value
 }
 
@@ -16,7 +16,7 @@ const image = load(sampleImageFile())
 
 const write = (img: Ft70Image, slot: number, change: Partial<ChannelEdit>): Ft70Image => {
   const r = writeChannel(img, slot, { ...editOf(readChannel(img, slot)), ...change })
-  if (!r.ok) throw new Error(r.error)
+  if (!r.ok) throw new Error(r.error.key)
   return r.value
 }
 
@@ -38,7 +38,7 @@ describe('loadImage', () => {
   it('refuses a damaged image', () => {
     const file = sampleImageFile()
     file[ID_LENGTH + 100] = (file[ID_LENGTH + 100] ?? 0) ^ 1
-    expect(loadImage('x.img', file)).toEqual({ ok: false, error: expect.stringContaining('checksum') })
+    expect(loadImage('x.img', file)).toEqual({ ok: false, error: { key: 'yaesu/ft70d:error.damaged' } })
   })
 
   it('reads the bare buffer when the blocks the radio sums hold their sums', () => {
@@ -80,7 +80,10 @@ describe('loadImage', () => {
   })
 
   it('names the identification', () => {
-    expect(formatIdentification(SAMPLE_ID)).toMatch(/version, country/)
+    expect(formatIdentification(SAMPLE_ID)).toEqual({
+      key: 'yaesu/ft70d:file.identification',
+      values: { cpu: expect.any(String), country: expect.any(String), bytes: expect.stringMatching(/^[0-9a-f ]+$/) },
+    })
   })
 })
 
@@ -263,7 +266,7 @@ describe('settings', () => {
     const s = readSettingsEdit(image)
     expect(writeSettings(image, s)).toEqual({ ok: true, value: image })
     const r = writeSettings(image, { ...s, callsign: 'N0CALL/P', menu: { ...s.menu, micGain: 8, pagerRx1: 5 } })
-    if (!r.ok) throw new Error(r.error)
+    if (!r.ok) throw new Error(r.error.key)
     expect(readSettingsEdit(r.value)).toMatchObject({ callsign: 'N0CALL/P', menu: { micGain: 8, pagerRx1: 5 } })
     expect(r.value.bytes[1088 + 72]).toBe(4)
     expect(diff(image.bytes, r.value.bytes)).toEqual([1088 + 72, 1088 + 141, 52_928 + 12, 52_928 + 13])
@@ -280,7 +283,7 @@ describe('settings', () => {
     expect(validateSettings(s, s).openingText).toBeUndefined()
     expect(validateSettings({ ...s, openingText: 'WELCOMES' }, s).openingText).toBeDefined()
     const r = writeSettings(long, { ...s, openingText: 'WELCO' })
-    if (!r.ok) throw new Error(r.error)
+    if (!r.ok) throw new Error(r.error.key)
     expect(diff(bytes, r.value.bytes)).toEqual([1088 + 61, 1088 + 62])
   })
 
@@ -289,7 +292,7 @@ describe('settings', () => {
     expect(s).toMatchObject({ password: '', dtmf: Array(10).fill(''), banks: Array(24).fill('') })
     const edit = { ...s, password: '1D*#', dtmf: s.dtmf.with(9, '12AB*#-'), banks: s.banks.with(1, 'BANK B') }
     const r = writeSettings(image, edit)
-    if (!r.ok) throw new Error(r.error)
+    if (!r.ok) throw new Error(r.error.key)
     expect(readSettingsEdit(r.value)).toEqual(edit)
     const at = (offset: number, length: number) => [...r.value.bytes.subarray(offset, offset + length)]
     expect(at(1088 + 76, 4)).toEqual([1, 13, 14, 15])
@@ -324,14 +327,14 @@ describe('settings', () => {
     const s = readSettingsEdit(image)
     const before = image.bytes[1088 + 158] ?? 0
     const r = writeSettings(image, { ...s, menu: { ...s.menu, sqlExpansion: s.menu.sqlExpansion === 1 ? 0 : 1 } })
-    if (!r.ok) throw new Error(r.error)
+    if (!r.ok) throw new Error(r.error.key)
     expect((r.value.bytes[1088 + 158] ?? 0) ^ before).toBe(0x02)
   })
 
   it('refuses invalid values', () => {
     const s = readSettingsEdit(image)
     expect(validateSettings({ ...s, callsign: '/N0CALL' }, s).callsign).toBeDefined()
-    expect(validateSettings({ ...s, menu: { ...s.menu, pagerRx1: 60 } }, s)['menu.pagerRx1']).toBe('1 to 50')
+    expect(validateSettings({ ...s, menu: { ...s.menu, pagerRx1: 60 } }, s)['menu.pagerRx1']).toEqual({ key: 'error.range', values: { min: 1, max: 50 } })
     expect(validateSettings({ ...s, menu: { ...s.menu, micGain: 9 } }, s)['menu.micGain']).toBeDefined()
   })
 })

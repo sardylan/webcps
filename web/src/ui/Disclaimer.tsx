@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { disclaimerAccepted, rememberDisclaimerAccepted } from './disclaimerStorage'
 
 interface Props {
@@ -9,6 +10,7 @@ interface Props {
 
 /** The disclaimer: the software comes as is, and using it is at the user's own risk. */
 export function Disclaimer({ accepted, onClose }: Props) {
+  const { t, i18n } = useTranslation()
   const dialog = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -43,31 +45,23 @@ export function Disclaimer({ accepted, onClose }: Props) {
         }}
       >
         <header>
-          <h2 id="disclaimer-title">Disclaimer</h2>
+          <h2 id="disclaimer-title">{t('disclaimer.title')}</h2>
         </header>
         <p>
-          This software is provided <strong>“as is”</strong>, without warranty of any kind, express or implied, including
-          but not limited to the warranties of merchantability, fitness for a particular purpose and non-infringement.
+          <Trans i18nKey="disclaimer.asIs" />
         </p>
         <p>
-          The authors take <strong>no responsibility for any damage</strong> arising from its use: to radios or other
-          equipment, loss or corruption of memory channels, settings or files, or any other direct or indirect damage.
-          You use it entirely at your own risk.
+          <Trans i18nKey="disclaimer.damage" />
         </p>
         <ul>
-          <li>
-            Reading and writing were tested on a few radios only. Writing to a radio replaces its memory and may reset
-            it: save a copy of your radio's memory first.
-          </li>
-          <li>You are responsible for transmitting only on frequencies and with settings your licence allows.</li>
-          <li>
-            This project is not affiliated with, endorsed or supported by any radio manufacturer. The names of the
-            brands and radios are trademarks of their owners.
-          </li>
+          <li>{t('disclaimer.tested')}</li>
+          <li>{t('disclaimer.transmitting')}</li>
+          <li>{t('disclaimer.trademarks')}</li>
         </ul>
+        {i18n.language !== 'en' && <p className="hint">{t('disclaimer.translated')}</p>}
         <footer>
           <button type="submit" className="primary" autoFocus>
-            I understand
+            {t('disclaimer.accept')}
           </button>
         </footer>
       </form>

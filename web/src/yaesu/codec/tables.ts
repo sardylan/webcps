@@ -1,5 +1,7 @@
 // Value tables that Yaesu's radios share. What differs between them is in each radio's tables.ts.
 
+import { message, type Label } from '../../codec/result'
+
 /** Tuning steps by code. */
 export const STEPS: ReadonlyMap<number, string> = new Map([
   [0, '5 kHz'],
@@ -15,8 +17,8 @@ export const STEPS: ReadonlyMap<number, string> = new Map([
 ])
 
 /** Memory skip by code: skipped by scans, or the only ones scanned. */
-export const SKIPS: ReadonlyMap<number, string> = new Map([
-  [0, 'Off'],
-  [1, 'Skip'],
-  [2, 'Select'],
+export const SKIPS: ReadonlyMap<number, Label> = new Map<number, Label>([
+  [0, message('value.off')],
+  [1, message('yaesu:skip.skip')],
+  [2, message('yaesu:skip.select')],
 ])

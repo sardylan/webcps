@@ -11,6 +11,8 @@ import {
 } from '../codec/charset'
 import type { Ft70Image } from '../codec/image'
 import { MENU_SETTINGS, readSettingsEdit, validateSettings, writeSettings, type SettingsErrors, type SettingsEdit } from '../codec/settings'
+import type { Message } from '../../../codec/result'
+import { textOf, tr } from '../../../i18n'
 import { filteredInput, fitText } from '../../../ui/fields'
 import { MenuSections } from '../../../ui/MenuSections'
 import type { SettingsPanelProps } from '../../../ui/model'
@@ -40,7 +42,7 @@ export function SettingsPanel({ image, changed, onSave, onTyped, onRevert }: Set
   const stored = readSettingsEdit(image)
   const [form, setForm] = useState<Form>(() => formOf(stored))
   const [found, setErrors] = useState<SettingsErrors>({})
-  const [saveError, setSaveError] = useState<string | null>(null)
+  const [saveError, setSaveError] = useState<Message | null>(null)
   const edited = JSON.stringify(form) !== JSON.stringify(formOf(stored))
   // Back to the stored values there is nothing to save, so nothing is wrong.
   const errors = edited ? found : {}
@@ -78,22 +80,25 @@ export function SettingsPanel({ image, changed, onSave, onTyped, onRevert }: Set
     max: number,
     set: (f: Form, text: string) => Form,
     hint?: string,
-  ) => (
-    <label key={key}>
-      {label}
-      <input
-        value={value}
-        spellCheck={false}
-        autoComplete="off"
-        onChange={filteredInput(
-          (typed, caret) => fitText(typed, caret, character, max),
-          (text) => update((f) => set(f, text)),
-        )}
-      />
-      {hint && <span className="hint">{hint}</span>}
-      {errors[key] && <span className="field-error">{errors[key]}</span>}
-    </label>
-  )
+  ) => {
+    const error = errors[key]
+    return (
+      <label key={key}>
+        {label}
+        <input
+          value={value}
+          spellCheck={false}
+          autoComplete="off"
+          onChange={filteredInput(
+            (typed, caret) => fitText(typed, caret, character, max),
+            (text) => update((f) => set(f, text)),
+          )}
+        />
+        {hint && <span className="hint">{hint}</span>}
+        {error && <span className="field-error">{textOf(error)}</span>}
+      </label>
+    )
+  }
 
   return (
     <div className="settings-panel">
@@ -104,14 +109,14 @@ export function SettingsPanel({ image, changed, onSave, onTyped, onRevert }: Set
         }}
       >
         <section>
-          <h3>Callsign, opening message and password</h3>
+          <h3>{tr('yaesu/ft70d:settings.texts')}</h3>
           <div className="fields">
-            {textField('callsign', 'My callsign (digital)', form.callsign, callsignCharacter, CALLSIGN_LENGTH, (f, callsign) => ({ ...f, callsign }),
-              `Up to ${CALLSIGN_LENGTH} characters: A–Z, 0–9, "/" and "-". Sent in C4FM digital mode.`)}
-            {textField('openingText', 'Opening message text', form.openingText, nameCharacter, NAME_LENGTH, (f, openingText) => ({ ...f, openingText }),
-              `Up to ${NAME_LENGTH} characters, shown at power-on when the opening message is MSG.`)}
-            {textField('password', 'Password', form.password, passwordCharacter, PASSWORD_LENGTH, (f, password) => ({ ...f, password }),
-              `Up to ${PASSWORD_LENGTH} characters: 0–9, A–D, "*" and "#". With 40 PASSWD on, the radio asks for it at power-on: write it down. Anyone with the file can read it.`)}
+            {textField('callsign', tr('yaesu/ft70d:settings.callsign'), form.callsign, callsignCharacter, CALLSIGN_LENGTH, (f, callsign) => ({ ...f, callsign }),
+              tr('yaesu:settings.callsignHint', { max: CALLSIGN_LENGTH }))}
+            {textField('openingText', tr('yaesu/ft70d:settings.openingText'), form.openingText, nameCharacter, NAME_LENGTH, (f, openingText) => ({ ...f, openingText }),
+              tr('yaesu/ft70d:settings.openingTextHint', { max: NAME_LENGTH }))}
+            {textField('password', tr('yaesu/ft70d:settings.password'), form.password, passwordCharacter, PASSWORD_LENGTH, (f, password) => ({ ...f, password }),
+              tr('yaesu/ft70d:settings.passwordHint', { max: PASSWORD_LENGTH }))}
           </div>
         </section>
 
@@ -123,36 +128,36 @@ export function SettingsPanel({ image, changed, onSave, onTyped, onRevert }: Set
         />
 
         <section>
-          <h3>DTMF memories</h3>
-          <p className="hint">Up to {DTMF_LENGTH} characters: 0–9, A–D, "*", "#" and "-".</p>
+          <h3>{tr('yaesu/ft70d:settings.dtmf')}</h3>
+          <p className="hint">{tr('yaesu/ft70d:settings.dtmfHint', { max: DTMF_LENGTH })}</p>
           <div className="fields">
             {form.dtmf.map((code, i) =>
               // The radio numbers them 1 to 9, then 0.
-              textField(`dtmf.${i}`, `DTMF ${(i + 1) % 10}`, code, dtmfCharacter, DTMF_LENGTH, (f, text) => ({ ...f, dtmf: f.dtmf.with(i, text) })),
+              textField(`dtmf.${i}`, tr('yaesu/ft70d:settings.dtmfCode', { number: (i + 1) % 10 }), code, dtmfCharacter, DTMF_LENGTH, (f, text) => ({ ...f, dtmf: f.dtmf.with(i, text) })),
             )}
           </div>
         </section>
 
         <section>
-          <h3>Bank names</h3>
-          <p className="hint">Up to {NAME_LENGTH} characters. The channels of each bank are kept as read.</p>
+          <h3>{tr('yaesu/ft70d:settings.banks')}</h3>
+          <p className="hint">{tr('yaesu/ft70d:settings.banksHint', { max: NAME_LENGTH })}</p>
           <div className="fields symbols">
             {form.banks.map((name, i) =>
-              textField(`banks.${i}`, `Bank ${i + 1}`, name, nameCharacter, NAME_LENGTH, (f, text) => ({ ...f, banks: f.banks.with(i, text) })),
+              textField(`banks.${i}`, tr('yaesu/ft70d:settings.bank', { number: i + 1 }), name, nameCharacter, NAME_LENGTH, (f, text) => ({ ...f, banks: f.banks.with(i, text) })),
             )}
           </div>
         </section>
 
         {saveError && (
           <p className="field-error" role="alert">
-            {saveError}
+            {textOf(saveError)}
           </p>
         )}
 
         <footer>
           {changed && (
             <button type="button" onClick={onRevert}>
-              Revert settings to loaded
+              {tr('settings.revert')}
             </button>
           )}
           <button
@@ -164,16 +169,15 @@ export function SettingsPanel({ image, changed, onSave, onTyped, onRevert }: Set
               setSaveError(null)
             }}
           >
-            Discard edits
+            {tr('settings.discard')}
           </button>
           <button type="submit" className="primary" disabled={!edited}>
-            Save settings
+            {tr('settings.save')}
           </button>
         </footer>
       </form>
       <p className="hint">
-        Settings not listed here (the VFO state, the channels of each bank, programmable keys…) are kept exactly
-        as read.
+        {tr('yaesu/ft70d:settings.kept')}
       </p>
     </div>
   )

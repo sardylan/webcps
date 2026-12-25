@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from 'node:util'
+import type { Label } from '../../../codec/result'
 import { describe, expect, it } from 'vitest'
 import { loadImage, type RadioImage } from './image'
 import { fullBackup, memoryBackup } from './sample.test-helper'
@@ -14,7 +16,7 @@ import {
 
 const load = (fileName: string, bytes: Uint8Array): RadioImage => {
   const r = loadImage(fileName, bytes)
-  if (!r.ok) throw new Error(r.error)
+  if (!r.ok) throw new Error(r.error.key)
   return r.value
 }
 
@@ -25,7 +27,7 @@ const changedOffsets = (a: RadioImage, b: RadioImage): number[] =>
 
 const written = (edit: Partial<SettingsEdit>): RadioImage => {
   const r = writeSettings(full, { ...readSettingsEdit(full), ...edit })
-  if (!r.ok) throw new Error(r.error)
+  if (!r.ok) throw new Error(r.error.key)
   return r.value
 }
 
@@ -88,7 +90,7 @@ describe('radio settings', () => {
 
   it('reads the menu settings of the sample (menuSettings.ts)', () => {
     const menu = readSettingsEdit(full).menu
-    const label = (id: string): string => {
+    const label = (id: string): Label => {
       const m = MENU_SETTINGS.find((x) => x.id === id)
       if (!m) throw new Error(id)
       return valueLabel(m, menu[id] ?? -1)
@@ -129,7 +131,7 @@ describe('radio settings', () => {
     const log = menu({ gpsLog: 3 })
     expect(log.bytes[0x0b4]).toBe(0x82)
     const logOff = writeSettings(log, { ...readSettingsEdit(log), menu: { ...readSettingsEdit(log).menu, gpsLog: 0 } })
-    if (!logOff.ok) throw new Error(logOff.error)
+    if (!logOff.ok) throw new Error(logOff.error.key)
     expect(logOff.value.bytes[0x0b4]).toBe(0x02)
     // Beep spans two bytes: HIGH sets bit 3 of 0x0EB and bit 4 of 0x0FA.
     const high = menu({ beep: 3 })
@@ -149,10 +151,11 @@ describe('radio settings', () => {
 
   it('shows the read-only settings with the values of the sample', () => {
     const all = shownSettings(full).flatMap((g) => g.settings)
-    const value = (label: string) => all.find((s) => s.label === label)?.value
-    expect(value('Active band, side A')).toBe('UHF (400–480 MHz)')
-    expect(value('VFO A, UHF (400–480 MHz)')).toBe('433.5500 MHz')
-    expect(value('10-20 My position')).toBe('41° 54.25′ N, 123° 45.67′ W')
-    expect(value('7-1 WIRES-X preset frequency')).toBe('145.3750 MHz')
+    const value = (key: string, values = {}) =>
+      all.find((s) => s.label.key === `yaesu/ftm100d:shown.${key}` && isDeepStrictEqual(s.label.values ?? {}, values))?.value
+    expect(value('activeBand', { side: 'A' })).toBe('UHF (400–480 MHz)')
+    expect(value('vfo', { side: 'A', band: 'UHF (400–480 MHz)' })).toBe('433.5500 MHz')
+    expect(value('myPosition')).toBe('41° 54.25′ N, 123° 45.67′ W')
+    expect(value('wiresX')).toBe('145.3750 MHz')
   })
 })

@@ -10,7 +10,7 @@
 //   array, any other is saved with no comments;
 // - the bare buffer (65,216 bytes).
 
-import { fail, ok, type Result } from '../../../codec/result'
+import { fail, message, ok, type Message, type Result } from '../../../codec/result'
 
 export const BUFFER_SIZE = 65_216
 
@@ -61,10 +61,12 @@ const CPU_TYPES = ['USA', 'JPN', 'EXP', 'CHN']
 const COUNTRY_TYPES = ['F', 'A', 'B', 'C', 'D', 'H', 'FREE', 'HAM']
 
 /** The identification in words (ft70d-format.md, Cable protocol): CPU type and country, then the bytes. */
-export const formatIdentification = (id: Uint8Array): string =>
-  `${CPU_TYPES[id[5] ?? 0] ?? `CPU ${id[5]}`} version, country ${COUNTRY_TYPES[id[7] ?? 0] ?? id[7]} (${Array.from(id.subarray(5), (b) =>
-    b.toString(16).padStart(2, '0'),
-  ).join(' ')})`
+export const formatIdentification = (id: Uint8Array): Message =>
+  message('yaesu/ft70d:file.identification', {
+    cpu: CPU_TYPES[id[5] ?? 0] ?? `CPU ${id[5]}`,
+    country: COUNTRY_TYPES[id[7] ?? 0] ?? String(id[7]),
+    bytes: Array.from(id.subarray(5), (b) => b.toString(16).padStart(2, '0')).join(' '),
+  })
 
 export const sameIdentification = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.length && a.every((x, i) => x === b[i])
 
@@ -86,7 +88,7 @@ const bufferArrayOffsets = (file: Uint8Array): number[] => {
   return found
 }
 
-const NOT_FT70D = 'not an FT-70D memory image: open an image read from the radio (.img), a .ft70d file or its 65,216-byte memory buffer.'
+const NOT_FT70D = 'yaesu/ft70d:error.notImage'
 
 /** Checks a file read from disk and wraps it as an image. */
 export const loadImage = (fileName: string, bytes: Uint8Array): Result<Ft70Image> => {
@@ -94,7 +96,7 @@ export const loadImage = (fileName: string, bytes: Uint8Array): Result<Ft70Image
     const id = bytes.slice(0, ID_LENGTH)
     const buffer = bytes.slice(ID_LENGTH, ID_LENGTH + BUFFER_SIZE)
     if (bytes[ID_LENGTH + BUFFER_SIZE] !== transferChecksum(id, buffer)) {
-      return fail('the image is damaged: its checksum does not match its content.')
+      return fail('yaesu/ft70d:error.damaged')
     }
     return ok({ fileName, bytes: buffer, id, container: { kind: 'image', trailer: bytes.slice(ID_LENGTH + BUFFER_SIZE + 1) } })
   }

@@ -14,7 +14,7 @@
 // radio.
 
 import { FULL_SIZE_BYTES, MODEL_CODE } from '../codec/image'
-import { fail, ok, type Result } from '../../../codec/result'
+import { fail, message, ok, type Message, type Result } from '../../../codec/result'
 import { checksum, LinkError, pause, type Link } from '../../../serial/link'
 
 export { checksum, LinkError, type Link } from '../../../serial/link'
@@ -77,9 +77,19 @@ const ID_PREFIX = [...MODEL_CODE].map((c) => c.charCodeAt(0)).concat([0x01, 0x00
 const isIdFrame = (frame: Uint8Array): boolean =>
   frame[0] === 0 && frame[1] === 0 && ID_PREFIX.every((b, i) => frame[2 + i] === b)
 
+/** A transfer that cannot go on, with what to tell the user. */
+class TransferError extends Error {
+  readonly reason: Message
+
+  constructor(reason: Message) {
+    super(reason.key)
+    this.reason = reason
+  }
+}
+
 /**
- * Receives the radio's memory. Returns the full 76,800-byte image, or what went wrong in words
- * the user can act on. `onProgress` gets the bytes received so far and TRANSFER_SIZE.
+ * Receives the radio's memory. Returns the full 76,800-byte image, or what went wrong, for the
+ * user to act on. `onProgress` gets the bytes received so far and TRANSFER_SIZE.
  */
 export const receiveImage = async (
   link: Link,
@@ -92,9 +102,7 @@ export const receiveImage = async (
   const receive = async (timeoutMs: number): Promise<Uint8Array> => {
     const frame = await link.read(FRAME_SIZE, timeoutMs)
     if (checksum(frame, FRAME_SIZE - 1) !== frame[FRAME_SIZE - 1]) {
-      throw new Error(
-        `A block from the radio arrived damaged (wrong checksum, block ${frames + 1} of ${FRAME_COUNT}). Check the cable and try again.`,
-      )
+      throw new TransferError(message('yaesu/ftm100d:error.damaged', { block: frames + 1, total: FRAME_COUNT }))
     }
     await link.write(Uint8Array.of(ACK))
     frames += 1
@@ -105,7 +113,7 @@ export const receiveImage = async (
   try {
     const id = await receive(FIRST_FRAME_TIMEOUT_MS)
     if (!isIdFrame(id)) {
-      return fail('The radio answered, but not as an FTM-100D: its identification is not the expected one.')
+      return fail('yaesu/ftm100d:error.notRadio')
     }
     image.set(id.subarray(2, 2 + ID_LENGTH), 0)
     for (const offset of chunkOffsets()) {
@@ -114,15 +122,13 @@ export const receiveImage = async (
     await receive(FRAME_TIMEOUT_MS)
   } catch (e) {
     if (e instanceof LinkError) {
-      return fail(
-        e.kind === 'closed'
-          ? 'The serial port was closed before the transfer ended.'
-          : frames === 0
-            ? `Nothing arrived from the radio in ${FIRST_FRAME_TIMEOUT_MS / 1000} seconds. Check the cable and the port, and start sending on the radio after pressing Start reading.`
-            : `The radio stopped sending (block ${frames + 1} of ${FRAME_COUNT}). Check the cable and try again.`,
-      )
+      return e.kind === 'closed'
+        ? fail('error.closed')
+        : frames === 0
+          ? fail('error.nothingArrived', { seconds: FIRST_FRAME_TIMEOUT_MS / 1000 })
+          : fail('yaesu/ftm100d:error.stopped', { block: frames + 1, total: FRAME_COUNT })
     }
-    return fail(e instanceof Error ? e.message : String(e))
+    return e instanceof TransferError ? fail(e.reason) : fail('error.other', { message: e instanceof Error ? e.message : String(e) })
   }
 
   // The header bytes after the identification are zero; byte 127 is their checksum, as in a
@@ -149,7 +155,7 @@ export const imageFrames = (image: Uint8Array): Uint8Array[] => {
 /**
  * Sends a full image to a radio already waiting for it (CLONE, "Other → This radio"). The
  * header bytes 11..127 and the adjustment block are not sent: the radio keeps its
- * own. Returns what went wrong in words the user can act on.
+ * own. Returns what went wrong, for the user to act on.
  */
 export const sendImage = async (
   link: Link,
@@ -157,7 +163,7 @@ export const sendImage = async (
   onProgress: (sent: number, total: number) => void,
 ): Promise<Result<void>> => {
   if (image.length !== FULL_SIZE_BYTES || !ID_PREFIX.every((b, i) => image[i] === b)) {
-    return fail('Only a full FTM-100D image can be written to the radio (not a memory or setup backup).')
+    return fail('yaesu/ftm100d:error.fullImage')
   }
   const frames = imageFrames(image)
   let sent = 0
@@ -169,24 +175,24 @@ export const sendImage = async (
       await link.write(frame)
       const [reply] = await link.read(1, sent === 0 ? FIRST_ACK_TIMEOUT_MS : ACK_TIMEOUT_MS)
       if (reply !== ACK) {
-        return fail(
-          `The radio refused block ${sent + 1} of ${FRAME_COUNT} (answer 0x${(reply ?? 0).toString(16).padStart(2, '0')}). Its memory may be incomplete: write again.`,
-        )
+        return fail('yaesu/ftm100d:error.refused', {
+          block: sent + 1,
+          total: FRAME_COUNT,
+          answer: `0x${(reply ?? 0).toString(16).padStart(2, '0')}`,
+        })
       }
       sent += 1
       onProgress(sent * FRAME_SIZE, TRANSFER_SIZE)
     }
   } catch (e) {
     if (e instanceof LinkError) {
-      return fail(
-        e.kind === 'closed'
-          ? 'The serial port was closed before the transfer ended. The radio\'s memory may be incomplete: write again.'
-          : sent === 0
-            ? 'The radio did not answer. Put it in CLONE, "Other → This radio", press OK on the radio, then start writing.'
-            : `The radio stopped answering (block ${sent + 1} of ${FRAME_COUNT}). Its memory may be incomplete: write again.`,
-      )
+      return e.kind === 'closed'
+        ? fail('error.closedWriting')
+        : sent === 0
+          ? fail('yaesu/ftm100d:error.noAnswer')
+          : fail('yaesu/ftm100d:error.stoppedAnswering', { block: sent + 1, total: FRAME_COUNT })
     }
-    return fail(e instanceof Error ? e.message : String(e))
+    return fail('error.other', { message: e instanceof Error ? e.message : String(e) })
   }
   return ok(undefined)
 }

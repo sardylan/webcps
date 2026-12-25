@@ -3,22 +3,26 @@
 // manual's menus, which is how they are stored
 // ("direct byte" = index in the menu).
 
-import { bits, hex, indexed, ON_OFF, setting, shifted, type MenuSetting, type MenuValues, type Place } from '../../../codec/menu'
+import { bits, hex, indexed, ON_OFF, setting as menuSetting, shifted, type MenuSetting, type MenuValues, type Place } from '../../../codec/menu'
+import { message } from '../../../codec/result'
 
 export { isAllowed, valueLabel, type MenuOption, type MenuSetting, type MenuValues } from '../../../codec/menu'
+
+/** A setting whose names are in the locales/ files, by its id and its group. */
+const setting = (id: string, group: string, place: Place, values: MenuValues, note?: string): MenuSetting =>
+  menuSetting(id, `yaesu/ftm100d:group.${group}`, `yaesu/ftm100d:menu.${id}`, place, values, note)
 
 /** Settings of side A at `a` and side B 16 bytes later. */
 const perSide = (
   id: string,
   group: string,
-  label: string,
   a: number,
   shift: number,
   width: number,
   values: MenuValues,
 ): MenuSetting[] => [
-  setting(`${id}A`, group, `${label}, side A`, bits(a, shift, width), values),
-  setting(`${id}B`, group, `${label}, side B`, bits(a + 0x10, shift, width), values),
+  setting(`${id}A`, group, bits(a, shift, width), values),
+  setting(`${id}B`, group, bits(a + 0x10, shift, width), values),
 ]
 
 /** Config_TimeZone: bit 7 = west of UTC, bits 6-0 = half hours; UTC −14:00 … +14:00. */
@@ -53,48 +57,47 @@ const BEEP: Place = {
   },
 }
 
-export const MENU_SETTINGS: readonly MenuSetting[] = [
-  setting('subDisplay', '1 DISPLAY', '1-1 Sub display', bits(0x0e8, 0, 2), indexed(['SUB BAND', 'TIME', 'VOLT'])),
-  setting('lcdBrightness', '1 DISPLAY', '1-2 LCD brightness', bits(0x2c5), indexed(['MIN', '2', '3', '4', '5', '6', 'MAX'])),
-  setting('lcdContrast', '1 DISPLAY', '1-3 LCD contrast', bits(0x2c9), indexed(['−3', '−2', '−1', '0', '+1', '+2', '+3'])),
-  setting('gpsInformation', '1 DISPLAY', '1-4 GPS information', bits(0x0e8, 3, 1), indexed(['LOCATION', 'FREQUENCY'])),
+const BELL = indexed(['OFF', ...[1, 3, 5, 8].map((count) => message('value.times', { count })), 'CONTINUOUS'])
 
-  setting('micGain', '2 TX/RX', '2-2 MIC gain', bits(0x2c7), indexed(['MIN', 'LOW', 'NORMAL', 'HIGH', 'MAX'])),
+export const MENU_SETTINGS: readonly MenuSetting[] = [
+  setting('subDisplay', 'display', bits(0x0e8, 0, 2), indexed(['SUB BAND', 'TIME', 'VOLT'])),
+  setting('lcdBrightness', 'display', bits(0x2c5), indexed(['MIN', '2', '3', '4', '5', '6', 'MAX'])),
+  setting('lcdContrast', 'display', bits(0x2c9), indexed(['−3', '−2', '−1', '0', '+1', '+2', '+3'])),
+  setting('gpsInformation', 'display', bits(0x0e8, 3, 1), indexed(['LOCATION', 'FREQUENCY'])),
+
+  setting('micGain', 'txrx', bits(0x2c7), indexed(['MIN', 'LOW', 'NORMAL', 'HIGH', 'MAX'])),
   setting(
     'amsTxMode',
-    '2 TX/RX',
-    '2-3 AMS TX mode',
+    'txrx',
     bits(0x0ee),
     indexed(['AUTO', 'TX MANUAL', 'TX FM FIXED', 'TX DN FIXED', 'TX VW FIXED']),
   ),
   setting(
     'digitalPopup',
-    '2 TX/RX',
-    '2-4 Digital popup time',
+    'txrx',
     bits(0x2df),
     indexed(['OFF', '2 s', '4 s', '6 s', '8 s', '10 s', '20 s', '30 s', '60 s', 'CONTINUE']),
   ),
-  setting('locationService', '2 TX/RX', '2-5 Location service', bits(0x0eb, 7, 1), ON_OFF),
+  setting('locationService', 'txrx', bits(0x0eb, 7, 1), ON_OFF),
   setting(
     'standbyBeep',
-    '2 TX/RX',
-    '2-6 Standby beep',
+    'txrx',
     bits(0x0e8, 4, 1),
     ON_OFF,
-    "OFF and ON may be swapped: the radio's factory copy stores OFF, while the manual's default is ON",
+    'yaesu/ftm100d:note.standbyBeep',
   ),
-  setting('dgIdRx', '2 TX/RX', 'Digital DG-ID, RX', bits(0x2da), { kind: 'number', min: 0, max: 99, unit: '' }),
-  setting('dgIdTx', '2 TX/RX', 'Digital DG-ID, TX', bits(0x2db), { kind: 'number', min: 0, max: 99, unit: '' }),
+  setting('dgIdRx', 'txrx', bits(0x2da), { kind: 'number', min: 0, max: 99, unit: '' }),
+  setting('dgIdTx', 'txrx', bits(0x2db), { kind: 'number', min: 0, max: 99, unit: '' }),
 
-  setting('autoDialer', '4 SIGNALING', '4-3 Auto dialer', bits(0x0f8, 2, 1), ON_OFF),
+  setting('autoDialer', 'signaling', bits(0x0f8, 2, 1), ON_OFF),
   ...[
-    ['pagerRx1', 'RX code 1', 0x2ca],
-    ['pagerRx2', 'RX code 2', 0x2cb],
-    ['pagerTx1', 'TX code 1', 0x2cc],
-    ['pagerTx2', 'TX code 2', 0x2cd],
-  ].map(([id, name, offset]) =>
+    ['pagerRx1', 0x2ca],
+    ['pagerRx2', 0x2cb],
+    ['pagerTx1', 0x2cc],
+    ['pagerTx2', 0x2cd],
+  ].map(([id, offset]) =>
     // Stored as the code − 1: the sample holds 04 2E for the manual's defaults 05 and 47.
-    setting(String(id), '4 SIGNALING', `4-6 Pager ${String(name)}`, shifted(bits(Number(offset)), -1), {
+    setting(String(id), 'signaling', shifted(bits(Number(offset)), -1), {
       kind: 'number',
       min: 1,
       max: 50,
@@ -103,28 +106,26 @@ export const MENU_SETTINGS: readonly MenuSetting[] = [
   ),
   setting(
     'bellRingerA',
-    '4 SIGNALING',
-    '4-8 Bell ringer, side A',
+    'signaling',
     bits(0x28c),
-    indexed(['OFF', '1 time', '3 times', '5 times', '8 times', 'CONTINUOUS']),
+    BELL,
   ),
   setting(
     'bellRingerB',
-    '4 SIGNALING',
-    '4-8 Bell ringer, side B',
+    'signaling',
     bits(0x29c),
-    indexed(['OFF', '1 time', '3 times', '5 times', '8 times', 'CONTINUOUS']),
+    BELL,
   ),
-  ...perSide('sqlExpansion', '4 SIGNALING', '4-9 SQL expansion', 0x0e3, 0, 1, ON_OFF),
+  ...perSide('sqlExpansion', 'signaling', 0x0e3, 0, 1, ON_OFF),
 
-  ...perSide('dualWatchStop', '5 SCAN', '5-1 Dual watch stop', 0x0e2, 1, 1, indexed(['AUTO', 'HOLD'])),
-  ...perSide('scanDirection', '5 SCAN', '5-2 Scan direction', 0x0e4, 5, 1, indexed(['UP', 'DOWN'])),
-  ...perSide('scanResume', '5 SCAN', '5-3 Scan resume', 0x0c9, 0, 8, indexed(['BUSY', 'HOLD', '1 s', '3 s', '5 s'])),
+  ...perSide('dualWatchStop', 'scan', 0x0e2, 1, 1, indexed(['AUTO', 'HOLD'])),
+  ...perSide('scanDirection', 'scan', 0x0e4, 5, 1, indexed(['UP', 'DOWN'])),
+  ...perSide('scanResume', 'scan', 0x0c9, 0, 8, indexed(['BUSY', 'HOLD', '1 s', '3 s', '5 s'])),
 
-  setting('timeFormat', '8 CONFIG', '8-2 Time format', bits(0x0f9, 4, 1), indexed(['24 hour', '12 hour'])),
-  setting('timeZone', '8 CONFIG', '8-3 Time zone', bits(0x0a8), TIME_ZONES),
-  ...perSide('autoRepeaterShift', '8 CONFIG', '8-4 Auto repeater shift', 0x0e4, 2, 1, ON_OFF),
-  setting('beep', '8 CONFIG', '8-8 Beep', BEEP, {
+  setting('timeFormat', 'config', bits(0x0f9, 4, 1), indexed([message('yaesu/ftm100d:value.hours24'), message('yaesu/ftm100d:value.hours12')])),
+  setting('timeZone', 'config', bits(0x0a8), TIME_ZONES),
+  ...perSide('autoRepeaterShift', 'config', 0x0e4, 2, 1, ON_OFF),
+  setting('beep', 'config', BEEP, {
     kind: 'options',
     options: [
       { code: 0, label: 'OFF' },
@@ -132,47 +133,43 @@ export const MENU_SETTINGS: readonly MenuSetting[] = [
       { code: 3, label: 'HIGH' },
     ],
   }),
-  ...perSide('rxCoverage', '8 CONFIG', '8-11 RX coverage', 0x0e3, 5, 1, indexed(['NORMAL', 'WIDE'])),
-  setting('unit', '8 CONFIG', '8-12 Unit', bits(0x0a1), indexed(['METRIC', 'INCH'])),
+  ...perSide('rxCoverage', 'config', 0x0e3, 5, 1, indexed(['NORMAL', 'WIDE'])),
+  setting('unit', 'config', bits(0x0a1), indexed(['METRIC', 'INCH'])),
   setting(
     'tot',
-    '8 CONFIG',
-    '8-14 TOT',
+    'config',
     bits(0x0aa),
     indexed(['OFF', '1 min', '2 min', '3 min', '5 min', '10 min', '20 min', '30 min']),
   ),
-  setting('gpsDatum', '8 CONFIG', '8-16 GPS datum', bits(0x0af), {
+  setting('gpsDatum', 'config', bits(0x0af), {
     kind: 'options',
     options: [
       { code: 21, label: 'WGS-84' },
       { code: 179, label: 'TOKYO MEAN' },
     ],
   }),
-  setting('gpsLog', '8 CONFIG', '8-17 GPS log', GPS_LOG, indexed(['OFF', '1 s', '2 s', '5 s', '10 s', '30 s', '60 s'])),
+  setting('gpsLog', 'config', GPS_LOG, indexed(['OFF', '1 s', '2 s', '5 s', '10 s', '30 s', '60 s'])),
 
-  setting('comOutput', '9 DATA', '9-1 COM port output', bits(0x548), indexed(['OFF', 'GPS OUT', 'PACKET', 'WAYPOINT'])),
-  setting('dataSpeedAprs', '9 DATA', '9-2 Data speed, APRS', bits(0x534, 6, 1), indexed(['1200 bps', '9600 bps'])),
-  setting('dataSpeedData', '9 DATA', '9-2 Data speed, data', bits(0x534, 5, 1), indexed(['1200 bps', '9600 bps'])),
-  setting('dataSquelchTx', '9 DATA', '9-3 Data squelch, TX', bits(0x535, 5, 1), ON_OFF),
+  setting('comOutput', 'data', bits(0x548), indexed(['OFF', 'GPS OUT', 'PACKET', 'WAYPOINT'])),
+  setting('dataSpeedAprs', 'data', bits(0x534, 6, 1), indexed(['1200 bps', '9600 bps'])),
+  setting('dataSpeedData', 'data', bits(0x534, 5, 1), indexed(['1200 bps', '9600 bps'])),
+  setting('dataSquelchTx', 'data', bits(0x535, 5, 1), ON_OFF),
 
-  setting('aprsCompass', '10 APRS', '10-1 APRS compass', bits(0x542), indexed(['NORTH UP', 'HEADING UP'])),
-  ...['Mic-E', 'POSITION', 'WEATHER', 'OBJECT', 'ITEM', 'STATUS', 'OTHER'].map((name, n) =>
-    setting(`aprsFilter${n}`, '10 APRS', `10-3 APRS filter, ${name}`, bits(0x538, n, 1), ON_OFF),
+  setting('aprsCompass', 'aprs', bits(0x542), indexed(['NORTH UP', 'HEADING UP'])),
+  ...Array.from({ length: 7 }, (_, n) =>
+    setting(`aprsFilter${n}`, 'aprs', bits(0x538, n, 1), ON_OFF),
   ),
-  setting('aprsModem', '10 APRS', '10-5 APRS modem', bits(0x534, 0, 1), ON_OFF),
-  setting('aprsMute', '10 APRS', '10-6 APRS mute', bits(0x534, 1, 1), ON_OFF),
-  ...['TX beacon', 'TX message', 'RX beacon', 'RX message', 'My packet', 'Call ringer', 'Range ringer', 'Message voice'].map(
-    (name, i) => setting(`aprsRinger${i}`, '10 APRS', `10-8 APRS ringer, ${name}`, bits(0x539 + i), ON_OFF),
-  ),
+  setting('aprsModem', 'aprs', bits(0x534, 0, 1), ON_OFF),
+  setting('aprsMute', 'aprs', bits(0x534, 1, 1), ON_OFF),
+  ...Array.from({ length: 8 }, (_, i) => setting(`aprsRinger${i}`, 'aprs', bits(0x539 + i), ON_OFF)),
   setting(
     'aprsTxDelay',
-    '10 APRS',
-    '10-10 APRS TX delay',
+    'aprs',
     bits(0x547),
     indexed(['100 ms', '150 ms', '200 ms', '250 ms', '300 ms', '400 ms', '500 ms', '750 ms', '1000 ms']),
   ),
   // AprsCommon_Auto, bits 5-6 of 0x533: OFF = neither, ON = bit 6, SMART = bit 5.
-  setting('beaconTx', '10 APRS', '10-14 Beacon TX', bits(0x533, 5, 2), {
+  setting('beaconTx', 'aprs', bits(0x533, 5, 2), {
     kind: 'options',
     options: [
       { code: 0, label: 'OFF' },
@@ -182,27 +179,23 @@ export const MENU_SETTINGS: readonly MenuSetting[] = [
   }),
   setting(
     'beaconInterval',
-    '10 APRS',
-    '10-14 Beacon TX interval',
+    'aprs',
     bits(0x52e),
     indexed(['30 s', '1 min', '2 min', '3 min', '5 min', '10 min', '15 min', '20 min', '30 min', '60 min']),
   ),
-  setting('beaconRateLimit', '10 APRS', '10-14 Beacon TX rate limit', bits(0x52f), {
+  setting('beaconRateLimit', 'aprs', bits(0x52f), {
     kind: 'number',
     min: 5,
     max: 180,
     unit: 's',
   }),
-  setting('beaconLowSpeed', '10 APRS', '10-14 Beacon TX low speed', bits(0x530), {
+  setting('beaconLowSpeed', 'aprs', bits(0x530), {
     kind: 'number',
     min: 1,
     max: 99,
     unit: '',
   }),
-  setting('digiPath', '10 APRS', '10-15 Digi path', bits(0x52d), indexed(['OFF', 'WIDE1-1', 'WIDE1-1, WIDE2-1'])),
-  setting('positionSet', '10 APRS', '10-19 My position set', bits(0x541), indexed(['GPS', 'MANUAL'])),
-  setting('smartBeaconing', '10 APRS', '10-23 SmartBeaconing', bits(0x54a), indexed(['OFF', 'TYPE 1', 'TYPE 2', 'TYPE 3'])),
+  setting('digiPath', 'aprs', bits(0x52d), indexed(['OFF', 'WIDE1-1', 'WIDE1-1, WIDE2-1'])),
+  setting('positionSet', 'aprs', bits(0x541), indexed(['GPS', 'MANUAL'])),
+  setting('smartBeaconing', 'aprs', bits(0x54a), indexed(['OFF', 'TYPE 1', 'TYPE 2', 'TYPE 3'])),
 ]
-
-/** The groups, in menu order. */
-export const MENU_GROUPS: readonly string[] = [...new Set(MENU_SETTINGS.map((s) => s.group))]

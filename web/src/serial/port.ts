@@ -82,7 +82,7 @@ export const withPort = async <T>(
   try {
     await port.open({ baudRate, dataBits: 8, stopBits: 1, parity: 'none', flowControl: 'none', bufferSize: BUFFER_SIZE })
   } catch (e) {
-    return fail(`The serial port cannot be opened (is another program using it?): ${e instanceof Error ? e.message : String(e)}`)
+    return fail('error.portBusy', { message: e instanceof Error ? e.message : String(e) })
   }
   const first = port.readable?.getReader()
   const writer = port.writable?.getWriter()
@@ -90,7 +90,7 @@ export const withPort = async <T>(
     first?.releaseLock()
     writer?.releaseLock()
     await port.close().catch(() => undefined)
-    return fail('The serial port opened but cannot be read or written.')
+    return fail('error.portUnusable')
   }
   let reader = first
   // A break does not close the port: Web Serial ends the stream with an error and offers a new one.
