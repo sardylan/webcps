@@ -1,6 +1,8 @@
 import { useState } from 'react'
-import { DEVICES, devicePath, type Brand } from '../devices'
+import { devicePath, type Brand } from '../devices'
 import { DeviceImage } from './DeviceImage'
+import { RadioSearch } from './RadioSearch'
+import { deviceLabel, searchDevices } from './searching'
 import { readSettings } from './settings'
 import { SiteFooter } from './SiteFooter'
 import { SiteTitle } from './SiteTitle'
@@ -14,7 +16,8 @@ interface Props {
 export function Home({ brand }: Props) {
   /** The radio opened last, marked in the list. */
   const [last] = useState(() => readSettings().device)
-  const devices = DEVICES.filter((d) => brand === null || d.brand.id === brand.id)
+  const [search, setSearch] = useState('')
+  const devices = searchDevices(search).filter((d) => brand === null || d.brand.id === brand.id)
 
   return (
     <div className="app">
@@ -26,14 +29,16 @@ export function Home({ brand }: Props) {
       <main className="home">
         <h1>Choose your {brand ? `${brand.name} ` : ''}radio</h1>
         <p className="muted">Files are read and changed in this browser only: they are never uploaded anywhere.</p>
+        {brand === null && <RadioSearch onSearch={setSearch} />}
+        <p className="muted" role="status">
+          {devices.length === 0 && `No radio matches “${search}”.`}
+        </p>
         <ul className="devices">
           {devices.map((device) => {
             const content = (
               <>
                 <DeviceImage shape={device.shape} />
-                <span className="device-name">
-                  {device.brand.name} {device.name}
-                </span>
+                <span className="device-name">{deviceLabel(device)}</span>
                 <span className="device-kind">{device.kind}</span>
                 <span className="device-summary">{device.summary}</span>
               </>
