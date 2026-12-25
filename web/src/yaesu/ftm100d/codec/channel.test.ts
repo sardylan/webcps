@@ -18,7 +18,7 @@ import { fullBackup, memoryBackup, ODD_SLOT } from './sample.test-helper'
 
 const load = (fileName: string, bytes: Uint8Array): RadioImage => {
   const r = loadImage(fileName, bytes)
-  if (!r.ok) throw new Error(r.error)
+  if (!r.ok) throw new Error(r.error.key)
   return r.value
 }
 
@@ -98,14 +98,14 @@ describe('writeChannel', () => {
     const c = readChannel(full, ODD_SLOT)
     expect(c.nameExact).toBe(false)
     const r = writeChannel(full, ODD_SLOT, { ...editOf(c), powerCode: 1 })
-    if (!r.ok) throw new Error(r.error)
+    if (!r.ok) throw new Error(r.error.key)
     expect(changedOffsets(full, r.value)).toEqual([0x800 + ODD_SLOT * 16 + 9])
   })
 
   it('changes only the edited fields', () => {
     const c = readChannel(full, 557)
     const r = writeChannel(full, 557, { ...editOf(c), rxHz: 145_637_500, name: 'TEST' })
-    if (!r.ok) throw new Error(r.error)
+    if (!r.ok) throw new Error(r.error.key)
     const after = readChannel(r.value, 557)
     expect(after).toMatchObject({ name: 'TEST', rxHz: 145_637_500, duplex: 'minus', offsetHz: 600_000 })
     const record = 0x800 + 557 * 16
@@ -141,7 +141,7 @@ describe('writeChannel', () => {
       skipCode: 2,
     }
     const r = writeChannel(full, 1, edit)
-    if (!r.ok) throw new Error(r.error)
+    if (!r.ok) throw new Error(r.error.key)
     const c = readChannel(r.value, 1)
     expect(c).toMatchObject({
       used: true,
@@ -171,7 +171,7 @@ describe('writeChannel', () => {
       squelchCode: 9,
       stepCode: 1,
     })
-    if (!r.ok) throw new Error(r.error)
+    if (!r.ok) throw new Error(r.error.key)
     const after = readChannel(r.value, 557)
     expect(after).toMatchObject({ rxHz: 145_006_250, offsetHz: 20_000_000, modeCode: 2, squelchCode: 9, stepCode: 1 })
     expect([...after.record.subarray(1, 6)]).toEqual([0x23, 0xa1, 0x45, 0x00, 0x91])
@@ -183,7 +183,7 @@ describe('writeChannel', () => {
     // The sample keeps the defaults: no clock shift, PR FREQ tone 1500 Hz (stored 15).
     expect(c).toMatchObject({ clockShift: false, prToneCode: 15 })
     const r = writeChannel(full, 557, { ...editOf(c), squelchCode: 5, clockShift: true, prToneCode: 30 })
-    if (!r.ok) throw new Error(r.error)
+    if (!r.ok) throw new Error(r.error.key)
     const after = readChannel(r.value, 557)
     expect(after).toMatchObject({ squelchCode: 5, clockShift: true, prToneCode: 30, dcsIndex: c.dcsIndex })
     expect(after.record[10]).toBe(0x80 | c.dcsIndex)
@@ -195,7 +195,7 @@ describe('writeChannel', () => {
   it('clears the TX frequency when a split channel becomes simplex', () => {
     const c = readChannel(full, 642)
     const r = writeChannel(full, 642, { ...editOf(c), duplex: 'simplex' })
-    if (!r.ok) throw new Error(r.error)
+    if (!r.ok) throw new Error(r.error.key)
     expect([...readChannel(r.value, 642).record.subarray(6, 9)]).toEqual([0, 0, 0])
   })
 
@@ -227,14 +227,14 @@ describe('validateEdit', () => {
         modeCode: 5,
       }),
     ).toEqual({
-      name: expect.any(String),
-      rxHz: expect.any(String),
-      offsetHz: expect.any(String),
-      toneIndex: expect.any(String),
-      stepCode: expect.any(String),
-      modeCode: expect.any(String),
+      name: expect.objectContaining({ key: expect.any(String) }),
+      rxHz: expect.objectContaining({ key: expect.any(String) }),
+      offsetHz: expect.objectContaining({ key: expect.any(String) }),
+      toneIndex: expect.objectContaining({ key: expect.any(String) }),
+      stepCode: expect.objectContaining({ key: expect.any(String) }),
+      modeCode: expect.objectContaining({ key: expect.any(String) }),
     })
-    expect(validateEdit({ ...base, duplex: 'split', txHz: 3 })).toEqual({ txHz: expect.any(String) })
+    expect(validateEdit({ ...base, duplex: 'split', txHz: 3 })).toEqual({ txHz: expect.objectContaining({ key: expect.any(String) }) })
   })
 
   it('accepts a kept name it could not write', () => {

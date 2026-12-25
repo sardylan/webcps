@@ -22,7 +22,7 @@ export const CHUNK_SIZE = 64
 export const FIRST_BYTE_TIMEOUT_MS = 60_000
 /** Bytes that may come before the identification: noise when the line starts, or an echoed ACK. */
 const MAX_STRAY = 16
-const NOT_FT70D = 'The radio answered, but not as an FT-70D: its identification is not the expected one.'
+const NOT_FT70D = 'yaesu/ft70d:error.notRadio'
 /** Longest wait for each piece. */
 export const CHUNK_TIMEOUT_MS = 5_000
 /** When writing, the radio is already waiting, so its ACK comes sooner. */
@@ -38,7 +38,7 @@ export const TRANSFER_SIZE = ID_LENGTH + BUFFER_SIZE + 1
 
 /**
  * Receives the radio's memory: the identification frame followed by the buffer (ID_LENGTH +
- * BUFFER_SIZE bytes), or what went wrong in words the user can act on.
+ * BUFFER_SIZE bytes), or what went wrong, for the user to act on.
  */
 export const receiveImage = async (link: Link, onProgress: (received: number, total: number) => void): Promise<Result<Uint8Array>> => {
   const out = new Uint8Array(ID_LENGTH + BUFFER_SIZE)
@@ -68,9 +68,7 @@ export const receiveImage = async (link: Link, onProgress: (received: number, to
     }
     const [check] = await link.read(1, CHUNK_TIMEOUT_MS)
     if (check !== transferChecksum(id, out.subarray(ID_LENGTH))) {
-      return fail(
-        'The memory arrived in another form or damaged (wrong checksum). Turn the radio off, put it in clone mode again (AMS held while turning it on), choose the port again, and press BAND only once.',
-      )
+      return fail('yaesu/ft70d:error.checksum')
     }
     onProgress(TRANSFER_SIZE, TRANSFER_SIZE)
   } catch (e) {
@@ -78,22 +76,20 @@ export const receiveImage = async (link: Link, onProgress: (received: number, to
       if (e.kind === 'timeout' && received === 0 && arrived >= ID_LENGTH) {
         return fail(NOT_FT70D)
       }
-      return fail(
-        e.kind === 'closed'
-          ? 'The serial port was closed before the transfer ended.'
-          : received === 0
-            ? `Nothing arrived from the radio in ${FIRST_BYTE_TIMEOUT_MS / 1000} seconds. Check the cable and the port, and start sending on the radio after pressing Start reading.`
-            : `The radio stopped sending (${received.toLocaleString()} of ${TRANSFER_SIZE.toLocaleString()} bytes). Check the cable and try again.`,
-      )
+      return e.kind === 'closed'
+        ? fail('error.closed')
+        : received === 0
+          ? fail('error.nothingArrived', { seconds: FIRST_BYTE_TIMEOUT_MS / 1000 })
+          : fail('yaesu/ft70d:error.stopped', { received, total: TRANSFER_SIZE })
     }
-    return fail(e instanceof Error ? e.message : String(e))
+    return fail('error.other', { message: e instanceof Error ? e.message : String(e) })
   }
   return ok(out)
 }
 
 /**
  * Sends the identification frame and the buffer to a radio already waiting for them. Returns
- * what went wrong in words the user can act on.
+ * what went wrong, for the user to act on.
  */
 export const sendImage = async (
   link: Link,
@@ -107,7 +103,7 @@ export const sendImage = async (
   },
 ): Promise<Result<void>> => {
   if (id.length !== ID_LENGTH || !hasModelCode(id) || buffer.length !== BUFFER_SIZE) {
-    return fail('Only a whole FT-70D memory, with the identification of the radio, can be written.')
+    return fail('yaesu/ft70d:error.wholeMemory')
   }
   let sent = 0
   try {
@@ -119,9 +115,7 @@ export const sendImage = async (
       ;[reply] = await link.read(1, ACK_TIMEOUT_MS)
     }
     if (reply !== ACK) {
-      return fail(
-        `The radio refused the transfer (answer 0x${(reply ?? 0).toString(16).padStart(2, '0')}). Check that it is waiting to receive, then write again.`,
-      )
+      return fail('yaesu/ft70d:error.refused', { answer: `0x${(reply ?? 0).toString(16).padStart(2, '0')}` })
     }
     sent = ID_LENGTH
     onProgress(sent, TRANSFER_SIZE)
@@ -137,13 +131,9 @@ export const sendImage = async (
     onProgress(TRANSFER_SIZE, TRANSFER_SIZE)
   } catch (e) {
     if (e instanceof LinkError) {
-      return fail(
-        e.kind === 'closed'
-          ? "The serial port was closed before the transfer ended. The radio's memory may be incomplete: write again."
-          : 'The radio did not answer. Put it in clone mode, waiting to receive, then start writing.',
-      )
+      return fail(e.kind === 'closed' ? 'error.closedWriting' : 'yaesu/ft70d:error.noAnswer')
     }
-    return fail(e instanceof Error ? e.message : String(e))
+    return fail('error.other', { message: e instanceof Error ? e.message : String(e) })
   }
   return ok(undefined)
 }

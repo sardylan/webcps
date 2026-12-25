@@ -39,23 +39,23 @@ export const onGrid = (khz: number, grid: number): number => {
 /** Checks that a frequency is in the radio's range and can be stored with the grid of a step. */
 export const checkFrequency = (hz: number, grid: number): Result<number> =>
   !Number.isInteger(hz)
-    ? fail('not a valid frequency')
+    ? fail('error.frequency')
     : hz < MIN_HZ || hz > MAX_HZ
-      ? fail('outside 0.500–999.999 MHz')
+      ? fail('error.frequencyRange', { min: '0.500', max: '999.999' })
       : onGrid(Math.floor(hz / 1_000), grid) !== hz
         ? fail(
             grid === 1
-              ? 'not on the 6.25 kHz channel grid of this step'
+              ? 'yaesu/ft70d:error.grid625'
               : grid === 3
-                ? 'not on the 8.33 kHz channel grid of this step'
-                : 'not on a whole kHz: choose a 6.25, 12.5 or 8.33 kHz step for this frequency',
+                ? 'yaesu/ft70d:error.grid833'
+                : 'yaesu/ft70d:error.gridKhz',
           )
         : ok(hz)
 
 /** Checks an offset or a split TX frequency: whole kHz, as stored. */
 export const checkKhz = (hz: number, max = MAX_HZ): Result<number> =>
   !Number.isInteger(hz) || hz < 0 || hz > max
-    ? fail(`must be 0–${(max / 1_000_000).toFixed(3)} MHz`)
+    ? fail('error.mhzRange', { min: 0, max: (max / 1_000_000).toFixed(3) })
     : hz % 1_000 !== 0
-      ? fail('stored in whole kHz')
+      ? fail('yaesu/ft70d:error.wholeKhz')
       : ok(hz)

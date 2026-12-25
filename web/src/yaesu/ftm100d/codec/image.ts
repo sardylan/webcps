@@ -44,8 +44,8 @@ const layoutForSize = (size: number): Result<Layout> =>
     : size === MEMORY.sizeBytes
       ? ok(MEMORY)
       : size === SETUP_SIZE_BYTES
-        ? fail('this is a SETUP backup (SYS…): it holds no channels. Load a full (CLN…) or MEMORY (MEM…) backup.')
-        : fail(`unexpected file size ${size} bytes: not an FTM-100D backup`)
+        ? fail('yaesu/ftm100d:error.setupBackup')
+        : fail('yaesu/ftm100d:error.fileSize', { size })
 
 const hasModelCode = (bytes: Uint8Array): boolean =>
   [...MODEL_CODE].every((c, i) => bytes[i] === c.charCodeAt(0))
@@ -57,7 +57,7 @@ export const loadImage = (fileName: string, bytes: Uint8Array): Result<RadioImag
     return layout
   }
   if (!hasModelCode(bytes)) {
-    return fail(`the file does not start with the FTM-100D model code ${MODEL_CODE}`)
+    return fail('yaesu/ftm100d:error.modelCode', { code: MODEL_CODE })
   }
   return ok({ fileName, layout: layout.value, bytes: bytes.slice() })
 }

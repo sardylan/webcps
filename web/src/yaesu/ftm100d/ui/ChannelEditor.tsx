@@ -17,6 +17,8 @@ import {
   STEPS,
 } from '../codec/tables'
 import { CTCSS_TONES_HZ, DCS_CODES } from '../../../codec/tones'
+import type { Label, Message } from '../../../codec/result'
+import { textOf, tr } from '../../../i18n'
 import { filteredInput, fitDecimal, type Fitted } from '../../../ui/fields'
 import { editOfForm, fitName, formOf, type Form } from './editorForm'
 
@@ -26,23 +28,23 @@ const PR_FREQ = 5
 interface Props {
   channel: Channel
   changed: boolean
-  onSave: (edit: ChannelEdit) => string | null
+  onSave: (edit: ChannelEdit) => Message | null
   onRevert: () => void
   onClose: () => void
 }
 
 /** Options of a select: the known codes, plus the current code when it is not one of them. */
-const codeOptions = (known: ReadonlyMap<number, string>, current: number, format: (c: number) => string) =>
+const codeOptions = (known: ReadonlyMap<number, Label>, current: number, format: (c: number) => Label) =>
   [...(known.has(current) ? [] : [current]), ...known.keys()].map((code) => (
     <option key={code} value={code}>
-      {format(code)}
+      {textOf(format(code))}
     </option>
   ))
 
 export function ChannelEditor({ channel, changed, onSave, onRevert, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [form, setForm] = useState<Form>(() => formOf(editOf(channel)))
-  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [errors, setErrors] = useState<Record<string, Message>>({})
   /** True after a keystroke or paste whose characters were dropped, until the next clean one. */
   const [blocked, setBlocked] = useState(false)
   const keptName = channel.name
@@ -72,7 +74,7 @@ export function ChannelEditor({ channel, changed, onSave, onRevert, onClose }: P
   const fieldError = (key: string) =>
     errors[key] === undefined ? null : (
       <span className="field-error" role="alert">
-        {errors[key]}
+        {textOf(errors[key])}
       </span>
     )
 
@@ -89,14 +91,14 @@ export function ChannelEditor({ channel, changed, onSave, onRevert, onClose }: P
           <h2 id="editor-title">{slotLabel(channel.slot)}</h2>
           <label className="switch">
             <input type="checkbox" checked={form.enabled} onChange={(e) => set('enabled', e.target.checked)} />
-            Enabled
+            {tr('channel.enabled')}
           </label>
-          {changed && <span className="badge">changed</span>}
+          {changed && <span className="badge">{tr('channel.changed')}</span>}
         </header>
 
         <div className="fields">
           <label>
-            Name
+            {tr('channel.name')}
             <input
               value={form.name}
               // Characters the radio cannot store, and what goes past 8 characters, are dropped.
@@ -108,40 +110,40 @@ export function ChannelEditor({ channel, changed, onSave, onRevert, onClose }: P
               autoFocus
             />
             <span className={`hint name-info${blocked ? ' blocked' : ''}`} id="name-info" aria-live="polite">
-              <span>Up to {NAME_LENGTH} characters: A–Z, a–z, 0–9, "-" and space.</span>
+              <span>{tr('yaesu/ftm100d:channel.nameHint', { max: NAME_LENGTH })}</span>
               <span className="counter">
                 {[...form.name].length}/{NAME_LENGTH}
               </span>
             </span>
             {!channel.nameExact && form.name === keptName && (
-              <span className="hint">holds characters this editor cannot show; kept as is unless retyped</span>
+              <span className="hint">{tr('channel.nameKept')}</span>
             )}
             {fieldError('name')}
           </label>
 
           <label>
-            RX frequency (MHz)
+            {tr('channel.rx')}
             <input value={form.rx} inputMode="decimal" onChange={filtered('rx', fitDecimal)} />
             {fieldError('rxHz')}
           </label>
 
           <label>
-            Shift
+            {tr('channel.shift')}
             <select value={form.duplex} onChange={(e) => set('duplex', e.target.value as Duplex)}>
               {(Object.keys(DUPLEX_LABELS) as Duplex[]).map((d) => (
                 <option key={d} value={d}>
-                  {DUPLEX_LABELS[d]}
+                  {tr(DUPLEX_LABELS[d])}
                 </option>
               ))}
             </select>
             {channel.duplex === null && (
-              <span className="hint">the file holds shift code {channel.duplexCode}, not known yet</span>
+              <span className="hint">{tr('yaesu/ftm100d:channel.unknownShift', { code: channel.duplexCode })}</span>
             )}
           </label>
 
           {(form.duplex === 'minus' || form.duplex === 'plus') && (
             <label>
-              Offset (MHz)
+              {tr('channel.offset')}
               <input value={form.offset} inputMode="decimal" onChange={filtered('offset', fitDecimal)} />
               {fieldError('offsetHz')}
             </label>
@@ -149,27 +151,27 @@ export function ChannelEditor({ channel, changed, onSave, onRevert, onClose }: P
 
           {form.duplex === 'split' && (
             <label>
-              TX frequency (MHz)
+              {tr('channel.tx')}
               <input value={form.tx} inputMode="decimal" onChange={filtered('tx', fitDecimal)} />
               {fieldError('txHz')}
             </label>
           )}
 
           <label>
-            CTCSS tone
+            {tr('channel.tone')}
             <select value={form.toneIndex} onChange={(e) => set('toneIndex', Number(e.target.value))}>
               {CTCSS_TONES_HZ.map((hz, i) => (
                 <option key={hz} value={i}>
                   {hz.toFixed(1)} Hz
                 </option>
               ))}
-              {form.toneIndex >= CTCSS_TONES_HZ.length && <option value={form.toneIndex}>code {form.toneIndex}</option>}
+              {form.toneIndex >= CTCSS_TONES_HZ.length && <option value={form.toneIndex}>{tr('value.code', { code: form.toneIndex })}</option>}
             </select>
             {fieldError('toneIndex')}
           </label>
 
           <label>
-            Squelch type
+            {tr('channel.squelchType')}
             <select value={form.squelchCode} onChange={(e) => set('squelchCode', Number(e.target.value))}>
               {codeOptions(SQUELCH_TYPES, form.squelchCode, formatSquelch)}
             </select>
@@ -178,15 +180,15 @@ export function ChannelEditor({ channel, changed, onSave, onRevert, onClose }: P
 
           {form.squelchCode === PR_FREQ && (
             <label>
-              PR FREQ tone
+              {tr('yaesu:channel.prTone')}
               <select value={form.prToneCode} onChange={(e) => set('prToneCode', Number(e.target.value))}>
                 {PR_TONE_CODES.map((code) => (
                   <option key={code} value={code}>
-                    {formatPrTone(code)}
+                    {textOf(formatPrTone(code))}
                   </option>
                 ))}
                 {!PR_TONE_CODES.includes(form.prToneCode) && (
-                  <option value={form.prToneCode}>{formatPrTone(form.prToneCode)}</option>
+                  <option value={form.prToneCode}>{textOf(formatPrTone(form.prToneCode))}</option>
                 )}
               </select>
               {fieldError('prToneCode')}
@@ -194,20 +196,20 @@ export function ChannelEditor({ channel, changed, onSave, onRevert, onClose }: P
           )}
 
           <label>
-            DCS code
+            {tr('channel.dcs')}
             <select value={form.dcsIndex} onChange={(e) => set('dcsIndex', Number(e.target.value))}>
               {DCS_CODES.map((code, i) => (
                 <option key={code} value={i}>
                   {code}
                 </option>
               ))}
-              {form.dcsIndex >= DCS_CODES.length && <option value={form.dcsIndex}>code {form.dcsIndex}</option>}
+              {form.dcsIndex >= DCS_CODES.length && <option value={form.dcsIndex}>{tr('value.code', { code: form.dcsIndex })}</option>}
             </select>
             {fieldError('dcsIndex')}
           </label>
 
           <label>
-            TX power
+            {tr('channel.power')}
             <select value={form.powerCode} onChange={(e) => set('powerCode', Number(e.target.value))}>
               {codeOptions(POWERS, form.powerCode, formatPower)}
             </select>
@@ -215,7 +217,7 @@ export function ChannelEditor({ channel, changed, onSave, onRevert, onClose }: P
           </label>
 
           <label>
-            Scan skip
+            {tr('channel.scanSkip')}
             <select value={form.skipCode} onChange={(e) => set('skipCode', Number(e.target.value))}>
               {codeOptions(SKIPS, form.skipCode, formatSkip)}
             </select>
@@ -223,7 +225,7 @@ export function ChannelEditor({ channel, changed, onSave, onRevert, onClose }: P
           </label>
 
           <label>
-            Step
+            {tr('channel.step')}
             <select value={form.stepCode} onChange={(e) => set('stepCode', Number(e.target.value))}>
               {codeOptions(STEPS, form.stepCode, formatStep)}
             </select>
@@ -231,7 +233,7 @@ export function ChannelEditor({ channel, changed, onSave, onRevert, onClose }: P
           </label>
 
           <label>
-            Mode
+            {tr('channel.mode')}
             <select value={form.modeCode} onChange={(e) => set('modeCode', Number(e.target.value))}>
               {codeOptions(MODES, form.modeCode, formatMode)}
             </select>
@@ -240,19 +242,18 @@ export function ChannelEditor({ channel, changed, onSave, onRevert, onClose }: P
 
           <label
             className="check"
-            title="Shifts the radio's CPU clock on this channel, to move an internal spurious signal off the receive frequency"
+            title={tr('yaesu:channel.clockShiftTitle')}
           >
             <input type="checkbox" checked={form.clockShift} onChange={(e) => set('clockShift', e.target.checked)} />
-            Clock shift
+            {tr('yaesu:channel.clockShift')}
           </label>
         </div>
 
         <details className="raw">
-          <summary>Record bytes</summary>
+          <summary>{tr('channel.record')}</summary>
           <code>{[...channel.record].map((b) => b.toString(16).padStart(2, '0')).join(' ')}</code>
           <p>
-            Bits not decoded yet are kept as they are in the file. Analog/digital (FM, C4FM DN/VW, AMS) is not stored in a memory: the radio's mode
-            key selects it.
+            {tr('yaesu/ftm100d:channel.kept')}
           </p>
         </details>
 
@@ -262,15 +263,15 @@ export function ChannelEditor({ channel, changed, onSave, onRevert, onClose }: P
           <div className="secondary">
             {changed && (
               <button type="button" onClick={onRevert}>
-                Revert to loaded
+                {tr('channel.revert')}
               </button>
             )}
           </div>
           <button type="button" onClick={() => dialog.current?.close()}>
-            Cancel
+            {tr('channel.cancel')}
           </button>
           <button type="submit" className="primary">
-            Save
+            {tr('channel.save')}
           </button>
         </footer>
       </form>

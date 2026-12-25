@@ -37,11 +37,11 @@ const fineIndex = (hz: number): number => FINE_OFFSETS_HZ.indexOf(hz % 10_000)
 /** Checks that a frequency can be stored and the radio receives it. */
 export const checkFrequency = (hz: number): Result<number> =>
   !Number.isInteger(hz)
-    ? fail('not a valid frequency')
+    ? fail('error.frequency')
     : hz < MIN_HZ || hz > MAX_HZ
-      ? fail('outside 108.000–999.99875 MHz')
+      ? fail('error.frequencyRange', { min: '108.000', max: '999.99875' })
       : fineIndex(hz) < 0
-        ? fail('not on a 2.5, 6.25 or 8.33 kHz channel step')
+        ? fail('yaesu/ftm100d:error.channelStep')
         : ok(hz)
 
 /**

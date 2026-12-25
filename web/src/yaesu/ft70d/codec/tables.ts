@@ -1,6 +1,7 @@
 // Value tables of the FT-70D memory record (doc/analysis/FT70D/ft70d-format.md; the value names
 // follow the open-source CHIRP driver).
 
+import { message, unknownCode, type Label } from '../../../codec/result'
 import { SKIPS, STEPS as YAESU_STEPS } from '../../codec/tables'
 
 /** Memory skip: directory byte, bits 3-2. */
@@ -22,26 +23,26 @@ export const MODES: ReadonlyMap<number, string> = new Map([
 ])
 
 /** TX power by code (byte 5, bits 7-6). */
-export const POWERS: ReadonlyMap<number, string> = new Map([
-  [3, 'High (5 W)'],
-  [2, 'Mid (2.5 W)'],
-  [1, 'Low (0.5 W)'],
+export const POWERS: ReadonlyMap<number, Label> = new Map<number, Label>([
+  [3, message('yaesu:power.high', { watts: '5' })],
+  [2, message('yaesu:power.mid', { watts: '2.5' })],
+  [1, message('yaesu:power.low', { watts: '0.5' })],
 ])
 
 /**
  * Squelch types by code (byte 5, bits 3-0). 9–11 are the SQL EXPANSION types. Codes 5 and 8
  * (JR FREQ, Japanese models, and unused) are kept as read but not offered.
  */
-export const SQUELCH_TYPES: ReadonlyMap<number, string> = new Map([
-  [0, 'Off'],
-  [1, 'Tone enc'],
-  [2, 'Tone SQL'],
+export const SQUELCH_TYPES: ReadonlyMap<number, Label> = new Map<number, Label>([
+  [0, message('value.off')],
+  [1, message('yaesu:squelch.toneEnc')],
+  [2, message('yaesu:squelch.toneSql')],
   [3, 'DCS'],
-  [4, 'Rev tone'],
-  [6, 'PR freq'],
+  [4, message('yaesu:squelch.revTone')],
+  [6, message('yaesu:squelch.prFreq')],
   [7, 'Pager'],
-  [9, 'DCS enc'],
-  [10, 'Tone DCS'],
+  [9, message('yaesu:squelch.dcsEnc')],
+  [10, message('yaesu:squelch.toneDcs')],
   [11, 'DCS TSQL'],
 ])
 
@@ -51,42 +52,42 @@ export const DCS_SQUELCH = new Set([3, 9, 10, 11])
 export const PR_FREQ_SQUELCH = 6
 
 /** DCS polarity by code (byte 29, bits 7-5): receive (normal, reverse, both) and transmit. */
-export const DCS_POLARITIES: ReadonlyMap<number, string> = new Map([
-  [0, 'RX normal, TX normal'],
-  [1, 'RX reverse, TX normal'],
-  [2, 'RX both, TX normal'],
-  [3, 'RX normal, TX reverse'],
-  [4, 'RX reverse, TX reverse'],
-  [5, 'RX both, TX reverse'],
+export const DCS_POLARITIES: ReadonlyMap<number, Label> = new Map<number, Label>([
+  [0, message('yaesu/ft70d:polarity.0')],
+  [1, message('yaesu/ft70d:polarity.1')],
+  [2, message('yaesu/ft70d:polarity.2')],
+  [3, message('yaesu/ft70d:polarity.3')],
+  [4, message('yaesu/ft70d:polarity.4')],
+  [5, message('yaesu/ft70d:polarity.5')],
 ])
 
 /** PR FREQ tones: 300–3000 Hz in 100 Hz steps, stored as (tone − 300) / 100 (byte 29, bits 4-0). */
 export const PR_TONE_CODES: readonly number[] = Array.from({ length: 28 }, (_, i) => i)
 
-export const formatPrTone = (code: number): string => (code < 28 ? `${300 + code * 100} Hz` : `code ${code}`)
+export const formatPrTone = (code: number): Label => (code < 28 ? `${300 + code * 100} Hz` : unknownCode(code))
 
 /** RF squelch by code (byte 30, bits 3-0). */
-export const RF_SQUELCH: ReadonlyMap<number, string> = new Map([
-  [0, 'Off'],
-  ...Array.from({ length: 9 }, (_, i): [number, string] => [i + 1, `S${i + 1}`]),
+export const RF_SQUELCH: ReadonlyMap<number, Label> = new Map<number, Label>([
+  [0, message('value.off')],
+  ...Array.from({ length: 9 }, (_, i): [number, Label] => [i + 1, `S${i + 1}`]),
 ])
 
 /** Digital mode of a memory (byte 5 bits 5-4 and byte 30 bits 7-6). */
 export type Digital = 'analog' | 'dn' | 'vw' | 'ams-analog' | 'ams-dn' | 'ams-vw'
 
-export const DIGITAL_MODES: ReadonlyMap<Digital, string> = new Map([
-  ['analog', 'Analog (FM/AM)'],
-  ['dn', 'DN (digital voice)'],
-  ['vw', 'VW (voice full rate)'],
-  ['ams-analog', 'AMS, starting analog'],
-  ['ams-dn', 'AMS, starting DN'],
-  ['ams-vw', 'AMS, starting VW'],
+export const DIGITAL_MODES: ReadonlyMap<Digital, Label> = new Map<Digital, Label>([
+  ['analog', message('yaesu/ft70d:digital.analog')],
+  ['dn', message('yaesu/ft70d:digital.dn')],
+  ['vw', message('yaesu/ft70d:digital.vw')],
+  ['ams-analog', message('yaesu/ft70d:digital.ams-analog')],
+  ['ams-dn', message('yaesu/ft70d:digital.ams-dn')],
+  ['ams-vw', message('yaesu/ft70d:digital.ams-vw')],
 ])
 
-const label = (table: ReadonlyMap<number, string>, code: number): string => table.get(code) ?? `code ${code}`
+const label = (table: ReadonlyMap<number, Label>, code: number): Label => table.get(code) ?? unknownCode(code)
 
-export const formatStep = (code: number): string => label(STEPS, code)
-export const formatMode = (code: number): string => label(MODES, code)
-export const formatPower = (code: number): string => label(POWERS, code)
-export const formatSquelch = (code: number): string => label(SQUELCH_TYPES, code)
-export const formatSkip = (code: number): string => label(SKIPS, code)
+export const formatStep = (code: number): Label => label(STEPS, code)
+export const formatMode = (code: number): Label => label(MODES, code)
+export const formatPower = (code: number): Label => label(POWERS, code)
+export const formatSquelch = (code: number): Label => label(SQUELCH_TYPES, code)
+export const formatSkip = (code: number): Label => label(SKIPS, code)

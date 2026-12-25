@@ -1,10 +1,12 @@
-// The FTM-100D's own components, adapted to the shared editor (model.tsx).
+// The FTM-100D's own components, adapted to the shared editor (model.ts).
 
+import { tr } from '../../../i18n'
 import { readChannel, writeChannel } from '../codec/channel'
 import type { RadioImage } from '../codec/image'
 import { writeSettings } from '../codec/radioSettings'
 import type { SerialSupport } from '../../../serial/support'
 import type { ChannelDialogProps, SettingsPanelProps } from '../../../ui/model'
+import { Rich } from '../../../ui/Rich'
 import { ChannelEditor } from './ChannelEditor'
 import { SettingsPanel } from './SettingsPanel'
 
@@ -49,21 +51,20 @@ export function Settings({ image, changed, onSave, onTyped, onRevert }: Settings
 export function Welcome({ serial }: { serial: SerialSupport }) {
   return (
     <main className="welcome">
-      <h2>Open an FTM-100D SD-card backup</h2>
+      <h2>{tr('yaesu/ftm100d:welcome.title')}</h2>
       <p>
-        Use <strong>File → Open…</strong> or drop the file here. A full backup (<code>CLNFTM100D.dat</code>, in{' '}
-        <code>FTM100D/BACKUP/CLONE/</code> on the card) or a memory backup (<code>MEMFTM100D.dat</code>) both work.
+        <Rich id="yaesu/ftm100d:welcome.file" />
       </p>
       <p>
         {serial.available ? (
-          <>
-            Or connect the radio with its PC cable and use <strong>Radio → Read…</strong>.
-          </>
+          <Rich id="yaesu/ftm100d:welcome.cable" />
         ) : (
-          <span className="muted">{serial.reason}</span>
+          <span className="muted" title={serial.hint && tr(serial.hint)}>
+            {tr(serial.reason)}
+          </span>
         )}
       </p>
-      <p>The file is read and changed in this browser only: it is never uploaded anywhere.</p>
+      <p>{tr('site.private')}</p>
     </main>
   )
 }

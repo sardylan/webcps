@@ -21,6 +21,8 @@ import {
 } from '../codec/tables'
 import { CTCSS_TONES_HZ, DCS_CODES } from '../../../codec/tones'
 import { formatMhz, parseMhz } from '../../../codec/frequency'
+import { textOf, tr } from '../../../i18n'
+import { message, type Label, type Message } from '../../../codec/result'
 import { filteredInput, fitDecimal, fitText, type Fitted } from '../../../ui/fields'
 import type { ChannelDialogProps } from '../../../ui/model'
 
@@ -44,10 +46,10 @@ const formOf = (edit: ChannelEdit, enabled: boolean): Form => ({
 const fitName = (value: string, caret: number): Fitted => fitText(value, caret, nameCharacter, NAME_LENGTH)
 
 /** Options of a select: the known codes, plus the current code when it is not one of them. */
-const codeOptions = (known: ReadonlyMap<number, string>, current: number) =>
+const codeOptions = (known: ReadonlyMap<number, Label>, current: number) =>
   [...(known.has(current) ? [] : [current]), ...known.keys()].map((code) => (
     <option key={code} value={code}>
-      {known.get(code) ?? `code ${code} (as read)`}
+      {textOf(known.get(code) ?? message('value.codeAsRead', { code }))}
     </option>
   ))
 
@@ -57,7 +59,7 @@ export function ChannelEditor({ image, slot, changed, onSave, onRevert, onClose 
   const original = editOf(channel)
   const dialog = useRef<HTMLDialogElement>(null)
   const [form, setForm] = useState<Form>(() => formOf(original, channel.used))
-  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [errors, setErrors] = useState<Record<string, Message>>({})
   const [blocked, setBlocked] = useState(false)
 
   useEffect(() => {
@@ -78,12 +80,12 @@ export function ChannelEditor({ image, slot, changed, onSave, onRevert, onClose 
     const tx = form.duplex === 'split' ? parseMhz(form.tx) : { ok: true as const, value: original.txHz }
     const { enabled, rx: _rx, offset: _offset, tx: _tx, ...rest } = form
     const edit: ChannelEdit = { ...rest, rxHz: rx.ok ? rx.value : 0, offsetHz: offset.ok ? offset.value : 0, txHz: tx.ok ? tx.value : 0 }
-    const found: Record<string, string> = {
+    const found: Record<string, Message> = {
       ...(channel.valid ? validateEdit(edit, original) : validateEdit(edit)),
       ...(rx.ok ? {} : { rxHz: rx.error }),
       ...(offset.ok ? {} : { offsetHz: offset.error }),
       ...(tx.ok ? {} : { txHz: tx.error }),
-    } as Record<string, string>
+    } as Record<string, Message>
     if (Object.keys(found).length > 0) {
       setErrors(found)
       return
@@ -99,11 +101,11 @@ export function ChannelEditor({ image, slot, changed, onSave, onRevert, onClose 
   const fieldError = (key: string) =>
     errors[key] === undefined ? null : (
       <span className="field-error" role="alert">
-        {errors[key]}
+        {textOf(errors[key])}
       </span>
     )
 
-  const numberSelect = (key: keyof Form & ('stepCode' | 'modeCode' | 'powerCode' | 'skipCode' | 'squelchCode' | 'dcsPolarity' | 'rfSquelch'), label: string, table: ReadonlyMap<number, string>) => (
+  const numberSelect = (key: keyof Form & ('stepCode' | 'modeCode' | 'powerCode' | 'skipCode' | 'squelchCode' | 'dcsPolarity' | 'rfSquelch'), label: string, table: ReadonlyMap<number, Label>) => (
     <label>
       {label}
       <select value={form[key]} onChange={(e) => set(key, Number(e.target.value))}>
@@ -130,17 +132,17 @@ export function ChannelEditor({ image, slot, changed, onSave, onRevert, onClose 
           {channel.switchable && (
             <label className="switch">
               <input type="checkbox" checked={form.enabled} onChange={(e) => set('enabled', e.target.checked)} />
-              Enabled
+              {tr('channel.enabled')}
             </label>
           )}
-          {changed && <span className="badge">changed</span>}
+          {changed && <span className="badge">{tr('channel.changed')}</span>}
         </header>
 
-        {!channel.valid && <p className="hint">This slot was never written: it starts from the radio's default memory.</p>}
+        {!channel.valid && <p className="hint">{tr('yaesu/ft70d:channel.neverWritten')}</p>}
 
         <div className="fields">
           <label>
-            Name
+            {tr('channel.name')}
             <input
               value={form.name}
               onChange={filtered('name', fitName, setBlocked)}
@@ -150,41 +152,41 @@ export function ChannelEditor({ image, slot, changed, onSave, onRevert, onClose 
               autoFocus
             />
             <span className={`hint name-info${blocked ? ' blocked' : ''}`} id="name-info" aria-live="polite">
-              <span title={NAME_CHARACTERS}>Up to {NAME_LENGTH} characters: A–Z, 0–9, space and some symbols.</span>
+              <span title={NAME_CHARACTERS}>{tr('yaesu/ft70d:channel.nameHint', { max: NAME_LENGTH })}</span>
               <span className="counter">
                 {[...form.name].length}/{NAME_LENGTH}
               </span>
             </span>
             {!channel.nameExact && form.name === original.name && (
-              <span className="hint">holds characters this editor cannot show; kept as is unless retyped</span>
+              <span className="hint">{tr('channel.nameKept')}</span>
             )}
             {fieldError('name')}
           </label>
 
           <label className="check">
             <input type="checkbox" checked={form.showName} onChange={(e) => set('showName', e.target.checked)} />
-            Show the name instead of the frequency
+            {tr('yaesu/ft70d:channel.showName')}
           </label>
 
           <label>
-            RX frequency (MHz)
+            {tr('channel.rx')}
             <input value={form.rx} inputMode="decimal" onChange={filtered('rx', fitDecimal)} />
             {fieldError('rxHz')}
           </label>
 
-          {numberSelect('stepCode', 'Step', STEPS)}
+          {numberSelect('stepCode', tr('channel.step'), STEPS)}
 
-          <label className="check" title="The radio picks the step from the frequency">
+          <label className="check" title={tr('yaesu/ft70d:channel.autoStepTitle')}>
             <input type="checkbox" checked={form.autoStep} onChange={(e) => set('autoStep', e.target.checked)} />
-            Automatic step
+            {tr('yaesu/ft70d:channel.autoStep')}
           </label>
 
           <label>
-            Shift
+            {tr('channel.shift')}
             <select value={form.duplex} onChange={(e) => set('duplex', e.target.value as Duplex)}>
               {(Object.keys(DUPLEX_LABELS) as Duplex[]).map((d) => (
                 <option key={d} value={d}>
-                  {DUPLEX_LABELS[d]}
+                  {tr(DUPLEX_LABELS[d])}
                 </option>
               ))}
             </select>
@@ -192,7 +194,7 @@ export function ChannelEditor({ image, slot, changed, onSave, onRevert, onClose 
 
           {(form.duplex === 'minus' || form.duplex === 'plus') && (
             <label>
-              Offset (MHz)
+              {tr('channel.offset')}
               <input value={form.offset} inputMode="decimal" onChange={filtered('offset', fitDecimal)} />
               {fieldError('offsetHz')}
             </label>
@@ -200,47 +202,47 @@ export function ChannelEditor({ image, slot, changed, onSave, onRevert, onClose 
 
           {form.duplex === 'split' && (
             <label>
-              TX frequency (MHz)
+              {tr('channel.tx')}
               <input value={form.tx} inputMode="decimal" onChange={filtered('tx', fitDecimal)} />
               {fieldError('txHz')}
             </label>
           )}
 
           <label>
-            Digital mode
+            {tr('yaesu/ft70d:channel.digitalMode')}
             <select value={form.digital} onChange={(e) => set('digital', e.target.value as Digital)}>
               {[...DIGITAL_MODES].map(([code, label]) => (
                 <option key={code} value={code}>
-                  {label}
+                  {textOf(label)}
                 </option>
               ))}
             </select>
           </label>
 
-          {numberSelect('modeCode', 'Analog mode', MODES)}
+          {numberSelect('modeCode', tr('yaesu/ft70d:channel.analogMode'), MODES)}
 
-          <label className="check" title="The radio picks FM or AM from the frequency">
+          <label className="check" title={tr('yaesu/ft70d:channel.autoModeTitle')}>
             <input type="checkbox" checked={form.autoMode} onChange={(e) => set('autoMode', e.target.checked)} />
-            Automatic mode
+            {tr('yaesu/ft70d:channel.autoMode')}
           </label>
 
           <label className="check">
             <input type="checkbox" checked={form.narrow} onChange={(e) => set('narrow', e.target.checked)} />
-            Narrow FM
+            {tr('yaesu/ft70d:channel.narrow')}
           </label>
 
-          {numberSelect('squelchCode', 'Squelch type', SQUELCH_TYPES)}
+          {numberSelect('squelchCode', tr('channel.squelchType'), SQUELCH_TYPES)}
 
           {usesTone && (
             <label>
-              CTCSS tone
+              {tr('channel.tone')}
               <select value={form.toneIndex} onChange={(e) => set('toneIndex', Number(e.target.value))}>
                 {CTCSS_TONES_HZ.map((hz, i) => (
                   <option key={hz} value={i}>
                     {hz.toFixed(1)} Hz
                   </option>
                 ))}
-                {form.toneIndex >= CTCSS_TONES_HZ.length && <option value={form.toneIndex}>code {form.toneIndex} (as read)</option>}
+                {form.toneIndex >= CTCSS_TONES_HZ.length && <option value={form.toneIndex}>{tr('value.codeAsRead', { code: form.toneIndex })}</option>}
               </select>
               {fieldError('toneIndex')}
             </label>
@@ -249,60 +251,59 @@ export function ChannelEditor({ image, slot, changed, onSave, onRevert, onClose 
           {usesDcs && (
             <>
               <label>
-                DCS code
+                {tr('channel.dcs')}
                 <select value={form.dcsIndex} onChange={(e) => set('dcsIndex', Number(e.target.value))}>
                   {DCS_CODES.map((code, i) => (
                     <option key={code} value={i}>
                       {code}
                     </option>
                   ))}
-                  {form.dcsIndex >= DCS_CODES.length && <option value={form.dcsIndex}>code {form.dcsIndex} (as read)</option>}
+                  {form.dcsIndex >= DCS_CODES.length && <option value={form.dcsIndex}>{tr('value.codeAsRead', { code: form.dcsIndex })}</option>}
                 </select>
                 {fieldError('dcsIndex')}
               </label>
-              {numberSelect('dcsPolarity', 'DCS polarity', DCS_POLARITIES)}
+              {numberSelect('dcsPolarity', tr('yaesu/ft70d:channel.polarity'), DCS_POLARITIES)}
             </>
           )}
 
           {form.squelchCode === PR_FREQ_SQUELCH && (
             <label>
-              PR FREQ tone
+              {tr('yaesu:channel.prTone')}
               <select value={form.prToneCode} onChange={(e) => set('prToneCode', Number(e.target.value))}>
                 {PR_TONE_CODES.map((code) => (
                   <option key={code} value={code}>
-                    {formatPrTone(code)}
+                    {textOf(formatPrTone(code))}
                   </option>
                 ))}
-                {!PR_TONE_CODES.includes(form.prToneCode) && <option value={form.prToneCode}>{formatPrTone(form.prToneCode)}</option>}
+                {!PR_TONE_CODES.includes(form.prToneCode) && <option value={form.prToneCode}>{textOf(formatPrTone(form.prToneCode))}</option>}
               </select>
               {fieldError('prToneCode')}
             </label>
           )}
 
-          {numberSelect('rfSquelch', 'RF squelch', RF_SQUELCH)}
-          {numberSelect('powerCode', 'TX power', POWERS)}
-          {channel.switchable && numberSelect('skipCode', 'Scan skip', SKIPS)}
+          {numberSelect('rfSquelch', tr('yaesu/ft70d:channel.rfSquelch'), RF_SQUELCH)}
+          {numberSelect('powerCode', tr('channel.power'), POWERS)}
+          {channel.switchable && numberSelect('skipCode', tr('channel.scanSkip'), SKIPS)}
 
           <label className="check">
             <input type="checkbox" checked={form.attenuator} onChange={(e) => set('attenuator', e.target.checked)} />
-            Attenuator
+            {tr('yaesu/ft70d:channel.attenuator')}
           </label>
 
           <label
             className="check"
-            title="Shifts the radio's CPU clock on this channel, to move an internal spurious signal off the receive frequency"
+            title={tr('yaesu:channel.clockShiftTitle')}
           >
             <input type="checkbox" checked={form.clockShift} onChange={(e) => set('clockShift', e.target.checked)} />
-            Clock shift
+            {tr('yaesu:channel.clockShift')}
           </label>
         </div>
 
         <details className="raw">
-          <summary>Record bytes</summary>
+          <summary>{tr('channel.record')}</summary>
           <code>{[...channel.record].map((b) => b.toString(16).padStart(2, '0')).join(' ')}</code>
           <p>
-            Bits not decoded yet (vibration, bell) are kept as they are in the file. Bank
-            membership is kept as read.
+            {tr('yaesu/ft70d:channel.kept')}
           </p>
         </details>
 
@@ -312,15 +313,15 @@ export function ChannelEditor({ image, slot, changed, onSave, onRevert, onClose 
           <div className="secondary">
             {changed && (
               <button type="button" onClick={onRevert}>
-                Revert to loaded
+                {tr('channel.revert')}
               </button>
             )}
           </div>
           <button type="button" onClick={() => dialog.current?.close()}>
-            Cancel
+            {tr('channel.cancel')}
           </button>
           <button type="submit" className="primary">
-            Save
+            {tr('channel.save')}
           </button>
         </footer>
       </form>

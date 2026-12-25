@@ -2,11 +2,12 @@
 // transceiver, a handheld), made for this page. They follow the page's colours (app.css,
 // `.device-art`), in light and dark mode.
 
+import { useTranslation } from 'react-i18next'
 import type { Device } from '../devices'
 
 /** A mobile transceiver with its microphone. */
-const Mobile = () => (
-  <svg viewBox="0 0 260 120" role="img" aria-label="Mobile transceiver">
+const Mobile = ({ label }: { label: string }) => (
+  <svg viewBox="0 0 260 120" role="img" aria-label={label}>
     {/* Microphone on its coiled cord. */}
     <path className="line" d="M200 62c8 0 8 10 16 10s8-10 16-10 8 10 14 10" />
     <rect className="body" x="226" y="30" width="26" height="52" rx="10" />
@@ -29,8 +30,8 @@ const Mobile = () => (
 )
 
 /** A handheld transceiver. */
-const Handheld = () => (
-  <svg viewBox="0 0 120 120" role="img" aria-label="Handheld transceiver">
+const Handheld = ({ label }: { label: string }) => (
+  <svg viewBox="0 0 120 120" role="img" aria-label={label}>
     <rect className="body" x="49" y="2" width="9" height="30" rx="4" />
     <rect className="knob" x="68" y="18" width="12" height="10" rx="3" />
     <rect className="body" x="36" y="26" width="50" height="90" rx="9" />
@@ -48,5 +49,10 @@ const Handheld = () => (
 
 /** The picture of a radio. */
 export function DeviceImage({ shape }: Pick<Device, 'shape'>) {
-  return <span className="device-art">{shape === 'handheld' ? <Handheld /> : <Mobile />}</span>
+  const { t } = useTranslation()
+  return (
+    <span className="device-art">
+      {shape === 'handheld' ? <Handheld label={t('home.handheld')} /> : <Mobile label={t('home.mobile')} />}
+    </span>
+  )
 }

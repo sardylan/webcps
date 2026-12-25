@@ -6,7 +6,7 @@ from the browser, with nothing to install. It is at **https://webcps.net**.
 - **Read and write the radio** through its cable, in Chrome, Edge, Opera or Firefox on a computer.
 - **Open and save files**: radio memory images and backups, in any modern browser.
 - **Edit** the memory channels and the radio's settings.
-- **Private**: files are never uploaded; everything happens in your browser.
+- **Private**: no data is uploaded; everything is processed locally in your browser.
 
 The supported brands and radios, with a guide for each, are in [`RADIO.md`](RADIO.md).
 

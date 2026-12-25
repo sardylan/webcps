@@ -1,11 +1,15 @@
 // What the shared editor (Editor.tsx) needs from a radio. Each radio implements it in its own
-// folder (<brand>/<radio>/ui/model.tsx) on top of its codec; the editor itself knows no radio.
+// folder (<brand>/<radio>/ui/model.ts) on top of its codec; the editor itself knows no radio.
+// A TextKey is the key of a text in the locales/ files, drawn in the language of the moment; what
+// a function returns is the text itself.
 
-import type { ComponentType, ReactNode } from 'react'
+import type { ComponentType } from 'react'
 import type { Result } from '../codec/result'
 import type { Device } from '../devices'
 import type { TransferOptions } from '../serial/port'
 import type { SerialSupport } from '../serial/support'
+
+export type TextKey = string
 
 /** An image loaded in the page: never changed in place, every edit makes a new one. */
 export interface ModelImage {
@@ -33,7 +37,7 @@ export interface ChannelView {
 /** A group of slots with its own tab, for example a side of the radio or the PMS memories. */
 export interface ChannelTab {
   id: string
-  label: string
+  label: TextKey
 }
 
 export interface ChannelDialogProps<I extends ModelImage> {
@@ -56,18 +60,18 @@ export interface SettingsPanelProps<I extends ModelImage> {
   onRevert: () => void
 }
 
-/** The steps the cable dialog shows; each radio is started in its own way. */
+/** The texts of the cable dialog, which may hold formatting (Rich.tsx); each radio is started in its own way. */
 export interface CableGuide {
-  connect: ReactNode
-  prepare: ReactNode
-  startRead: ReactNode
-  startWrite: ReactNode
-  /** How Windows users get the driver of the cable: "install the driver …". */
-  windowsDriver: string
+  connect: TextKey
+  prepare: TextKey
+  startRead: TextKey
+  startWrite: TextKey
+  /** How Windows users get the driver of the cable. */
+  windowsDriver: TextKey
   /** Why reading may fail in this browser, or null. */
-  readWarning?: string | null
+  readWarning?: TextKey | null
   /** What writing replaces, and what the radio keeps. */
-  writeWarning: string
+  writeWarning: TextKey
   /**
    * The radio's USB port exists only while the radio is on: the port is then chosen after the
    * radio is put in clone mode.
@@ -85,7 +89,7 @@ export interface Cable<I extends ModelImage> {
   /** Wraps what the radio sent as an image. */
   fromRadio: (bytes: Uint8Array) => Result<I>
   /** Shown once an image was read. */
-  readNotice: string
+  readNotice: TextKey
   /** Why this image cannot be written to the radio, or null when it can. */
   writeBlocked: (image: I) => string | null
   /** A warning shown before writing this image (for example, made for another radio), or null. */
@@ -97,7 +101,7 @@ export interface SaveFormat<I extends ModelImage> {
   /** Short name on the button, such as ".img". */
   label: string
   /** What the file is for, as the button's tooltip. */
-  title: string
+  title: TextKey
   /** Why this image cannot be saved so, or null when it can. */
   blocked: (image: I) => string | null
   file: (image: I) => { name: string; bytes: Uint8Array }

@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { brandPath } from '../devices'
+import { textOf, tr } from '../i18n'
 import { browserSerialSupport } from '../serial/support'
 import { ChannelTable } from './ChannelTable'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -8,7 +10,9 @@ import { OpenFileIcon, ReadRadioIcon, SaveFileIcon, WriteRadioIcon } from './ico
 import { enabledCount, filterChannels } from './listing'
 import type { ModelImage, RadioModel, SaveFormat } from './model'
 import { RadioDialog, type RadioDirection } from './RadioDialog'
+import { Rich } from './Rich'
 import type { Settings } from './settings'
+import { LanguageSwitch } from './LanguageSwitch'
 import { SiteFooter } from './SiteFooter'
 import { SiteTitle } from './SiteTitle'
 import { changesText, sameMemory } from './unsaved'
@@ -19,7 +23,8 @@ interface Pending {
   go: () => void
 }
 
-type Notice = { kind: 'error' | 'info'; text: string }
+/** The text is made when drawn, so that it follows the language. */
+type Notice = { kind: 'error' | 'info'; text: () => string }
 
 /** The tab id of the radio settings, next to the radio's channel tabs. */
 const SETTINGS_TAB = 'settings'
@@ -34,6 +39,7 @@ interface Props<I extends ModelImage> {
 
 /** The editor of one radio's image: channels, settings, file and cable. The same for every radio. */
 export function Editor<I extends ModelImage>({ model, settings, onSettings }: Props<I>) {
+  const { t, i18n } = useTranslation()
   const [loaded, setLoaded] = useState<I | null>(null)
   const [image, setImage] = useState<I | null>(null)
   const [exported, setExported] = useState<I | null>(null)
@@ -57,7 +63,15 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
       ? settings.tab
       : (model.tabs[0]?.id ?? SETTINGS_TAB)
 
-  const channels = useMemo(() => (image ? model.channels(image) : []), [model, image])
+  const { brand, name } = model.device
+  const pageTitle = t('editor.pageTitle', { brand: brand.name, radio: name })
+  useEffect(() => {
+    document.title = pageTitle
+  }, [pageTitle])
+
+  // The views hold texts: they are made again when the language changes.
+  const { language } = i18n
+  const channels = useMemo(() => (image && language ? model.channels(image) : []), [model, image, language])
 
   const changed = useMemo(
     () =>
@@ -78,7 +92,7 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
     [image, exported, changeCount],
   )
   const unsaved = changesUnsaved || settingsTyped
-  const changedText = changesText(changed.size, settingsEdited)
+  const changesNow = () => changesText(changed.size, settingsEdited)
 
   // Closing or reloading the page, or going back, asks first when there are unsaved changes. Browsers
   // show only their own question here; the page's links ask with ConfirmDialog (leave).
@@ -128,7 +142,7 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
   }
 
   /** Shows a new image, from a file or from the radio. */
-  const show = (next: I, text: string) => {
+  const show = (next: I, text: () => string) => {
     setLoaded(next)
     setSettingsRevision((n) => n + 1)
     setImage(next)
@@ -140,22 +154,22 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
   const loadFile = async (file: File) => {
     const result = model.load(file.name, new Uint8Array(await file.arrayBuffer()))
     if (result.ok) {
-      show(result.value, model.loadedNotice(result.value))
+      show(result.value, () => model.loadedNotice(result.value))
     } else {
-      setNotice({ kind: 'error', text: `${file.name}: ${result.error}` })
+      setNotice({ kind: 'error', text: () => `${file.name}: ${textOf(result.error)}` })
     }
   }
 
   const openFile = (file: File) => discarding(() => void loadFile(file))
 
-  const writeBlocked = image ? model.cable.writeBlocked(image) : 'Open a file or read the radio first'
+  const writeBlocked = image ? model.cable.writeBlocked(image) : t('editor.openFirst')
 
   const saveFile = (format: SaveFormat<I>) => {
     if (image) {
       const file = format.file(image)
       downloadFile(file.name, file.bytes)
       setExported(image)
-      setNotice({ kind: 'info', text: model.exportedNotice(file.name, changedText) })
+      setNotice({ kind: 'info', text: () => model.exportedNotice(file.name, changesNow()) })
     }
   }
 
@@ -188,19 +202,19 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
           <a
             className="button"
             href={`../${brandPath(model.device.brand)}`}
-            title={`Back to the ${model.device.brand.name} radios`}
+            title={t('editor.back', { brand: brand.name })}
             onClick={leave}
           >
-            ← {model.device.brand.name}
+            ← {brand.name}
           </a>
-          <h1>{model.device.name} editor</h1>
+          <h1>{t('editor.heading', { radio: name })}</h1>
         </div>
         <div className="actions">
-          <div className="group" role="group" aria-label="File on this computer">
-            <span className="group-label">File</span>
-            <label className="button" title="Open a file from this computer">
+          <div className="group" role="group" aria-label={t('editor.fileGroup')}>
+            <span className="group-label">{t('editor.file')}</span>
+            <label className="button" title={t('editor.openTitle')}>
               <OpenFileIcon />
-              Open…
+              {t('editor.open')}
               <input
                 type="file"
                 accept={model.accept}
@@ -222,41 +236,42 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
                   type="button"
                   className={i === 0 ? 'primary' : ''}
                   disabled={image === null || blocked !== null}
-                  title={blocked ?? format.title}
+                  title={blocked ?? tr(format.title)}
                   onClick={() => saveFile(format)}
                 >
                   <SaveFileIcon />
-                  Save {format.label}
+                  {t('editor.save', { format: format.label })}
                 </button>
               )
             })}
-            {changeCount > 0 && <span className="changes">{changeCount} changed</span>}
+            {changeCount > 0 && <span className="changes">{t('editor.changed', { count: changeCount })}</span>}
           </div>
           {serial.available && (
-            <div className="group" role="group" aria-label="Radio, through the cable">
-              <span className="group-label">Radio</span>
-              <button type="button" title="Read the radio's memory through the cable" onClick={() => discarding(() => setRadio('read'))}>
+            <div className="group" role="group" aria-label={t('editor.radioGroup')}>
+              <span className="group-label">{t('editor.radio')}</span>
+              <button type="button" title={t('editor.readTitle')} onClick={() => discarding(() => setRadio('read'))}>
                 <ReadRadioIcon />
-                Read…
+                {t('editor.read')}
               </button>
               <button
                 type="button"
                 disabled={writeBlocked !== null}
-                title={image && writeBlocked !== null ? writeBlocked : "Write this memory to the radio through the cable"}
+                title={image && writeBlocked !== null ? writeBlocked : t('editor.writeTitle')}
                 onClick={() => setRadio('write')}
               >
                 <WriteRadioIcon />
-                Write…
+                {t('editor.write')}
               </button>
             </div>
           )}
         </div>
+        <LanguageSwitch />
       </header>
 
       {notice && (
         <p className={`notice ${notice.kind}`} role={notice.kind === 'error' ? 'alert' : 'status'}>
-          {notice.text}
-          <button type="button" className="link" onClick={() => setNotice(null)} aria-label="dismiss">
+          {notice.text()}
+          <button type="button" className="link" onClick={() => setNotice(null)} aria-label={t('editor.dismiss')}>
             ×
           </button>
         </p>
@@ -266,19 +281,20 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
         <Welcome serial={serial} />
       ) : (
         <main>
-          <div className="tabs" role="tablist" aria-label="group of channels, or the radio settings">
-            {model.tabs.map((t) => (
+          <div className="tabs" role="tablist" aria-label={t('editor.tabs')}>
+            {model.tabs.map((group) => (
               <button
-                key={t.id}
+                key={group.id}
                 type="button"
                 role="tab"
-                id={`tab-${t.id}`}
-                aria-selected={tab === t.id}
+                id={`tab-${group.id}`}
+                aria-selected={tab === group.id}
                 aria-controls="channel-list"
-                className={tab === t.id ? 'active' : ''}
-                onClick={() => onSettings({ tab: t.id })}
+                className={tab === group.id ? 'active' : ''}
+                onClick={() => onSettings({ tab: group.id })}
               >
-                {t.label} <span className="count">{enabledCount(channels, t.id, model.tabOf)} enabled</span>
+                {tr(group.label)}{' '}
+                <span className="count">{t('editor.enabled', { count: enabledCount(channels, group.id, model.tabOf) })}</span>
               </button>
             ))}
             <button
@@ -290,7 +306,8 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
               className={tab === SETTINGS_TAB ? 'active' : ''}
               onClick={() => onSettings({ tab: SETTINGS_TAB })}
             >
-              Radio settings{settingsEdited && <span className="count">changed</span>}
+              {t('editor.radioSettings')}
+              {settingsEdited && <span className="count">{t('editor.settingsChanged')}</span>}
             </button>
           </div>
 
@@ -318,18 +335,18 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
             <>
               <div className="toolbar">
                 <label>
-                  Show
+                  {t('editor.show')}
                   <select value={settings.show} onChange={(e) => onSettings({ show: e.target.value as Settings['show'] })}>
-                    <option value="enabled">enabled channels</option>
-                    <option value="all">all slots</option>
+                    <option value="enabled">{t('editor.showEnabled')}</option>
+                    <option value="all">{t('editor.showAll')}</option>
                   </select>
                 </label>
                 <label className="grow">
-                  Search
+                  {t('editor.search')}
                   <input
                     type="search"
                     value={settings.search}
-                    placeholder={`name, frequency or channel (${model.slotLabel(11)})`}
+                    placeholder={t('editor.searchHint', { example: model.slotLabel(11) })}
                     onChange={(e) => onSettings({ search: e.target.value })}
                   />
                 </label>
@@ -344,7 +361,7 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
                   onToggle={(slot, enabled) => setImage((current) => current && model.setEnabled(current, slot, enabled))}
                 />
                 <p className="count-line">
-                  {shown.length} slot{shown.length === 1 ? '' : 's'} shown in {model.tabs.find((t) => t.id === tab)?.label}
+                  {t('editor.shown', { count: shown.length, tab: tr(model.tabs.find((group) => group.id === tab)?.label ?? '') })}
                 </p>
               </div>
             </>
@@ -379,9 +396,9 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
           onRead={(bytes) => {
             const result = model.cable.fromRadio(bytes)
             if (result.ok) {
-              show(result.value, model.cable.readNotice)
+              show(result.value, () => tr(model.cable.readNotice))
             } else {
-              setNotice({ kind: 'error', text: `Radio memory: ${result.error}` })
+              setNotice({ kind: 'error', text: () => tr('editor.radioMemory', { error: textOf(result.error) }) })
             }
             setRadio(null)
           }}
@@ -399,7 +416,7 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
             setRadio(null)
             setNotice({
               kind: 'info',
-              text: `Written to the radio, with ${changedText}. The radio restarts with the new memory.`,
+              text: () => tr('editor.written', { changes: changesNow() }),
             })
           }}
           onClose={() => setRadio(null)}
@@ -408,9 +425,9 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
 
       {pending && (
         <ConfirmDialog
-          title={pending.leaving ? 'Leave this page?' : 'Discard the changes?'}
-          confirm={pending.leaving ? 'Leave without saving' : 'Discard the changes'}
-          cancel={pending.leaving ? 'Stay on this page' : 'Keep editing'}
+          title={pending.leaving ? t('discard.leaveTitle') : t('discard.title')}
+          confirm={pending.leaving ? t('discard.leave') : t('discard.discard')}
+          cancel={pending.leaving ? t('discard.stay') : t('discard.keep')}
           onConfirm={() => {
             setPending(null)
             pending.go()
@@ -419,26 +436,25 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
         >
           {changesUnsaved && (
             <p>
-              Not saved to a file or written to the radio: <strong>{changedText}</strong>.
+              <Rich id="discard.unsaved" values={{ changes: changesNow() }} />
             </p>
           )}
           {settingsTyped && (
             <p>
-              Typed in <strong>Radio settings</strong>, but not confirmed with <strong>Save settings</strong>: one or more
-              settings.
+              <Rich id="discard.typed" />
             </p>
           )}
-          <p>{pending.leaving ? 'If you leave now, they are lost.' : 'If you go on, they are lost.'}</p>
+          <p>{pending.leaving ? t('discard.lostLeaving') : t('discard.lost')}</p>
         </ConfirmDialog>
       )}
 
       <SiteFooter>
         {image && (
           <span>
-            {image.fileName} · {changed.size} changed{' '}
+            {image.fileName} · {t('editor.changed', { count: changed.size })}{' '}
             {changed.size > 0 &&
               `(${[...changed].slice(0, 5).map(model.slotLabel).join(', ')}${changed.size > 5 ? '…' : ''})`}
-            {settingsEdited && ' · settings changed'}
+            {settingsEdited && ` · ${t('editor.footerSettings')}`}
           </span>
         )}
       </SiteFooter>

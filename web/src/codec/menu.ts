@@ -2,22 +2,26 @@
 // and the values it may take. Shared by every radio; each radio lists its own settings
 // (<brand>/<radio>/codec/).
 
+import { unknownCode, type Label } from './result'
+
 /** A value the setting may take: `code` is what is stored in its bits. */
 export interface MenuOption {
   code: number
-  label: string
+  label: Label
 }
 
 export type MenuValues = { kind: 'options'; options: readonly MenuOption[] } | { kind: 'number'; min: number; max: number; unit: string }
 
 export interface MenuSetting {
   id: string
+  /** The key of the name of its group in the menu. */
   group: string
+  /** The key of its name. */
   label: string
   /** Where it is, for example "0x2C5" or "0x0E3 bit 0". */
   where: string
   values: MenuValues
-  /** Something not certain about this setting, shown next to it. */
+  /** The key of a text shown next to it: something not certain about this setting. */
   note?: string
   /** The stored value, as an option code or a number. */
   read: (bytes: Uint8Array) => number
@@ -28,7 +32,7 @@ export interface MenuSetting {
 export const hex = (offset: number): string => `0x${offset.toString(16).toUpperCase().padStart(3, '0')}`
 
 /** Options stored as their index in the menu. */
-export const indexed = (labels: readonly string[]): MenuValues => ({
+export const indexed = (labels: readonly Label[]): MenuValues => ({
   kind: 'options',
   options: labels.map((label, code) => ({ code, label })),
 })
@@ -76,7 +80,7 @@ export const isAllowed = (s: MenuSetting, value: number): boolean =>
     : Number.isInteger(value) && value >= s.values.min && value <= s.values.max
 
 /** The name of a stored value. */
-export const valueLabel = (s: MenuSetting, value: number): string =>
+export const valueLabel = (s: MenuSetting, value: number): Label =>
   s.values.kind === 'options'
-    ? (s.values.options.find((o) => o.code === value)?.label ?? `code ${value}`)
+    ? (s.values.options.find((o) => o.code === value)?.label ?? unknownCode(value))
     : `${value}${s.values.unit ? ` ${s.values.unit}` : ''}`

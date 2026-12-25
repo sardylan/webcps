@@ -623,7 +623,58 @@ dialog.editor::backdrop {
   width: 5rem;
 }
 
+.site-tools {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+/* In the upper right corner of every page. */
+.languages {
+  position: relative;
+  flex-shrink: 0;
+  align-self: flex-start;
+  font-size: 0.85rem;
+}
+
+.languages button {
+  gap: 0.4rem;
+  padding: 0.25rem 0.5rem;
+  white-space: nowrap;
+}
+
+.languages ul {
+  position: absolute;
+  z-index: 3;
+  top: 100%;
+  right: 0;
+  min-width: 100%;
+  margin: 0.25rem 0 0;
+  padding: 0.25rem;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.languages li button {
+  width: 100%;
+  border-color: transparent;
+}
+
+.languages li button:hover,
+.languages li button[aria-current='true'] {
+  border-color: var(--accent);
+}
+
+.languages svg {
+  width: 1.5rem;
+  height: 1rem;
+  outline: 1px solid var(--border);
+}
+
 .topbar .serial-warning {
+  white-space: pre-line;
   max-width: 26rem;
   margin: 0;
   padding: 0.35rem 0.75rem;
@@ -636,6 +687,24 @@ dialog.editor::backdrop {
   display: flex;
   align-items: baseline;
   gap: 1rem;
+}
+
+/* Where the editor's buttons do not fit next to the title, they go below it, and the languages stay in the corner. */
+@media (max-width: 1100px) {
+  .topbar:has(.actions) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+
+  .topbar:has(.actions) .title {
+    flex-wrap: wrap;
+  }
+
+  .topbar .actions {
+    order: 1;
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
 }
 
 .home {

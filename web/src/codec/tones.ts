@@ -1,5 +1,7 @@
 // The standard CTCSS tones and DCS codes, the same for every radio.
 
+import { unknownCode, type Label } from './result'
+
 /** The 50 standard CTCSS tones in hertz; radios store the index. */
 export const CTCSS_TONES_HZ: readonly number[] = [
   67.0, 69.3, 71.9, 74.4, 77.0, 79.7, 82.5, 85.4, 88.5, 91.5, 94.8, 97.4, 100.0, 103.5, 107.2,
@@ -20,9 +22,9 @@ export const DCS_CODES: readonly string[] = [
   '631', '632', '654', '662', '664', '703', '712', '723', '731', '732', '734', '743', '754',
 ]
 
-export const formatTone = (index: number): string => {
+export const formatTone = (index: number): Label => {
   const hz = CTCSS_TONES_HZ[index]
-  return hz === undefined ? `code ${index}` : `${hz.toFixed(1)} Hz`
+  return hz === undefined ? unknownCode(index) : `${hz.toFixed(1)} Hz`
 }
 
-export const formatDcs = (index: number): string => DCS_CODES[index] ?? `code ${index}`
+export const formatDcs = (index: number): Label => DCS_CODES[index] ?? unknownCode(index)

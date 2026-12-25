@@ -2,6 +2,7 @@
 
 import { DevicePage } from '../../ui/DevicePage'
 import { ft70d } from './ui/model'
+import en from './locales/en.json'
 import { mount } from '../../mount'
 
-mount(<DevicePage model={ft70d} />)
+void mount(<DevicePage model={ft70d} />, { 'yaesu/ft70d': en })

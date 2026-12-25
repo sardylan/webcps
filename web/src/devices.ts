@@ -15,19 +15,16 @@ export interface Brand {
  */
 export type DeviceStatus = 'ready' | 'planned'
 
+/** Its description is in the brand's texts (<brand>/locales), under its id. */
 export interface Device {
   /** Also its page's address under its brand, `/yaesu/ft70d` (yaesu/ft70d.html), and its folder. */
   id: string
   brand: Brand
   /** Model name, as on the radio. */
   name: string
-  /** What kind of radio it is, in a few words. */
-  kind: string
   /** The drawing that stands for it. */
   shape: 'mobile' | 'handheld'
   status: DeviceStatus
-  /** What the editor reads and writes, or why it cannot be opened yet. */
-  summary: string
 }
 
 export const BRANDS: readonly Brand[] = [YAESU]

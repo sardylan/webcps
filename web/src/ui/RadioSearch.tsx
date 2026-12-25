@@ -1,4 +1,5 @@
 import { useState, type KeyboardEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { suggestions } from './searching'
 
 interface Props {
@@ -10,6 +11,7 @@ const optionId = (index: number) => `radio-suggestion-${index}`
 
 /** The search bar of the home page, with suggestions while typing. */
 export function RadioSearch({ onSearch }: Props) {
+  const { t } = useTranslation()
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
   /** The suggestion picked with the arrow keys; -1 for none. */
@@ -61,19 +63,19 @@ export function RadioSearch({ onSearch }: Props) {
       <input
         type="search"
         role="combobox"
-        aria-label="Search a brand or a model"
+        aria-label={t('search.label')}
         aria-autocomplete="list"
         aria-expanded={options.length > 0}
         aria-controls="radio-suggestions"
         aria-activedescendant={active >= 0 ? optionId(active) : undefined}
         autoComplete="off"
-        placeholder="Search a brand or a model"
+        placeholder={t('search.label')}
         value={query}
         onChange={(e) => change(e.target.value)}
         onKeyDown={onKeyDown}
         onBlur={close}
       />
-      <ul id="radio-suggestions" role="listbox" aria-label="Suggestions" hidden={options.length === 0}>
+      <ul id="radio-suggestions" role="listbox" aria-label={t('search.suggestions')} hidden={options.length === 0}>
         {options.map((option, i) => (
           <li
             key={option}
