@@ -1,4 +1,4 @@
-# Runs on every commit to main and develop, and on every pull request: version consistency, lint,
+# Runs on every commit to main and develop, on every pull request, and before publishing (publish.yml): version consistency, lint,
 # unit tests, type check and production build. Nothing is published.
 name: Tests
 
@@ -6,14 +6,15 @@ on:
   push:
     branches: [main, develop]
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
   # A newer commit of a pull request cancels the run of the older one; every commit to main and
-  # develop is tested.
-  group: tests-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  # develop is tested. The name is the caller's when another workflow runs this one.
+  group: tests-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 
 jobs:

@@ -1,0 +1,18 @@
+// The site on Cloudflare: static files only (Workers static assets), without any server code.
+// Published by .github/workflows/publish.yml.
+{
+  "$schema": "https://unpkg.com/wrangler@4.177.0/config-schema.json",
+  "name": "webcps",
+  "compatibility_date": "2026-12-25",
+  "assets": {
+    "directory": "./dist",
+    // /yaesu/ft70d serves yaesu/ft70d.html; the address with .html or a final slash redirects to it.
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  },
+  // Cloudflare creates the DNS record and the certificate.
+  "routes": [{ "pattern": "webcps.net", "custom_domain": true }],
+  // Only the domain above: no copy of the site on workers.dev.
+  "workers_dev": false,
+  "preview_urls": false
+}
