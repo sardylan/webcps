@@ -27,7 +27,8 @@ The steps of a release (a hotfix is the same, from `main`):
 1. Create `release/<version>` from `develop`, and raise the version in a commit of its own:
    `cd web && npm version --no-git-tag-version <version>`.
 2. Open a pull request to `main` and merge it.
-3. Tag the merge commit on `main` with `v<version>` and push the tag.
+3. Tag the merge commit on `main` with `v<version>` and push the tag. This publishes the site on
+   https://webcps.net, unless the version is a pre-release (`1.2.0-rc.1`).
 4. Open a pull request from the same branch to `develop` and merge it, then delete the branch.
 
 ## Checks

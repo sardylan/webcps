@@ -41,3 +41,23 @@ folder:
 | `/` | the home page, with every radio |
 | `/<brand>` | the radios of one brand |
 | `/<brand>/<radio>` | the editor of one radio |
+
+## Publishing
+
+https://webcps.net is on Cloudflare, as static files without server code (`web/wrangler.jsonc`; the
+response headers are in `web/public/_headers`). The workflow `publish.yml` publishes a release tag
+`vX.Y.Z`: it checks that the tag is on `main` and matches the version in the code, runs the tests, and
+uploads the site. Pre-releases are tested but not published.
+
+To publish an earlier version again:
+
+```bash
+gh workflow run publish.yml --ref v1.2.3
+```
+
+It needs two secrets in the GitHub environment `production`:
+
+| Secret | Content |
+|--------|---------|
+| `CLOUDFLARE_API_TOKEN` | API token from Cloudflare's *Edit Cloudflare Workers* template, limited to one account and to the domain |
+| `CLOUDFLARE_ACCOUNT_ID` | the account that has the domain |

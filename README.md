@@ -1,7 +1,7 @@
 # WebCPS
 
 WebCPS is a **Web CPS** (Customer Programming Software): a web portal to program radios directly
-from the browser, with nothing to install.
+from the browser, with nothing to install. It is at **https://webcps.net**.
 
 - **Read and write the radio** through its cable, in Chrome, Edge or Opera on a computer.
 - **Open and save files**: radio memory images and backups, in any modern browser.
