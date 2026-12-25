@@ -11,6 +11,8 @@ What changes for the users of WebCPS, newest version first. Versions follow
 - The website in Italian, with a menu to change language in the upper right corner of each page.
 - FT-70D: bank names, DTMF memories, the password, and the automatic step and mode of a channel.
 - A window with the changes of the last versions, from the bottom of each page.
+- The website can be installed as an app from the browser.
+- After the first visit the website opens without internet, and tells when a new version is ready.
 
 ### Changed
 

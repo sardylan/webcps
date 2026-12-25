@@ -40,6 +40,11 @@
     "translated": "Questa è una traduzione: se differisce dal testo inglese, prevale il testo inglese.",
     "accept": "Ho capito"
   },
+  "update": {
+    "ready": "È pronta una nuova versione di WebCPS.",
+    "reload": "Ricarica",
+    "later": "Più tardi"
+  },
   "changelog": {
     "title": "Changelog",
     "close": "Chiudi"

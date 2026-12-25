@@ -29,7 +29,9 @@ the code is in the same folders, where there is any:
 
 ## Rules
 
-- The user's files MUST stay in the browser: no upload, no analytics, no backend.
+- The user's files MUST stay in the browser: no upload, no analytics, no backend. The service worker
+  (`web/src/offline.worker.js`) keeps only the site's own files, and a new version MUST NOT reload a page
+  by itself.
 - A codec MUST change only the bits whose meaning is known, and keep every other byte as read.
 - Writing to a radio can erase its memory: a change to a cable protocol MUST be tested against
   the simulated radio, and SHOULD be checked on a real one before a release.

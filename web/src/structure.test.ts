@@ -22,6 +22,20 @@ describe('pages', () => {
     expect(html).toContain(`src="${script}"`)
     expect(html).toContain(`<title>${title}`)
     expect(globSync(`.${script}`)).toHaveLength(1)
+    // It can be installed as an app from any page.
+    expect(html).toContain('<link rel="manifest" href="/manifest.webmanifest" />')
+  })
+})
+
+describe('the app', () => {
+  it('has the icons its manifest names, and the headers let browsers read it', () => {
+    const { icons } = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8')) as { icons: { src: string; sizes: string }[] }
+    expect(icons.length).toBeGreaterThan(0)
+    for (const { src, sizes } of icons) {
+      const png = readFileSync(`public/${src}`)
+      expect(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`, src).toBe(sizes)
+    }
+    expect(readFileSync('public/_headers', 'utf8')).toMatch(/Content-Security-Policy:.*manifest-src 'self'/)
   })
 })
 

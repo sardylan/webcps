@@ -17,6 +17,10 @@ The supported brands and radios, with a guide for each, are in [`RADIO.md`](RADI
 3. Edit the channels and the settings. Changes are marked, and each can be reverted.
 4. Send it back with *Radio → Write…*, or keep it with *File → Save*.
 
+The site can also be installed as an app, with an icon and a window of its own, from the browser's
+menu: *Install* in Chrome and Edge, *Add to Dock* in Safari on a Mac, *Add to Home Screen* on a phone.
+After the first visit it also opens without internet, in the browser too.
+
 **Save a copy of your radio's memory before writing to it.** The software comes as is, and you use
 it at your own risk.
 

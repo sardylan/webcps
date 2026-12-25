@@ -214,6 +214,18 @@ main {
   background: var(--info-bg);
 }
 
+/* Stays in view, over the page. */
+.notice.update {
+  position: fixed;
+  z-index: 4;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  align-items: center;
+  margin: 0;
+  max-width: calc(100vw - 2.5rem);
+  border: 1px solid var(--border);
+}
+
 .toolbar {
   display: flex;
   flex-wrap: wrap;
