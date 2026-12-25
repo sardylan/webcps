@@ -20,7 +20,7 @@ const concat = (a: Uint8Array, b: Uint8Array): Uint8Array => {
 
 /** A Link over an open port: buffers what arrives, and waits at most the given time per read. */
 const portLink = (
-  reader: ReadableStreamDefaultReader<Uint8Array>,
+  read: () => Promise<ReadableStreamReadResult<Uint8Array>>,
   writer: WritableStreamDefaultWriter<Uint8Array>,
 ): Link => {
   let buffered: Uint8Array = new Uint8Array(0)
@@ -31,7 +31,7 @@ const portLink = (
     read: async (count, timeoutMs) => {
       const deadline = Date.now() + timeoutMs
       while (buffered.length < count) {
-        pending ??= reader.read()
+        pending ??= read()
         let timer: ReturnType<typeof setTimeout> | undefined
         const timeout = new Promise<'timeout'>((resolve) => {
           timer = setTimeout(() => resolve('timeout'), Math.max(0, deadline - Date.now()))
@@ -55,6 +55,13 @@ const portLink = (
   }
 }
 
+/**
+ * The browser's own default, 255 bytes, is too small for a radio with its own USB port: the FT-70D
+ * sends 16 KB at once. Chrome on macOS loses bytes even so: the system stores each 0xFF twice in
+ * the mode Chrome uses, and drops what does not fit its own queue.
+ */
+const BUFFER_SIZE = 262_144
+
 /** How long closing waits for the bytes still queued to leave the port. */
 const DRAIN_TIMEOUT_MS = 5_000
 
@@ -73,23 +80,40 @@ export const withPort = async <T>(
   lines = false,
 ): Promise<Result<T>> => {
   try {
-    await port.open({ baudRate, dataBits: 8, stopBits: 1, parity: 'none', flowControl: 'none' })
+    await port.open({ baudRate, dataBits: 8, stopBits: 1, parity: 'none', flowControl: 'none', bufferSize: BUFFER_SIZE })
   } catch (e) {
     return fail(`The serial port cannot be opened (is another program using it?): ${e instanceof Error ? e.message : String(e)}`)
   }
-  const reader = port.readable?.getReader()
+  const first = port.readable?.getReader()
   const writer = port.writable?.getWriter()
-  if (!reader || !writer) {
-    reader?.releaseLock()
+  if (!first || !writer) {
+    first?.releaseLock()
     writer?.releaseLock()
     await port.close().catch(() => undefined)
     return fail('The serial port opened but cannot be read or written.')
+  }
+  let reader = first
+  // A break does not close the port: Web Serial ends the stream with an error and offers a new one.
+  // The checksums of the protocols find any data lost with it.
+  const read = async (): Promise<ReadableStreamReadResult<Uint8Array>> => {
+    for (;;) {
+      try {
+        return await reader.read()
+      } catch (e) {
+        const next = e instanceof DOMException && e.name === 'BreakError' ? port.readable : null
+        if (!next) {
+          throw e
+        }
+        reader.releaseLock()
+        reader = next.getReader()
+      }
+    }
   }
   const stop = () => void reader.cancel().catch(() => undefined)
   signal.addEventListener('abort', stop)
   try {
     await port.setSignals({ dataTerminalReady: lines, requestToSend: lines }).catch(() => undefined)
-    return await transfer(portLink(reader, writer))
+    return await transfer(portLink(read, writer))
   } finally {
     signal.removeEventListener('abort', stop)
     if (!signal.aborted) {

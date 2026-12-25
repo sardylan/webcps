@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { editOf, isChanged, readChannel, readChannels, restoreChannel, setEnabled, slotLabel, SLOT_COUNT, writeChannel, type ChannelEdit } from './channel'
-import { decodeName, encodeName } from './charset'
+import { decodeName, dtmfCharacter, encodeName, nameCharacter } from './charset'
 import { checkFrequency, decodeKhz, encodeKhz, onGrid } from './frequency'
 import { ft70dFile, BUFFER_SIZE, formatIdentification, ID_LENGTH, imgFile, loadImage, type Ft70Image } from './image'
 import { DEFAULT_RECORD, SAMPLE_ID, sampleBuffer, sampleImageFile } from './sample.test-helper'
@@ -112,6 +112,14 @@ describe('names', () => {
     expect(decodeName(encodeName('AB-12/Ω'))).toEqual({ text: 'AB-12/Ω', exact: true })
     expect(decodeName(Uint8Array.of(0x41, 0x61, 0xff))).toEqual({ text: 'A?', exact: false })
   })
+
+  it('turns lower case into capitals as typed, and never stores it', () => {
+    expect([...'aZ9#é'].map(nameCharacter)).toEqual(['A', 'Z', '9', null, null])
+    const s = readSettingsEdit(image)
+    expect(writeChannel(image, 1, { ...editOf(readChannel(image, 1)), name: 'rpt' }).ok).toBe(false)
+    expect(writeSettings(image, { ...s, openingText: 'hello' }).ok).toBe(false)
+    expect(writeSettings(image, { ...s, callsign: 'n0call' }).ok).toBe(false)
+  })
 })
 
 describe('channels', () => {
@@ -213,10 +221,30 @@ describe('channels', () => {
     expect(readChannel(r, 5)).toMatchObject({ used: true, rxHz: 433_500_000, name: 'S20', stepCode: 4 })
   })
 
+  it('keeps a longer name already stored until it is changed', () => {
+    const bytes = sampleBuffer()
+    // PMS L1, in use, named "LONG TAG": 8 characters, of which the radio shows 6.
+    bytes[10_240 + 1000] = 0x03
+    bytes.set([...'LONG TAG'].map((c) => c.charCodeAt(0)), 43_584 + 8)
+    const long = load(bytes, 'long.dat')
+    expect(readChannel(long, 900).name).toBe('LONG TAG')
+    expect(write(long, 900, { powerCode: 1 }).bytes.subarray(43_592, 43_608)).toEqual(bytes.subarray(43_592, 43_608))
+    expect(readChannel(write(long, 900, { name: 'TAG' }), 900).name).toBe('TAG')
+    expect(writeChannel(long, 900, { ...editOf(readChannel(long, 900)), name: 'LONG TA' }).ok).toBe(false)
+  })
+
+  it('changes only the bit of the automatic step or mode', () => {
+    expect(readChannel(image, 0)).toMatchObject({ autoStep: true, autoMode: true })
+    const last = (change: Partial<ChannelEdit>) => write(image, 0, change).bytes[11_584 + 31]
+    expect(last({ autoStep: false })).toBe(0x08)
+    expect(last({ autoMode: false })).toBe(0x10)
+  })
+
   it('refuses what the radio cannot store', () => {
     const base = editOf(readChannel(image, 1))
     expect(writeChannel(image, 1, { ...base, name: 'lower#' }).ok).toBe(false)
-    expect(writeChannel(image, 1, { ...base, name: 'A'.repeat(17) }).ok).toBe(false)
+    expect(writeChannel(image, 1, { ...base, name: 'A'.repeat(7) }).ok).toBe(false)
+    expect(writeChannel(image, 1, { ...base, name: 'A'.repeat(6) }).ok).toBe(true)
     expect(writeChannel(image, 1, { ...base, offsetHz: 600_500 }).ok).toBe(false)
     expect(writeChannel(image, 1, { ...base, toneIndex: 50 }).ok).toBe(false)
     expect(writeChannel(image, 1, { ...base, squelchCode: 5 }).ok).toBe(false)
@@ -241,6 +269,55 @@ describe('settings', () => {
     expect(diff(image.bytes, r.value.bytes)).toEqual([1088 + 72, 1088 + 141, 52_928 + 12, 52_928 + 13])
     expect(settingsChanged(image, r.value)).toBe(true)
     expect(restoreSettings(r.value, image).bytes).toEqual(image.bytes)
+  })
+
+  it('limits a new opening message to 6 characters, and keeps a longer one stored', () => {
+    const bytes = sampleBuffer()
+    bytes.set([...'WELCOME'].map((c) => c.charCodeAt(0)), 1088 + 56)
+    const long = load(bytes, 'long.dat')
+    const s = readSettingsEdit(long)
+    expect(s.openingText).toBe('WELCOME')
+    expect(validateSettings(s, s).openingText).toBeUndefined()
+    expect(validateSettings({ ...s, openingText: 'WELCOMES' }, s).openingText).toBeDefined()
+    const r = writeSettings(long, { ...s, openingText: 'WELCO' })
+    if (!r.ok) throw new Error(r.error)
+    expect(diff(bytes, r.value.bytes)).toEqual([1088 + 61, 1088 + 62])
+  })
+
+  it('writes bank names, DTMF memories and the password where the radio keeps them', () => {
+    const s = readSettingsEdit(image)
+    expect(s).toMatchObject({ password: '', dtmf: Array(10).fill(''), banks: Array(24).fill('') })
+    const edit = { ...s, password: '1D*#', dtmf: s.dtmf.with(9, '12AB*#-'), banks: s.banks.with(1, 'BANK B') }
+    const r = writeSettings(image, edit)
+    if (!r.ok) throw new Error(r.error)
+    expect(readSettingsEdit(r.value)).toEqual(edit)
+    const at = (offset: number, length: number) => [...r.value.bytes.subarray(offset, offset + length)]
+    expect(at(1088 + 76, 4)).toEqual([1, 13, 14, 15])
+    expect(at(2368 + 9 * 16, 8)).toEqual([1, 2, 10, 11, 14, 15, 16, 0xff])
+    expect(at(3828 + 18, 9)).toEqual([0xff, 0xff, ...[...'BANK B'].map((c) => c.charCodeAt(0)), 0xff])
+    expect(diff(image.bytes, r.value.bytes)).toHaveLength(4 + 7 + 6)
+    expect(settingsChanged(image, r.value)).toBe(true)
+    expect(restoreSettings(r.value, image).bytes).toEqual(image.bytes)
+  })
+
+  it('limits bank names, DTMF memories and the password as the radio does', () => {
+    const s = readSettingsEdit(image)
+    const errors = (change: object) => Object.keys(validateSettings({ ...s, ...change }, s))
+    expect(errors({ banks: s.banks.with(0, 'SEVENTH') })).toEqual(['banks.0'])
+    expect(errors({ dtmf: s.dtmf.with(0, '1'.repeat(17)) })).toEqual(['dtmf.0'])
+    expect(errors({ dtmf: s.dtmf.with(0, 'E') })).toEqual(['dtmf.0'])
+    expect(errors({ password: '12345' })).toEqual(['password'])
+    expect(errors({ password: '12-4' })).toEqual(['password'])
+    expect([...'aDe#-'].map(dtmfCharacter)).toEqual(['A', 'D', null, '#', '-'])
+  })
+
+  it('refuses to switch on an empty password', () => {
+    const s = readSettingsEdit(image)
+    const off = { ...s, menu: { ...s.menu, passwordOn: 0 } }
+    expect(validateSettings(s, off).password).toBeDefined()
+    expect(validateSettings({ ...s, password: '1234' }, off).password).toBeUndefined()
+    // As read from the radio, it does not stop the other settings from being saved.
+    expect(validateSettings(s, s).password).toBeUndefined()
   })
 
   it('changes one bit of a shared byte', () => {

@@ -64,6 +64,8 @@ export interface CableGuide {
   startWrite: ReactNode
   /** How Windows users get the driver of the cable: "install the driver …". */
   windowsDriver: string
+  /** Why reading may fail in this browser, or null. */
+  readWarning?: string | null
   /** What writing replaces, and what the radio keeps. */
   writeWarning: string
   /**

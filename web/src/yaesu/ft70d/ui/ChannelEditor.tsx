@@ -174,6 +174,11 @@ export function ChannelEditor({ image, slot, changed, onSave, onRevert, onClose 
 
           {numberSelect('stepCode', 'Step', STEPS)}
 
+          <label className="check" title="The radio picks the step from the frequency">
+            <input type="checkbox" checked={form.autoStep} onChange={(e) => set('autoStep', e.target.checked)} />
+            Automatic step
+          </label>
+
           <label>
             Shift
             <select value={form.duplex} onChange={(e) => set('duplex', e.target.value as Duplex)}>
@@ -213,6 +218,11 @@ export function ChannelEditor({ image, slot, changed, onSave, onRevert, onClose 
           </label>
 
           {numberSelect('modeCode', 'Analog mode', MODES)}
+
+          <label className="check" title="The radio picks FM or AM from the frequency">
+            <input type="checkbox" checked={form.autoMode} onChange={(e) => set('autoMode', e.target.checked)} />
+            Automatic mode
+          </label>
 
           <label className="check">
             <input type="checkbox" checked={form.narrow} onChange={(e) => set('narrow', e.target.checked)} />
@@ -291,7 +301,7 @@ export function ChannelEditor({ image, slot, changed, onSave, onRevert, onClose 
           <summary>Record bytes</summary>
           <code>{[...channel.record].map((b) => b.toString(16).padStart(2, '0')).join(' ')}</code>
           <p>
-            Bits not decoded yet (vibration, bell, automatic mode and step) are kept as they are in the file. Bank
+            Bits not decoded yet (vibration, bell) are kept as they are in the file. Bank
             membership is kept as read.
           </p>
         </details>
