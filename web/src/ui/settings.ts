@@ -3,7 +3,7 @@
 // Each tab lists at most 518 slots, a fixed bound, so it has no item-count selector or paging
 // (frontend.md §3 is for lists that grow without bound).
 
-import { deviceById, type DeviceId } from '../devices'
+import { deviceById } from '../devices'
 
 export type Show = 'enabled' | 'all'
 
@@ -18,7 +18,7 @@ export interface Settings {
   show: Show
   search: string
   /** The radio opened last, marked in the list of radios. */
-  device: DeviceId | null
+  device: string | null
 }
 
 export const DEFAULT_SETTINGS: Settings = { tab: 'A', show: 'all', search: '', device: null }

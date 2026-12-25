@@ -61,8 +61,8 @@ export function Disclaimer({ accepted, onClose }: Props) {
           </li>
           <li>You are responsible for transmitting only on frequencies and with settings your licence allows.</li>
           <li>
-            This project is not affiliated with, endorsed or supported by Yaesu Musen. Yaesu and the radio names are
-            trademarks of their owners.
+            This project is not affiliated with, endorsed or supported by any radio manufacturer. The names of the
+            brands and radios are trademarks of their owners.
           </li>
         </ul>
         <footer>

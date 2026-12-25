@@ -1,5 +1,5 @@
 // What the shared editor (Editor.tsx) needs from a radio. Each radio implements it in its own
-// folder (ui/ftm100d, ui/ft70d) on top of its codec; the editor itself knows no radio.
+// folder (<brand>/<radio>/ui/model.tsx) on top of its codec; the editor itself knows no radio.
 
 import type { ComponentType, ReactNode } from 'react'
 import type { Result } from '../codec/result'
@@ -17,7 +17,7 @@ export interface ModelImage {
 export interface ChannelView {
   slot: number
   used: boolean
-  /** True when the channel cannot be switched off (the FT-70D's home channels). */
+  /** True when the channel cannot be switched off (home channels). */
   fixed?: boolean
   name: string
   rxHz: number
@@ -60,6 +60,8 @@ export interface CableGuide {
   prepare: ReactNode
   startRead: ReactNode
   startWrite: ReactNode
+  /** How Windows users get the driver of the cable: "install the driver …". */
+  windowsDriver: string
   /** What writing replaces, and what the radio keeps. */
   writeWarning: string
   /**

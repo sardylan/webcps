@@ -1,0 +1,61 @@
+# Runs on every commit to main and develop, on every pull request, and before publishing (publish.yml): version consistency, lint,
+# unit tests, type check and production build. Nothing is published.
+name: Tests
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  # A newer commit of a pull request cancels the run of the older one; every commit to main and
+  # develop is tested. The name is the caller's when another workflow runs this one.
+  group: tests-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies from the lock file
+        run: npm ci
+
+      - name: Check that package.json and package-lock.json have the same version
+        run: |
+          node -e '
+            const version = require("./package.json").version
+            const lock = require("./package-lock.json")
+            if (lock.version !== version || lock.packages[""].version !== version) {
+              console.log(`::error::package.json is ${version}, package-lock.json is not. Run: cd web && npm install --package-lock-only`)
+              process.exit(1)
+            }'
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        if: ${{ !cancelled() }}
+        run: npm test
+
+      - name: Type check and production build
+        if: ${{ !cancelled() }}
+        run: npm run build

@@ -22,6 +22,24 @@ Branches follow Gitflow, and changes arrive through pull requests:
 `main` holds the released code and `develop` the next release. Neither is pushed to directly, unless
 the owner decides so.
 
+The steps of a release (a hotfix is the same, from `main`):
+
+1. Create `release/<version>` from `develop`, and raise the version in a commit of its own:
+   `cd web && npm version --no-git-tag-version <version>`.
+2. Open a pull request to `main` and merge it.
+3. Tag the merge commit on `main` with `v<version>` and push the tag. This publishes the site on
+   https://webcps.net, unless the version is a pre-release (`1.2.0-rc.1`).
+4. Open a pull request from the same branch to `develop` and merge it, then delete the branch.
+
+## Checks
+
+GitHub runs these by itself, and a pull request to `main` or `develop` cannot be merged until both
+pass:
+
+- **Tests**, also on every commit to `main` and `develop`: lint, unit tests, type check and build.
+- **Gitflow**: the branches above, the commit messages, and for `main` the version, which must be
+  the one in the branch's name and not released yet.
+
 ## Commits
 
 Messages follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/):
