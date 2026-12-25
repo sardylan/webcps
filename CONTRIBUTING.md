@@ -10,6 +10,11 @@ Bug reports, corrections and new radios are welcome, through
 - **Translating:** [`TRANSLATE.md`](TRANSLATE.md) says how to correct a text or add a language.
 - **Licence:** contributions are published under the project's licence, AGPL-3.0-or-later.
 
+## Changelog
+
+A change that users will notice goes in [`CHANGELOG.md`](CHANGELOG.md), under *Unreleased*, in the same
+pull request and in words a user understands.
+
 ## Branches
 
 Branches follow Gitflow, and changes arrive through pull requests:
@@ -26,7 +31,9 @@ the owner decides so.
 The steps of a release (a hotfix is the same, from `main`):
 
 1. Create `release/<version>` from `develop`, and raise the version in a commit of its own:
-   `cd web && npm version --no-git-tag-version <version>`.
+   `cd web && npm version --no-git-tag-version <version>`. In the same commit, give the *Unreleased*
+   part of `CHANGELOG.md` the version and the date, as `## [<version>] - <YYYY-MM-DD>`, and leave an
+   empty *Unreleased* above it. A test checks that the two versions match.
 2. Open a pull request to `main` and merge it.
 3. Tag the merge commit on `main` with `v<version>` and push the tag. This publishes the site on
    https://webcps.net, unless the version is a pre-release (`1.2.0-rc.1`).

@@ -1,0 +1,46 @@
+name: Problem
+description: Something does not work with a radio, a file or the website
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not attach your radio's memory or its files.** Issues are public, and those files hold your
+        callsign and may hold your position. Check the screenshots too.
+
+        For a security problem, follow [SECURITY.md](https://github.com/sardylan/webcps/blob/main/SECURITY.md) instead.
+  - type: input
+    id: radio
+    attributes:
+      label: Radio
+      placeholder: Yaesu FT-70D
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and operating system
+      placeholder: Firefox 161 on Windows 11
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: WebCPS version
+      description: At the bottom of each page.
+      placeholder: 0.3.0
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and the message shown by the page and by the radio.
+    validations:
+      required: true
+  - type: input
+    id: cable
+    attributes:
+      label: Cable
+      description: Only for reading or writing the radio.
+      placeholder: SCU-20, or the radio's own USB port

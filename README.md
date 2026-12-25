@@ -25,9 +25,11 @@ it at your own risk.
 | File | Content |
 |------|---------|
 | [`RADIO.md`](RADIO.md) | supported brands and radios |
+| [`CHANGELOG.md`](CHANGELOG.md) | what changed in each version |
 | [`DEVELOP.md`](DEVELOP.md) | running, testing, building and hosting |
 | [`TRANSLATE.md`](TRANSLATE.md) | correcting a translation or adding a language |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | how to contribute: branches, commits, versions |
+| [`SECURITY.md`](SECURITY.md) | how to report a security problem |
 | [`AGENTS.md`](AGENTS.md) | instructions for AI coding agents, with the code layout and rules |
 
 ## License

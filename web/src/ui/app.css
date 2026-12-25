@@ -843,8 +843,42 @@ dialog.confirm {
   line-height: 1.5;
 }
 
-dialog.disclaimer {
+dialog.disclaimer,
+dialog.changelog {
   width: min(40rem, 95vw);
+}
+
+/* Only the list scrolls: the title and the button stay in view. */
+.changelog .versions {
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 0.25rem 0.5rem;
+  line-height: 1.5;
+}
+
+.changelog h3 {
+  margin: 1rem 0 0;
+  font-size: 1.05rem;
+}
+
+.changelog section:first-child h3 {
+  margin-top: 0;
+}
+
+.changelog time {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.changelog h4 {
+  margin: 0.5rem 0 0.25rem;
+  font-size: 0.9rem;
+}
+
+.changelog ul {
+  margin: 0;
+  padding-left: 1.25rem;
 }
 
 .disclaimer p,

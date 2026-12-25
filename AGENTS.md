@@ -40,6 +40,8 @@ the code is in the same folders, where there is any:
   it. Only `web/src/devices.ts` names the brands.
 - Pages link to each other relatively and without `.html`. The version shown is the one of
   `web/package.json`.
+- A change that users will notice MUST be in [`CHANGELOG.md`](CHANGELOG.md), under *Unreleased*. The site
+  shows its last five versions (`web/src/changelog.ts`), as plain text: no Markdown inside an item.
 - Tests MUST NOT use dumps of real radios, which hold personal data (callsigns, positions, stations
   heard). They use images made up in code (`sample.test-helper.ts` of each radio), with `N0CALL` as
   the callsign.
