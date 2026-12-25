@@ -39,7 +39,7 @@ folder:
 | Address | Page |
 |---------|------|
 | `/` | the home page, with every radio |
-| `/<brand>` | the radios of one brand |
+| `/<brand>` | the home page, with one brand selected |
 | `/<brand>/<radio>` | the editor of one radio |
 
 ## Publishing

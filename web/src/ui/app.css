@@ -683,6 +683,19 @@ dialog.editor::backdrop {
   background: var(--info-bg);
 }
 
+.brands {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.brands button[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
 .devices {
   list-style: none;
   padding: 0;
