@@ -1,0 +1,8 @@
+{
+  "error": {
+    "notRadio": "La radio ha risposto, ma non come un GD-88.",
+    "noAnswer": "La radio non ha risposto. Controlla che sia accesa, non in un menu, e che il cavo sia inserito fino in fondo.",
+    "stopped": "La radio ha smesso di inviare ({{received, number}} di {{total, number}} byte). Controlla il cavo e riprova.",
+    "checksum": "La memoria è arrivata danneggiata (checksum errato). Controlla il cavo e leggi di nuovo."
+  }
+}

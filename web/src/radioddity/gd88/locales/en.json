@@ -1,0 +1,8 @@
+{
+  "error": {
+    "notRadio": "The radio answered, but not as a GD-88.",
+    "noAnswer": "The radio did not answer. Check that it is on, not in a menu, and that the cable is pushed all the way in.",
+    "stopped": "The radio stopped sending ({{received, number}} of {{total, number}} bytes). Check the cable and try again.",
+    "checksum": "The memory arrived damaged (wrong checksum). Check the cable and read again."
+  }
+}
