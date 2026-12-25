@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState, type DragEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent } from 'react'
 import { brandPath } from '../devices'
 import { browserSerialSupport } from '../serial/support'
 import { ChannelTable } from './ChannelTable'
+import { ConfirmDialog } from './ConfirmDialog'
 import { downloadFile } from './download'
 import { OpenFileIcon, ReadRadioIcon, SaveFileIcon, WriteRadioIcon } from './icons'
 import { enabledCount, filterChannels } from './listing'
@@ -10,6 +11,13 @@ import { RadioDialog, type RadioDirection } from './RadioDialog'
 import type { Settings } from './settings'
 import { SiteFooter } from './SiteFooter'
 import { SiteTitle } from './SiteTitle'
+import { changesText, sameMemory } from './unsaved'
+
+/** Something that loses the unsaved changes, waiting for the user's confirmation. */
+interface Pending {
+  leaving: boolean
+  go: () => void
+}
 
 type Notice = { kind: 'error' | 'info'; text: string }
 
@@ -34,6 +42,11 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
   const [dragging, setDragging] = useState(false)
   /** The cable transfer in progress, if its dialog is open. */
   const [radio, setRadio] = useState<RadioDirection | null>(null)
+  /** Settings typed in the panel but not saved into the image yet. */
+  const [settingsTyped, setSettingsTyped] = useState(false)
+  const [pending, setPending] = useState<Pending | null>(null)
+  /** True once the user confirmed leaving, so that the browser does not ask again. */
+  const leaving = useRef(false)
   const serial = useMemo(() => browserSerialSupport(), [])
   /** Bumped to reset the settings form when the settings change from outside it. */
   const [settingsRevision, setSettingsRevision] = useState(0)
@@ -60,20 +73,34 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
   const settingsEdited = loaded !== null && image !== null && model.settings.changed(loaded, image)
   /** Number of things changed, for the save buttons: channels, and the settings as one. */
   const changeCount = changed.size + (settingsEdited ? 1 : 0)
-  const unsaved = image !== null && image !== exported && changeCount > 0
-  const changedText = [
-    `${changed.size} changed channel${changed.size === 1 ? '' : 's'}`,
-    ...(settingsEdited ? ['changed settings'] : []),
-  ].join(' and ')
+  const changesUnsaved = useMemo(
+    () => image !== null && changeCount > 0 && !(exported && sameMemory(image, exported)),
+    [image, exported, changeCount],
+  )
+  const unsaved = changesUnsaved || settingsTyped
+  const changedText = changesText(changed.size, settingsEdited)
 
-  // Leaving the page, also through its own links, asks first when there are unsaved changes.
+  // Closing or reloading the page, or going back, asks first when there are unsaved changes. Browsers
+  // show only their own question here; the page's links ask with ConfirmDialog (leave).
   useEffect(() => {
     if (!unsaved) {
       return undefined
     }
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault()
+    const warn = (e: BeforeUnloadEvent) => {
+      if (!leaving.current) {
+        e.preventDefault()
+      }
+    }
+    // The browser may bring this page back as it was left.
+    const back = () => {
+      leaving.current = false
+    }
     window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
+    window.addEventListener('pageshow', back)
+    return () => {
+      window.removeEventListener('beforeunload', warn)
+      window.removeEventListener('pageshow', back)
+    }
   }, [unsaved])
 
   const shown = useMemo(
@@ -81,8 +108,24 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
     [channels, settings, tab, model, changed],
   )
 
-  const discardChanges = (): boolean =>
-    !unsaved || window.confirm('The changes to the current file have not been saved. Discard them?')
+  /** Does something that loses the unsaved changes, once the user confirms when there are any. */
+  const discarding = (go: () => void) => (unsaved ? setPending({ leaving: false, go }) : go())
+
+  /** Click on a link to another page of the site; one that opens a new tab leaves nothing. */
+  const leave = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (!unsaved || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) {
+      return
+    }
+    e.preventDefault()
+    const { href } = e.currentTarget
+    setPending({
+      leaving: true,
+      go: () => {
+        leaving.current = true
+        window.location.assign(href)
+      },
+    })
+  }
 
   /** Shows a new image, from a file or from the radio. */
   const show = (next: I, text: string) => {
@@ -94,10 +137,7 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
     setNotice({ kind: 'info', text })
   }
 
-  const openFile = async (file: File) => {
-    if (!discardChanges()) {
-      return
-    }
+  const loadFile = async (file: File) => {
     const result = model.load(file.name, new Uint8Array(await file.arrayBuffer()))
     if (result.ok) {
       show(result.value, model.loadedNotice(result.value))
@@ -105,6 +145,8 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
       setNotice({ kind: 'error', text: `${file.name}: ${result.error}` })
     }
   }
+
+  const openFile = (file: File) => discarding(() => void loadFile(file))
 
   const writeBlocked = image ? model.cable.writeBlocked(image) : 'Open a file or read the radio first'
 
@@ -122,7 +164,7 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
     setDragging(false)
     const file = e.dataTransfer.files[0]
     if (file) {
-      void openFile(file)
+      openFile(file)
     }
   }
 
@@ -142,8 +184,13 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
     >
       <header className="topbar">
         <div className="title">
-          <SiteTitle root="../" />
-          <a className="button" href={`../${brandPath(model.device.brand)}`} title={`Back to the ${model.device.brand.name} radios`}>
+          <SiteTitle root="../" onClick={leave} />
+          <a
+            className="button"
+            href={`../${brandPath(model.device.brand)}`}
+            title={`Back to the ${model.device.brand.name} radios`}
+            onClick={leave}
+          >
             ← {model.device.brand.name}
           </a>
           <h1>{model.device.name} editor</h1>
@@ -162,7 +209,7 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
                   const file = e.target.files?.[0]
                   e.target.value = ''
                   if (file) {
-                    void openFile(file)
+                    openFile(file)
                   }
                 }}
               />
@@ -188,7 +235,7 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
           {serial.available && (
             <div className="group" role="group" aria-label="Radio, through the cable">
               <span className="group-label">Radio</span>
-              <button type="button" title="Read the radio's memory through the cable" onClick={() => discardChanges() && setRadio('read')}>
+              <button type="button" title="Read the radio's memory through the cable" onClick={() => discarding(() => setRadio('read'))}>
                 <ReadRadioIcon />
                 Read…
               </button>
@@ -255,6 +302,7 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
                   image={image}
                   changed={settingsEdited}
                   onSave={setImage}
+                  onTyped={setSettingsTyped}
                   onRevert={() => {
                     if (loaded) {
                       setImage(model.settings.restore(image, loaded))
@@ -356,6 +404,32 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
           }}
           onClose={() => setRadio(null)}
         />
+      )}
+
+      {pending && (
+        <ConfirmDialog
+          title={pending.leaving ? 'Leave this page?' : 'Discard the changes?'}
+          confirm={pending.leaving ? 'Leave without saving' : 'Discard the changes'}
+          cancel={pending.leaving ? 'Stay on this page' : 'Keep editing'}
+          onConfirm={() => {
+            setPending(null)
+            pending.go()
+          }}
+          onCancel={() => setPending(null)}
+        >
+          {changesUnsaved && (
+            <p>
+              Not saved to a file or written to the radio: <strong>{changedText}</strong>.
+            </p>
+          )}
+          {settingsTyped && (
+            <p>
+              Typed in <strong>Radio settings</strong>, but not confirmed with <strong>Save settings</strong>: one or more
+              settings.
+            </p>
+          )}
+          <p>{pending.leaving ? 'If you leave now, they are lost.' : 'If you go on, they are lost.'}</p>
+        </ConfirmDialog>
       )}
 
       <SiteFooter>

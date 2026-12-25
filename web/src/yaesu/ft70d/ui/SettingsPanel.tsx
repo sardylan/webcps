@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CALLSIGN_LENGTH, NAME_LENGTH, nameCharacter } from '../codec/charset'
 import type { Ft70Image } from '../codec/image'
 import { MENU_SETTINGS, readSettingsEdit, validateSettings, writeSettings, type SettingsErrors, type SettingsEdit } from '../codec/settings'
@@ -28,12 +28,17 @@ const editOfForm = (form: Form): SettingsEdit => ({
 
 // The settings the editor knows (doc/analysis/FT70D/ft70d-format.md): the callsign, the opening
 // message and the Setup-menu settings (codec/settings.ts). Every other byte is kept.
-export function SettingsPanel({ image, changed, onSave, onRevert }: SettingsPanelProps<Ft70Image>) {
+export function SettingsPanel({ image, changed, onSave, onTyped, onRevert }: SettingsPanelProps<Ft70Image>) {
   const stored = readSettingsEdit(image)
   const [form, setForm] = useState<Form>(() => formOf(stored))
   const [errors, setErrors] = useState<SettingsErrors>({})
   const [saveError, setSaveError] = useState<string | null>(null)
   const edited = JSON.stringify(form) !== JSON.stringify(formOf(stored))
+
+  useEffect(() => {
+    onTyped(edited)
+    return () => onTyped(false)
+  }, [edited, onTyped])
 
   const update = (change: (f: Form) => Form) => {
     setForm(change)

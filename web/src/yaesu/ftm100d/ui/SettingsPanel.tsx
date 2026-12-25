@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import type { RadioImage } from '../codec/image'
 import { MENU_SETTINGS } from '../codec/menuSettings'
 import { MenuSections } from '../../../ui/MenuSections'
@@ -20,6 +20,7 @@ interface Props {
   changed: boolean
   /** Applies the edit to the image; returns an error message, or null when done. */
   onSave: (edit: SettingsEdit) => string | null
+  onTyped: (typed: boolean) => void
   onRevert: () => void
 }
 
@@ -64,11 +65,16 @@ const SYMBOL_NAMES = ['Icon 1', 'Icon 2', 'Icon 3', 'User']
 // The settings are edited here as decoded with the settings map (menuSettings.ts):
 // the callsigns, symbols and SmartBeaconing profiles, then every Setup-menu setting
 // (codec/menuSettings.ts). The operating state is only shown.
-export function SettingsPanel({ image, changed, onSave, onRevert }: Props) {
+export function SettingsPanel({ image, changed, onSave, onTyped, onRevert }: Props) {
   const [form, setForm] = useState<Form>(() => formOf(readSettingsEdit(image)))
   const [errors, setErrors] = useState<SettingsErrors>({})
   const [saveError, setSaveError] = useState<string | null>(null)
   const edited = JSON.stringify(form) !== JSON.stringify(formOf(readSettingsEdit(image)))
+
+  useEffect(() => {
+    onTyped(edited)
+    return () => onTyped(false)
+  }, [edited, onTyped])
 
   const update = (change: (f: Form) => Form) => {
     setForm(change)

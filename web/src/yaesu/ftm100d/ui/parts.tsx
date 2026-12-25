@@ -27,7 +27,7 @@ export function ChannelDialog({ image, slot, changed, onSave, onRevert, onClose 
   )
 }
 
-export function Settings({ image, changed, onSave, onRevert }: SettingsPanelProps<RadioImage>) {
+export function Settings({ image, changed, onSave, onTyped, onRevert }: SettingsPanelProps<RadioImage>) {
   return (
     <SettingsPanel
       image={image}
@@ -40,6 +40,7 @@ export function Settings({ image, changed, onSave, onRevert }: SettingsPanelProp
         onSave(r.value)
         return null
       }}
+      onTyped={onTyped}
       onRevert={onRevert}
     />
   )
