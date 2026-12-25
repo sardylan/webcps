@@ -3,4 +3,4 @@
 import { mount } from './mount'
 import { Home } from './ui/Home'
 
-mount(<Home brand={null} />)
+mount(<Home />)

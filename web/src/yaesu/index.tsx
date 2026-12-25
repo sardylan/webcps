@@ -1,7 +1,7 @@
-// The Yaesu page (yaesu.html): the brand's radios.
+// The Yaesu page (yaesu.html): the home page with the brand selected.
 
 import { mount } from '../mount'
 import { Home } from '../ui/Home'
 import { YAESU } from './devices'
 
-mount(<Home brand={YAESU} />)
+mount(<Home initialBrand={YAESU} />)

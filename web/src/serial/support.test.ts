@@ -5,7 +5,7 @@ describe('serialSupport', () => {
   it('needs a secure page first, then Web Serial', () => {
     expect(serialSupport({ secure: true, hasSerial: true })).toEqual({ available: true })
     expect(serialSupport({ secure: false, hasSerial: false })).toMatchObject({ available: false, reason: expect.stringContaining('HTTPS') })
-    expect(serialSupport({ secure: true, hasSerial: false })).toMatchObject({ available: false, reason: expect.stringContaining('Chrome') })
+    expect(serialSupport({ secure: true, hasSerial: false })).toMatchObject({ available: false, reason: expect.stringContaining('does not support WebSerial') })
   })
 })
 

@@ -6,8 +6,12 @@
   --muted: #6b7075;
   --border: #d9dbdd;
   --accent: #1f6feb;
+  /* Behind white text, in both themes: the dark theme's own colours are too light for it. */
+  --accent-fill: #1f6feb;
+  --danger-fill: #c0392b;
+  --changed-fill: #b45309;
   --accent-text: #ffffff;
-  --changed: #d97706;
+  --changed: #b45309;
   --danger: #c0392b;
   --error-bg: #fdecea;
   --info-bg: #e8f1fd;
@@ -64,8 +68,8 @@ button:disabled {
 }
 
 button.primary {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--accent-fill);
+  border-color: var(--accent-fill);
   color: var(--accent-text);
 }
 
@@ -74,8 +78,8 @@ button.danger {
 }
 
 button.primary.danger-fill {
-  background: var(--danger);
-  border-color: var(--danger);
+  background: var(--danger-fill);
+  border-color: var(--danger-fill);
   color: #fff;
 }
 
@@ -382,7 +386,7 @@ dialog.editor::backdrop {
   font-size: 0.75rem;
   padding: 0.1rem 0.5rem;
   border-radius: 999px;
-  background: var(--changed);
+  background: var(--changed-fill);
   color: #fff;
 }
 
@@ -619,6 +623,15 @@ dialog.editor::backdrop {
   width: 5rem;
 }
 
+.topbar .serial-warning {
+  max-width: 26rem;
+  margin: 0;
+  padding: 0.35rem 0.75rem;
+  border-left: 3px solid var(--danger);
+  background: var(--error-bg);
+  font-size: 0.85rem;
+}
+
 .topbar .title {
   display: flex;
   align-items: baseline;
@@ -672,6 +685,19 @@ dialog.editor::backdrop {
 .radio-search li:hover,
 .radio-search li[aria-selected='true'] {
   background: var(--info-bg);
+}
+
+.brands {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.brands button[aria-pressed='true'] {
+  background: var(--accent-fill);
+  border-color: var(--accent-fill);
+  color: var(--accent-text);
 }
 
 .devices {

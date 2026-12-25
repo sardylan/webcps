@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { devicePath, type Brand } from '../devices'
+import { BRANDS, devicePath, type Brand } from '../devices'
+import { browserSerialSupport } from '../serial/support'
 import { DeviceImage } from './DeviceImage'
 import { RadioSearch } from './RadioSearch'
 import { deviceLabel, searchDevices } from './searching'
@@ -8,15 +9,17 @@ import { SiteFooter } from './SiteFooter'
 import { SiteTitle } from './SiteTitle'
 
 interface Props {
-  /** Lists only this brand's radios; null lists them all. */
-  brand: Brand | null
+  /** The brand selected when the page opens; all when missing. */
+  initialBrand?: Brand
 }
 
-/** The home page, and each brand's page: the user picks the radio to work on. */
-export function Home({ brand }: Props) {
+/** The home page: the user picks the radio to work on. A brand's page is the same, with the brand selected. */
+export function Home({ initialBrand }: Props) {
   /** The radio opened last, marked in the list. */
   const [last] = useState(() => readSettings().device)
+  const [brand, setBrand] = useState<Brand | null>(initialBrand ?? null)
   const [search, setSearch] = useState('')
+  const serial = browserSerialSupport()
   const devices = searchDevices(search).filter((d) => brand === null || d.brand.id === brand.id)
 
   return (
@@ -25,13 +28,27 @@ export function Home({ brand }: Props) {
         <div className="title">
           <SiteTitle root="./" />
         </div>
+        {!serial.available && <p className="serial-warning">{serial.reason}</p>}
       </header>
       <main className="home">
         <h1>Choose your {brand ? `${brand.name} ` : ''}radio</h1>
         <p className="muted">Files are read and changed in this browser only: they are never uploaded anywhere.</p>
-        {brand === null && <RadioSearch onSearch={setSearch} />}
+        <RadioSearch
+          onSearch={(query) => {
+            setSearch(query)
+            // A search looks in every brand.
+            if (query !== '') setBrand(null)
+          }}
+        />
+        <div className="brands" role="group" aria-label="Brand">
+          {[null, ...BRANDS].map((b) => (
+            <button key={b?.id ?? ''} type="button" aria-pressed={b === brand} onClick={() => setBrand(b)}>
+              {b?.name ?? 'All'}
+            </button>
+          ))}
+        </div>
         <p className="muted" role="status">
-          {devices.length === 0 && `No radio matches “${search}”.`}
+          {devices.length === 0 && `No ${brand ? `${brand.name} ` : ''}radio matches “${search}”.`}
         </p>
         <ul className="devices">
           {devices.map((device) => {
