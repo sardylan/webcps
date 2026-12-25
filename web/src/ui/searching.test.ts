@@ -8,10 +8,8 @@ const radio = (brand: Brand, name: string): Device => ({
   id: name.toLowerCase(),
   brand,
   name,
-  kind: '',
   shape: 'mobile',
   status: 'ready',
-  summary: '',
 })
 const brands = [other, acme]
 const devices = [radio(other, 'AC-1'), radio(acme, 'FT-70D'), radio(acme, 'X 2')]

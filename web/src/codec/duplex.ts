@@ -2,9 +2,10 @@
 
 export type Duplex = 'simplex' | 'minus' | 'plus' | 'split'
 
+/** The keys of their names. */
 export const DUPLEX_LABELS: Record<Duplex, string> = {
-  simplex: 'Simplex',
-  minus: '− shift',
-  plus: '+ shift',
-  split: 'Split (separate TX)',
+  simplex: 'duplex.simplex',
+  minus: 'duplex.minus',
+  plus: 'duplex.plus',
+  split: 'duplex.split',
 }

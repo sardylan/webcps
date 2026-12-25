@@ -44,19 +44,23 @@ describe('receiveImage', () => {
     expect(progress.at(-1)).toBe(TRANSFER_SIZE)
   })
 
-  it('skips an echoed ACK before the identification', async () => {
-    const r = await receiveImage(sendingRadio(new Uint8Array([ACK, ...radioStream()])), () => undefined)
-    expect(r.ok).toBe(true)
+  it('skips stray bytes before the identification', async () => {
+    for (const stray of [[ACK], [0x00], [0xff, 0x41, 0x48]]) {
+      const r = await receiveImage(sendingRadio(new Uint8Array([...stray, ...radioStream()]), false), () => undefined)
+      expect(r.ok && r.value).toEqual(new Uint8Array([...SAMPLE_ID, ...sampleBuffer()]))
+    }
+    const noise = await receiveImage(sendingRadio(new Uint8Array(100), false), () => undefined)
+    expect(noise).toEqual({ ok: false, error: expect.objectContaining({ key: 'yaesu/ft70d:error.notRadio' }) })
   })
 
   it('reports a damaged transfer, another radio and a radio that stops', async () => {
     const bad = await receiveImage(sendingRadio(radioStream(sampleBuffer(), 0)), () => undefined)
-    expect(bad).toEqual({ ok: false, error: expect.stringContaining('checksum') })
+    expect(bad).toEqual({ ok: false, error: expect.objectContaining({ key: 'yaesu/ft70d:error.checksum' }) })
     const other = new Uint8Array([...radioStream()])
     other[0] = 0x42
-    expect(await receiveImage(sendingRadio(other), () => undefined)).toEqual({ ok: false, error: expect.stringContaining('not as an FT-70D') })
+    expect(await receiveImage(sendingRadio(other), () => undefined)).toEqual({ ok: false, error: expect.objectContaining({ key: 'yaesu/ft70d:error.notRadio' }) })
     const short = await receiveImage(sendingRadio(radioStream().slice(0, 5000)), () => undefined)
-    expect(short).toEqual({ ok: false, error: expect.stringContaining('stopped sending') })
+    expect(short).toEqual({ ok: false, error: expect.objectContaining({ key: 'yaesu/ft70d:error.stopped' }) })
   })
 })
 
@@ -92,8 +96,8 @@ describe('sendImage', () => {
   })
 
   it('stops when the radio does not answer or refuses', async () => {
-    expect(await sendImage(receivingRadio([]), SAMPLE_ID, sampleBuffer(), () => undefined, fast)).toEqual({ ok: false, error: expect.stringContaining('did not answer') })
-    expect(await sendImage(receivingRadio([0x15]), SAMPLE_ID, sampleBuffer(), () => undefined, fast)).toEqual({ ok: false, error: expect.stringContaining('refused') })
+    expect(await sendImage(receivingRadio([]), SAMPLE_ID, sampleBuffer(), () => undefined, fast)).toEqual({ ok: false, error: expect.objectContaining({ key: 'yaesu/ft70d:error.noAnswer' }) })
+    expect(await sendImage(receivingRadio([0x15]), SAMPLE_ID, sampleBuffer(), () => undefined, fast)).toEqual({ ok: false, error: expect.objectContaining({ key: 'yaesu/ft70d:error.refused' }) })
     expect((await sendImage(receivingRadio(), new Uint8Array(10), sampleBuffer(), () => undefined, fast)).ok).toBe(false)
   })
 })

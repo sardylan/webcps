@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { unknownCode } from './result'
 import { CTCSS_TONES_HZ, DCS_CODES, formatDcs, formatTone } from './tones'
 
 describe('tones', () => {
@@ -13,7 +14,7 @@ describe('tones', () => {
 
   it('formats known and unknown indexes', () => {
     expect(formatTone(8)).toBe('88.5 Hz')
-    expect(formatTone(60)).toBe('code 60')
-    expect([formatDcs(0), formatDcs(103), formatDcs(104)]).toEqual(['023', '754', 'code 104'])
+    expect(formatTone(60)).toEqual(unknownCode(60))
+    expect([formatDcs(0), formatDcs(103), formatDcs(104)]).toEqual(['023', '754', unknownCode(104)])
   })
 })

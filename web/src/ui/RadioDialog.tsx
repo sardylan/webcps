@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Result } from '../codec/result'
+import { useTranslation } from 'react-i18next'
+import { message, type Message, type Result } from '../codec/result'
+import { textOf, tr } from '../i18n'
 import type { TransferOptions } from '../serial/port'
 import { portLabel } from '../serial/support'
 import type { CableGuide } from './model'
+import { Rich } from './Rich'
 
 export type RadioDirection = 'read' | 'write'
 
@@ -35,12 +38,13 @@ type Props = { transfer: Transfer } & (
 type Phase =
   | { kind: 'idle' }
   | { kind: 'running'; done: number; total: number }
-  | { kind: 'failed'; message: string }
+  | { kind: 'failed'; message: Message }
 
 /** Reads or writes the radio's memory through the cable, guiding the user through each step. */
 export function RadioDialog(props: Props) {
   const { direction, onClose, transfer } = props
   const { guide } = transfer
+  const { t } = useTranslation()
   const dialog = useRef<HTMLDialogElement>(null)
   const abort = useRef<AbortController | null>(null)
   const [port, setPort] = useState<SerialPort | null>(null)
@@ -73,7 +77,7 @@ export function RadioDialog(props: Props) {
     } catch (e) {
       // The user closed the browser's list without choosing: nothing to report.
       if (!(e instanceof DOMException && e.name === 'NotFoundError')) {
-        setPhase({ kind: 'failed', message: `The port cannot be used: ${String(e)}` })
+        setPhase({ kind: 'failed', message: message('error.portRefused', { message: String(e) }) })
       }
     }
   }
@@ -94,7 +98,7 @@ export function RadioDialog(props: Props) {
     if (controller.signal.aborted && reading) {
       setPhase({ kind: 'idle' })
     } else if (controller.signal.aborted) {
-      setPhase({ kind: 'failed', message: "Writing was stopped: the radio's memory may be incomplete. Write again." })
+      setPhase({ kind: 'failed', message: message('error.stoppedWriting') })
     } else if (!result.ok) {
       setPhase({ kind: 'failed', message: result.error })
     } else if (props.direction === 'read') {
@@ -114,25 +118,23 @@ export function RadioDialog(props: Props) {
 
   const portStep = (
     <li>
-            <strong>Choose the serial port.</strong> The browser lists the ports it can see: pick the one of the cable.
+            <Rich id="cable.choosePort" />
             <div className="port">
               <button type="button" onClick={() => void choosePort()} disabled={running}>
-                {port ? 'Choose another port…' : 'Choose port…'}
+                {port ? t('cable.chooseAnother') : t('cable.choose')}
               </button>
-              <span className={port ? '' : 'muted'}>{port ? portLabel(port.getInfo()) : 'no port chosen'}</span>
+              <span className={port ? '' : 'muted'}>{port ? textOf(portLabel(port.getInfo())) : t('cable.noPort')}</span>
             </div>
             <details className="help">
-              <summary>The cable is not in the list?</summary>
+              <summary>{t('cable.notListed')}</summary>
               <ul>
-                <li>Unplug the cable and plug it in again, then choose again.</li>
-                <li>Close any other program that may be using the port, such as a programming or APRS application.</li>
+                <li>{t('cable.unplug')}</li>
+                <li>{t('cable.closeOthers')}</li>
                 <li>
-                  <strong>Linux:</strong> your user needs access to serial ports, usually by being in the{' '}
-                  <code>dialout</code> group (log out and in again after adding it).
+                  <Rich id="cable.linux" />
                 </li>
                 <li>
-                  <strong>Windows:</strong> {guide.windowsDriver}; the cable then
-                  appears as a COM port in the Device Manager.
+                  <Rich id={guide.windowsDriver} />
                 </li>
               </ul>
             </details>
@@ -161,10 +163,11 @@ export function RadioDialog(props: Props) {
         }}
       >
         <header>
-          <h2 id="radio-title">{reading ? 'Read from radio' : 'Write to radio'}</h2>
+          <h2 id="radio-title">{reading ? t('cable.readTitle') : t('cable.writeTitle')}</h2>
         </header>
 
-        {!reading && <p className="warning">{guide.writeWarning}</p>}
+        {reading && guide.readWarning && <p className="warning">{tr(guide.readWarning)}</p>}
+        {!reading && <p className="warning">{tr(guide.writeWarning)}</p>}
         {props.direction === 'write' && props.warning && (
           <p className="warning strong" role="alert">
             {props.warning}
@@ -172,39 +175,41 @@ export function RadioDialog(props: Props) {
         )}
 
         <ol className="steps">
-          <li>{guide.connect}</li>
-          {guide.portAfterPrepare ? <li>{guide.prepare}</li> : portStep}
-          {guide.portAfterPrepare ? portStep : <li>{guide.prepare}</li>}
-          <li>{reading ? guide.startRead : guide.startWrite}</li>
+          <li>
+            <Rich id={guide.connect} />
+          </li>
+          {!guide.portAfterPrepare && portStep}
+          <li>
+            <Rich id={guide.prepare} />
+          </li>
+          {guide.portAfterPrepare && portStep}
+          <li>
+            <Rich id={reading ? guide.startRead : guide.startWrite} />
+          </li>
         </ol>
 
         {phase.kind === 'running' && (
           <div className="transfer" role="status">
             <progress max={phase.total} value={phase.done} />
-            <span>
-              {phase.done.toLocaleString()} of {phase.total.toLocaleString()} bytes
-            </span>
+            <span>{t('cable.progress', { done: phase.done, total: phase.total })}</span>
           </div>
         )}
         {phase.kind === 'failed' && (
           <p className="field-error" role="alert">
-            {phase.message}
+            {textOf(phase.message)}
           </p>
         )}
 
         <p className="hint">
-          {reading
-            ? "The radio's memory is read into this page only."
-            : 'Stopping in the middle may leave the radio with an incomplete memory: then write again.'}{' '}
-          The port is used at {transfer.baudText}.
+          {reading ? t('cable.readHint') : t('cable.writeHint')} {t('cable.baud', { baud: transfer.baudText })}
         </p>
 
         <footer>
           <button type="button" onClick={cancel}>
-            {running ? 'Stop' : 'Cancel'}
+            {running ? t('cable.stop') : t('cable.cancel')}
           </button>
           <button type="submit" className={reading ? 'primary' : 'primary danger-fill'} disabled={port === null || running}>
-            {running ? (reading ? 'Reading…' : 'Writing…') : reading ? 'Start reading' : 'Start writing'}
+            {running ? (reading ? t('cable.reading') : t('cable.writing')) : reading ? t('cable.startReading') : t('cable.startWriting')}
           </button>
         </footer>
       </form>

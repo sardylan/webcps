@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { RadioImage } from '../codec/image'
 import { MENU_SETTINGS } from '../codec/menuSettings'
+import type { Message } from '../../../codec/result'
+import { textOf, tr } from '../../../i18n'
 import { MenuSections } from '../../../ui/MenuSections'
 import {
   APRS_CALLSIGN_LENGTH,
@@ -18,8 +20,8 @@ interface Props {
   image: RadioImage
   /** True when the settings differ from the loaded image. */
   changed: boolean
-  /** Applies the edit to the image; returns an error message, or null when done. */
-  onSave: (edit: SettingsEdit) => string | null
+  /** Applies the edit to the image; returns what is wrong, or null when done. */
+  onSave: (edit: SettingsEdit) => Message | null
   onTyped: (typed: boolean) => void
   onRevert: () => void
 }
@@ -60,7 +62,8 @@ const editOfForm = (form: Form): SettingsEdit => ({
 const callsign = (text: string, allowed: RegExp, length: number): string =>
   [...text.toUpperCase()].filter((c) => allowed.test(c)).slice(0, length).join('')
 
-const SYMBOL_NAMES = ['Icon 1', 'Icon 2', 'Icon 3', 'User']
+/** The name of a symbol: Icon 1, 2 and 3, then User. */
+const symbolName = (i: number): string => (i < 3 ? tr('yaesu/ftm100d:settings.icon', { number: i + 1 }) : tr('yaesu/ftm100d:settings.userSymbol'))
 
 // The settings are edited here as decoded with the settings map (menuSettings.ts):
 // the callsigns, symbols and SmartBeaconing profiles, then every Setup-menu setting
@@ -68,7 +71,7 @@ const SYMBOL_NAMES = ['Icon 1', 'Icon 2', 'Icon 3', 'User']
 export function SettingsPanel({ image, changed, onSave, onTyped, onRevert }: Props) {
   const [form, setForm] = useState<Form>(() => formOf(readSettingsEdit(image)))
   const [errors, setErrors] = useState<SettingsErrors>({})
-  const [saveError, setSaveError] = useState<string | null>(null)
+  const [saveError, setSaveError] = useState<Message | null>(null)
   const edited = JSON.stringify(form) !== JSON.stringify(formOf(readSettingsEdit(image)))
 
   useEffect(() => {
@@ -90,8 +93,10 @@ export function SettingsPanel({ image, changed, onSave, onTyped, onRevert }: Pro
     }
   }
 
-  const error = (key: string): ReactNode =>
-    errors[key] ? <span className="field-error">{errors[key]}</span> : null
+  const error = (key: string): ReactNode => {
+    const found = errors[key]
+    return found && <span className="field-error">{textOf(found)}</span>
+  }
 
   return (
     <div className="settings-panel">
@@ -102,10 +107,10 @@ export function SettingsPanel({ image, changed, onSave, onTyped, onRevert }: Pro
         }}
       >
         <section>
-          <h3>Callsigns</h3>
+          <h3>{tr('yaesu/ftm100d:settings.callsigns')}</h3>
           <div className="fields">
             <label>
-              14-1 My callsign (digital)
+              {tr('yaesu/ftm100d:settings.digitalCallsign')}
               <input
                 value={form.digitalCallsign}
                 spellCheck={false}
@@ -116,13 +121,13 @@ export function SettingsPanel({ image, changed, onSave, onTyped, onRevert }: Pro
                 }}
               />
               <span className="hint">
-                Up to {DIGITAL_CALLSIGN_LENGTH} characters: A–Z, 0–9, "/" and "-". Sent in C4FM digital mode.
+                {tr('yaesu:settings.callsignHint', { max: DIGITAL_CALLSIGN_LENGTH })}
               </span>
               {error('digitalCallsign')}
             </label>
             <div className="pair">
               <label>
-                10-16 My callsign (APRS)
+                {tr('yaesu/ftm100d:settings.aprsCallsign')}
                 <input
                   value={form.aprsCallsign}
                   spellCheck={false}
@@ -132,20 +137,20 @@ export function SettingsPanel({ image, changed, onSave, onTyped, onRevert }: Pro
                     update((f) => ({ ...f, aprsCallsign }))
                   }}
                 />
-                <span className="hint">Up to {APRS_CALLSIGN_LENGTH} characters: A–Z and 0–9.</span>
+                <span className="hint">{tr('yaesu/ftm100d:settings.aprsCallsignHint', { max: APRS_CALLSIGN_LENGTH })}</span>
                 {error('aprsCallsign')}
               </label>
               <label>
                 SSID
                 <select value={form.aprsSsid} onChange={(e) => update((f) => ({ ...f, aprsSsid: e.target.value }))}>
-                  <option value="">none</option>
+                  <option value="">{tr('value.none')}</option>
                   {Array.from({ length: 15 }, (_, i) => i + 1).map((n) => (
                     <option key={n} value={n}>
                       -{n}
                     </option>
                   ))}
                   {form.aprsSsid !== '' && !(number(form.aprsSsid) >= 1 && number(form.aprsSsid) <= 15) && (
-                    <option value={form.aprsSsid}>code {form.aprsSsid}</option>
+                    <option value={form.aprsSsid}>{tr('value.code', { code: form.aprsSsid })}</option>
                   )}
                 </select>
                 {error('aprsSsid')}
@@ -155,11 +160,11 @@ export function SettingsPanel({ image, changed, onSave, onTyped, onRevert }: Pro
         </section>
 
         <section>
-          <h3>10-21 My symbol (APRS)</h3>
+          <h3>{tr('yaesu/ftm100d:settings.symbols')}</h3>
           <div className="fields symbols">
             {form.symbols.map((symbol, i) => (
-              <label key={SYMBOL_NAMES[i]}>
-                {SYMBOL_NAMES[i]}
+              <label key={i}>
+                {symbolName(i)}
                 <input
                   className="mono"
                   value={symbol}
@@ -176,8 +181,7 @@ export function SettingsPanel({ image, changed, onSave, onTyped, onRevert }: Pro
             ))}
           </div>
           <p className="hint">
-            Two characters each: the symbol table ("/" primary, "\" alternate) and the symbol, as in the APRS
-            specification. For example "/&gt;" car, "/-" house.
+            {tr('yaesu/ftm100d:settings.symbolsHint')}
           </p>
         </section>
 
@@ -186,24 +190,24 @@ export function SettingsPanel({ image, changed, onSave, onTyped, onRevert }: Pro
           <table className="smart">
             <thead>
               <tr>
-                <th scope="col">Value</th>
+                <th scope="col">{tr('yaesu/ftm100d:settings.value')}</th>
                 {Array.from({ length: SMART_PROFILE_COUNT }, (_, p) => (
                   <th key={p} scope="col">
-                    Type {p + 1}
+                    {tr('yaesu/ftm100d:settings.type', { number: p + 1 })}
                   </th>
                 ))}
-                <th scope="col">Range</th>
+                <th scope="col">{tr('yaesu/ftm100d:settings.range')}</th>
               </tr>
             </thead>
             <tbody>
               {SMART_FIELDS.map((field, f) => (
                 <tr key={field.key}>
-                  <th scope="row">{field.label}</th>
+                  <th scope="row">{tr(`yaesu/ftm100d:smart.${field.key}`)}</th>
                   {form.smartBeaconing.map((profile, p) => (
                     <td key={p}>
                       <input
                         inputMode="numeric"
-                        aria-label={`${field.label}, type ${p + 1}`}
+                        aria-label={tr('yaesu/ftm100d:settings.smartCell', { value: tr(`yaesu/ftm100d:smart.${field.key}`), number: p + 1 })}
                         value={profile[f] ?? ''}
                         onChange={(e) => {
                           const value = e.target.value.replace(/\D/g, '').slice(0, 3)
@@ -225,7 +229,7 @@ export function SettingsPanel({ image, changed, onSave, onTyped, onRevert }: Pro
               ))}
             </tbody>
           </table>
-          <p className="hint">Speeds are in the radio's APRS speed unit (menu 10-11 APRS UNITS).</p>
+          <p className="hint">{tr('yaesu/ftm100d:settings.speedHint')}</p>
         </section>
 
         <MenuSections
@@ -237,14 +241,14 @@ export function SettingsPanel({ image, changed, onSave, onTyped, onRevert }: Pro
 
         {saveError && (
           <p className="field-error" role="alert">
-            {saveError}
+            {textOf(saveError)}
           </p>
         )}
 
         <footer>
           {changed && (
             <button type="button" onClick={onRevert}>
-              Revert settings to loaded
+              {tr('settings.revert')}
             </button>
           )}
           <button
@@ -256,28 +260,27 @@ export function SettingsPanel({ image, changed, onSave, onTyped, onRevert }: Pro
               setSaveError(null)
             }}
           >
-            Discard edits
+            {tr('settings.discard')}
           </button>
           <button type="submit" className="primary" disabled={!edited}>
-            Save settings
+            {tr('settings.save')}
           </button>
         </footer>
       </form>
 
       <section className="shown">
-        <h3>Operating state (read-only)</h3>
+        <h3>{tr('yaesu/ftm100d:settings.state')}</h3>
         <p className="hint">
-          Shown, not changed: the radio keeps copies of these that must stay in step. Settings not listed on this tab
-          are kept exactly as read.
+          {tr('yaesu/ftm100d:settings.stateHint')}
         </p>
         {shownSettings(image).map((group) => (
           <table key={group.title} className="shown-settings">
-            <caption>{group.title}</caption>
+            <caption>{tr(group.title)}</caption>
             <tbody>
               {group.settings.map((s) => (
-                <tr key={s.label}>
-                  <th scope="row">{s.label}</th>
-                  <td>{s.value}</td>
+                <tr key={s.where}>
+                  <th scope="row">{textOf(s.label)}</th>
+                  <td>{textOf(s.value)}</td>
                   <td className="muted mono">{s.where}</td>
                 </tr>
               ))}

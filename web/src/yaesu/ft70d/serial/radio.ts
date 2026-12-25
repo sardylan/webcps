@@ -19,5 +19,5 @@ export const readRadio = (port: SerialPort, { onProgress, signal }: TransferOpti
 /** Writes an image to the radio, which must already be waiting to receive. */
 export const writeRadio = (port: SerialPort, image: Ft70Image, { onProgress, signal }: TransferOptions): Promise<Result<void>> =>
   image.id === null
-    ? Promise.resolve(fail('This image does not hold the identification of the radio: read the radio first.'))
+    ? Promise.resolve(fail('yaesu/ft70d:error.noId'))
     : withPort(port, BAUD_RATE, signal, (link) => sendImage(link, image.id as Uint8Array, image.bytes, onProgress), LINES)

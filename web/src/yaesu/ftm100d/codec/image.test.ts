@@ -12,7 +12,7 @@ describe('loadImage', () => {
 
   it('refuses a setup backup', () => {
     const r = loadImage('SYSFTM100D.dat', setupBackup())
-    expect(!r.ok && r.error).toContain('SETUP')
+    expect(!r.ok && r.error.key).toBe('yaesu/ftm100d:error.setupBackup')
   })
 
   it('refuses other sizes and a wrong model code', () => {
@@ -31,7 +31,7 @@ describe('loadImage', () => {
 describe('patchImage', () => {
   it('returns a new image and leaves the old one unchanged', () => {
     const r = loadImage('a', fullBackup())
-    if (!r.ok) throw new Error(r.error)
+    if (!r.ok) throw new Error(r.error.key)
     const patched = patchImage(r.value, [{ offset: 0x10, bytes: Uint8Array.of(1, 2) }])
     expect([...patched.bytes.subarray(0x10, 0x12)]).toEqual([1, 2])
     expect([...r.value.bytes.subarray(0x10, 0x12)]).toEqual([0, 0])

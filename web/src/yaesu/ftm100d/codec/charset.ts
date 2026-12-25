@@ -54,13 +54,11 @@ export const encodeName = (text: string): Result<Uint8Array> => {
   const trimmed = text.trimEnd()
   const chars = [...trimmed]
   if (chars.length > NAME_LENGTH) {
-    return fail(`a name has at most ${NAME_LENGTH} characters`)
+    return fail('error.nameLength', { max: NAME_LENGTH })
   }
   const invalid = chars.filter((c) => !CHAR_TO_CODE.has(c))
   if (invalid.length > 0) {
-    return fail(
-      `not allowed: ${[...new Set(invalid)].map((c) => `"${c}"`).join(', ')} (letters, digits, "-" and space only)`,
-    )
+    return fail('yaesu/ftm100d:error.nameCharacters', { characters: [...new Set(invalid)].map((c) => `"${c}"`).join(', ') })
   }
   const field = new Uint8Array(NAME_LENGTH).fill(NAME_PAD)
   field.set(chars.map((c) => CHAR_TO_CODE.get(c) ?? NAME_PAD))

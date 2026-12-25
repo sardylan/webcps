@@ -1,0 +1,40 @@
+{
+  "ftm100d": {
+    "kind": "Veicolare, bibanda, C4FM",
+    "summary": "Canali di memoria, impostazioni della radio, da un backup su scheda SD o tramite il cavo di programmazione."
+  },
+  "ft70d": {
+    "kind": "Portatile, bibanda, C4FM",
+    "summary": "Memorie, PMS, canali esclusi dalla ricerca, canali home e impostazioni principali, tramite cavo di programmazione o file (.img, .ft70d)."
+  },
+  "skip": {
+    "skip": "Salta",
+    "select": "Solo questi"
+  },
+  "power": {
+    "high": "Alta ({{watts}} W)",
+    "mid": "Media ({{watts}} W)",
+    "low": "Bassa ({{watts}} W)"
+  },
+  "squelch": {
+    "toneEnc": "Tone enc",
+    "toneSql": "Tone SQL",
+    "revTone": "Rev tone",
+    "prFreq": "PR freq",
+    "jrFreq": "JR freq",
+    "dcsEnc": "DCS enc",
+    "toneDcs": "Tone DCS"
+  },
+  "channel": {
+    "prTone": "Tono PR FREQ",
+    "clockShift": "Spostamento del clock",
+    "clockShiftTitle": "Sposta il clock della CPU della radio su questo canale, per allontanare un segnale spurio interno dalla frequenza di ricezione"
+  },
+  "settings": {
+    "callsignHint": "Fino a {{max}} caratteri: A–Z, 0–9, \"/\" e \"-\". Trasmesso in modo digitale C4FM."
+  },
+  "error": {
+    "callsign": "fino a {{max}} caratteri: A–Z, 0–9, \"/\" e \"-\""
+  },
+  "windowsDriver": "<strong>Windows:</strong> installa il driver del cavo dal sito di Yaesu; il cavo compare poi come porta COM in Gestione dispositivi."
+}

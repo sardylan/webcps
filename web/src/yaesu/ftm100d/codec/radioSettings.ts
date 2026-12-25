@@ -5,7 +5,7 @@
 import { decodeFrequency, formatMhz } from './frequency'
 import { patchImage, type RadioImage } from './image'
 import { isAllowed, MENU_SETTINGS } from './menuSettings'
-import { fail, ok, type Result } from '../../../codec/result'
+import { fail, message, ok, unknownCode, type Label, type Message, type Result } from '../../../codec/result'
 
 /** Settings are below the channel records, in the setup blocks of a full image. */
 export const SETTINGS_END = 0x0800
@@ -27,15 +27,16 @@ export const SYMBOL_COUNT = 4
 const SMART_BEACONING = 0x54b
 export const SMART_PROFILE_COUNT = 3
 
-/** The seven values of a SmartBeaconing profile, in stored order, with the APRS manual's ranges. */
-export const SMART_FIELDS: readonly { key: string; label: string; unit: string; min: number; max: number }[] = [
-  { key: 'lowSpeed', label: 'Low speed', unit: '', min: 2, max: 30 },
-  { key: 'highSpeed', label: 'High speed', unit: '', min: 3, max: 90 },
-  { key: 'slowRate', label: 'Slow rate', unit: 'min', min: 1, max: 100 },
-  { key: 'fastRate', label: 'Fast rate', unit: 's', min: 10, max: 180 },
-  { key: 'turnAngle', label: 'Turn angle', unit: '°', min: 5, max: 90 },
-  { key: 'turnSlope', label: 'Turn slope', unit: '', min: 1, max: 255 },
-  { key: 'turnTime', label: 'Turn time', unit: 's', min: 5, max: 180 },
+/** The seven values of a SmartBeaconing profile, in stored order, with the APRS manual's ranges. Their
+ * names are in the locales/ files, by key. */
+export const SMART_FIELDS: readonly { key: string; unit: string; min: number; max: number }[] = [
+  { key: 'lowSpeed', unit: '', min: 2, max: 30 },
+  { key: 'highSpeed', unit: '', min: 3, max: 90 },
+  { key: 'slowRate', unit: 'min', min: 1, max: 100 },
+  { key: 'fastRate', unit: 's', min: 10, max: 180 },
+  { key: 'turnAngle', unit: '°', min: 5, max: 90 },
+  { key: 'turnSlope', unit: '', min: 1, max: 255 },
+  { key: 'turnTime', unit: 's', min: 5, max: 180 },
 ]
 
 /** The settings that can be changed. */
@@ -54,7 +55,7 @@ export interface SettingsEdit {
   menu: Record<string, number>
 }
 
-export type SettingsErrors = Partial<Record<string, string>>
+export type SettingsErrors = Partial<Record<string, Message>>
 
 const ascii = (bytes: Uint8Array, pad: number): string =>
   String.fromCharCode(...[...bytes].filter((b) => b !== pad))
@@ -92,28 +93,28 @@ export const validateSettings = (edit: SettingsEdit, current?: SettingsEdit): Se
     const value = edit.menu[m.id]
     if (value === undefined || (!isAllowed(m, value) && value !== current?.menu[m.id])) {
       errors[`menu.${m.id}`] =
-        m.values.kind === 'number' ? `${m.values.min} to ${m.values.max}` : 'not one of the options'
+        m.values.kind === 'number' ? message('error.range', { min: m.values.min, max: m.values.max }) : message('error.option')
     }
   })
   if (edit.digitalCallsign.length > DIGITAL_CALLSIGN_LENGTH || !DIGITAL_CHARACTERS.test(edit.digitalCallsign)) {
-    errors.digitalCallsign = `up to ${DIGITAL_CALLSIGN_LENGTH} characters: A–Z, 0–9, "/" and "-"`
+    errors.digitalCallsign = message('yaesu:error.callsign', { max: DIGITAL_CALLSIGN_LENGTH })
   }
   if (edit.aprsCallsign.length > APRS_CALLSIGN_LENGTH || !APRS_CHARACTERS.test(edit.aprsCallsign)) {
-    errors.aprsCallsign = `up to ${APRS_CALLSIGN_LENGTH} characters: A–Z and 0–9`
+    errors.aprsCallsign = message('yaesu/ftm100d:error.aprsCallsign', { max: APRS_CALLSIGN_LENGTH })
   }
   if (edit.aprsSsid !== null && !(Number.isInteger(edit.aprsSsid) && edit.aprsSsid >= 1 && edit.aprsSsid <= 15)) {
-    errors.aprsSsid = 'none, or 1 to 15'
+    errors.aprsSsid = message('yaesu/ftm100d:error.ssid')
   }
   edit.symbols.forEach((symbol, i) => {
     if (!SYMBOL_CHARACTERS.test(symbol)) {
-      errors[`symbols.${i}`] = 'two characters: table ("/" or "\\") and symbol'
+      errors[`symbols.${i}`] = message('yaesu/ftm100d:error.symbol')
     }
   })
   edit.smartBeaconing.forEach((profile, p) =>
     SMART_FIELDS.forEach((field, f) => {
       const value = profile[f]
       if (value === undefined || !Number.isInteger(value) || value < field.min || value > field.max) {
-        errors[`smartBeaconing.${p}.${f}`] = `${field.min} to ${field.max}`
+        errors[`smartBeaconing.${p}.${f}`] = message('error.range', { min: field.min, max: field.max })
       }
     }),
   )
@@ -132,13 +133,13 @@ const padded = (text: string, length: number, pad: number): Uint8Array => {
  */
 export const writeSettings = (image: RadioImage, edit: SettingsEdit): Result<RadioImage> => {
   if (!hasSettings(image)) {
-    return fail('only a full image holds the radio settings')
+    return fail('yaesu/ftm100d:error.fullOnly')
   }
   const current = readSettingsEdit(image)
-  const errors = Object.entries(validateSettings(edit, current))
-  const first = errors[0]
+  const errors = validateSettings(edit, current)
+  const first = Object.values(errors)[0]
   if (first) {
-    return fail(`${first[0]}: ${first[1]}`)
+    return fail(first)
   }
   const patches: { offset: number; bytes: Uint8Array }[] = []
   if (edit.digitalCallsign !== current.digitalCallsign) {
@@ -183,22 +184,29 @@ export const restoreSettings = (image: RadioImage, source: RadioImage): RadioIma
 
 /** A setting shown but not changed yet. */
 export interface ShownSetting {
-  label: string
-  value: string
+  label: Message
+  value: Label
   /** Where it is, for example "0x2C5" or "0x0E3 bit 0". */
   where: string
 }
 
 export interface ShownGroup {
+  /** The key of its name. */
   title: string
   settings: ShownSetting[]
 }
 
 const hex = (offset: number): string => `0x${offset.toString(16).toUpperCase().padStart(3, '0')}`
 
-const option = (options: readonly string[], value: number): string => options[value] ?? `code ${value}`
+const option = (options: readonly Label[], value: number): Label => options[value] ?? unknownCode(value)
 
-const BANDS = ['airband (108–137 MHz)', 'VHF (137–174 MHz)', '174–400 MHz', 'UHF (400–480 MHz)', '480 MHz and up']
+const BANDS: readonly Label[] = [
+  message('yaesu/ftm100d:shown.airband'),
+  'VHF (137–174 MHz)',
+  '174–400 MHz',
+  'UHF (400–480 MHz)',
+  message('yaesu/ftm100d:shown.above480'),
+]
 
 const BCD = (b: number): number => (b >> 4) * 10 + (b & 0x0f)
 
@@ -221,29 +229,29 @@ const position = (image: RadioImage, offset: number, hemispheres: string): strin
  */
 export const shownSettings = (image: RadioImage): ShownGroup[] => {
   const at = (offset: number): number => byte(image, offset)
-  const one = (label: string, offset: number, value: string): ShownSetting => ({ label, value, where: hex(offset) })
+  const one = (label: Message, offset: number, value: Label): ShownSetting => ({ label, value, where: hex(offset) })
   const frequency = (offset: number): string => `${formatMhz(decodeFrequency(slice(image, offset, 3)))} MHz`
   const vfo = (side: 'A' | 'B', base: number): ShownSetting[] =>
-    [0, 1, 2, 3, 4].map((band) => one(`VFO ${side}, ${BANDS[band]}`, base + band * 16, frequency(base + band * 16 + 2)))
+    BANDS.map((name, band) => one(message('yaesu/ftm100d:shown.vfo', { side, band: name }), base + band * 16, frequency(base + band * 16 + 2)))
   return [
     {
-      title: 'Operating state',
+      title: 'yaesu/ftm100d:shown.state',
       settings: [
-        one('Active band, side A', 0x0c4, option(BANDS, at(0x0c4))),
-        one('Active band, side B', 0x0d4, option(BANDS, at(0x0d4))),
+        one(message('yaesu/ftm100d:shown.activeBand', { side: 'A' }), 0x0c4, option(BANDS, at(0x0c4))),
+        one(message('yaesu/ftm100d:shown.activeBand', { side: 'B' }), 0x0d4, option(BANDS, at(0x0d4))),
         ...vfo('A', 0x100),
         ...vfo('B', 0x150),
       ],
     },
     {
-      title: 'Position and WIRES-X',
+      title: 'yaesu/ftm100d:shown.position',
       settings: [
         {
-          label: '10-20 My position',
+          label: message('yaesu/ftm100d:shown.myPosition'),
           value: `${position(image, 0x510, 'NS')}, ${position(image, 0x515, 'EW')}`,
           where: `${hex(0x510)}–${hex(0x519)}`,
         },
-        one('7-1 WIRES-X preset frequency', 0x0b9, frequency(0x0b9)),
+        one(message('yaesu/ftm100d:shown.wiresX'), 0x0b9, frequency(0x0b9)),
       ],
     },
   ]

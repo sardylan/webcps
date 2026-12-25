@@ -64,7 +64,7 @@ describe('receiveImage', () => {
       expect(total).toBe(TRANSFER_SIZE)
       progress.push(received)
     })
-    if (!r.ok) throw new Error(r.error)
+    if (!r.ok) throw new Error(r.error.key)
     expect(acks).toEqual(new Array(FRAME_COUNT).fill(ACK))
     expect(progress.at(-1)).toBe(TRANSFER_SIZE)
 
@@ -90,21 +90,21 @@ describe('receiveImage', () => {
     damaged[40] = (damaged[40] ?? 0) ^ 0x01
     frames[5] = damaged
     const r = await receiveImage(simulatedRadio(frames).link, () => {})
-    expect(r).toEqual({ ok: false, error: expect.stringContaining('checksum, block 6 of 600') })
+    expect(r).toEqual({ ok: false, error: { key: 'yaesu/ftm100d:error.damaged', values: { block: 6, total: 600 } } })
   })
 
   it('reports a radio that never starts, or stops in the middle', async () => {
     const silent = await receiveImage(simulatedRadio(radioFrames(backup), 0).link, () => {})
-    expect(silent).toEqual({ ok: false, error: expect.stringContaining('Nothing arrived from the radio') })
+    expect(silent).toEqual({ ok: false, error: { key: 'error.nothingArrived', values: { seconds: 60 } } })
     const stopped = await receiveImage(simulatedRadio(radioFrames(backup), 100).link, () => {})
-    expect(stopped).toEqual({ ok: false, error: expect.stringContaining('block 101 of 600') })
+    expect(stopped).toEqual({ ok: false, error: { key: 'yaesu/ftm100d:error.stopped', values: { block: 101, total: 600 } } })
   })
 
   it('refuses a radio that is not an FTM-100D', async () => {
     const other = backup.slice()
     other[3] = 0x39
     const r = await receiveImage(simulatedRadio(radioFrames(other)).link, () => {})
-    expect(r).toEqual({ ok: false, error: expect.stringContaining('not as an FTM-100D') })
+    expect(r).toEqual({ ok: false, error: { key: 'yaesu/ftm100d:error.notRadio' } })
   })
 })
 
@@ -190,15 +190,15 @@ describe('sendImage', () => {
   it('reports a radio that is not waiting, refuses or stops', { timeout: 15_000 }, async () => {
     const image = distinctBlocks()
     const silent = await sendImage(receivingRadio(() => null).link, image, () => {})
-    expect(silent).toEqual({ ok: false, error: expect.stringContaining('did not answer') })
+    expect(silent).toEqual({ ok: false, error: { key: 'yaesu/ftm100d:error.noAnswer' } })
     const refused = await sendImage(receivingRadio((n) => (n === 3 ? 0x15 : ACK)).link, image, () => {})
-    expect(refused).toEqual({ ok: false, error: expect.stringContaining('refused block 3 of 600 (answer 0x15)') })
+    expect(refused).toEqual({ ok: false, error: { key: 'yaesu/ftm100d:error.refused', values: { block: 3, total: 600, answer: '0x15' } } })
     const stopped = await sendImage(receivingRadio((n) => (n > 50 ? null : ACK)).link, image, () => {})
-    expect(stopped).toEqual({ ok: false, error: expect.stringContaining('stopped answering (block 51 of 600)') })
+    expect(stopped).toEqual({ ok: false, error: { key: 'yaesu/ftm100d:error.stoppedAnswering', values: { block: 51, total: 600 } } })
   })
 
   it('refuses an image that is not a full one', async () => {
     const r = await sendImage(receivingRadio(() => ACK).link, memoryBackup(), () => {})
-    expect(r).toEqual({ ok: false, error: expect.stringContaining('Only a full FTM-100D image') })
+    expect(r).toEqual({ ok: false, error: { key: 'yaesu/ftm100d:error.fullImage' } })
   })
 })

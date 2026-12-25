@@ -4,10 +4,10 @@
 // bit keeps the value read.
 
 import type { Duplex } from '../../../codec/duplex'
-import { decodeName, encodeName, NAME_LENGTH } from './charset'
+import { decodeName, encodeName, NAME_FIELD, NAME_LENGTH } from './charset'
 import { checkFrequency, checkKhz, decodeKhz, encodeKhz, onGrid } from './frequency'
 import { patchImage, type Ft70Image } from './image'
-import { fail, ok, type Result } from '../../../codec/result'
+import { fail, message, ok, type Message, type Result } from '../../../codec/result'
 import {
   DCS_POLARITIES,
   GRID_OF_STEP,
@@ -113,6 +113,10 @@ export interface Channel {
   attenuator: boolean
   /** CPU clock shift on this channel, against an internal spurious signal (byte 0 bit 4). */
   clockShift: boolean
+  /** The radio picks the step from the frequency (byte 31 bit 4). */
+  autoStep: boolean
+  /** The radio picks FM or AM from the frequency (byte 31 bit 3). */
+  autoMode: boolean
   /** The radio shows the name instead of the frequency (byte 0 bit 7). */
   showName: boolean
   name: string
@@ -166,7 +170,7 @@ const decode = (slot: number, record: Uint8Array, dir: number | null): Channel =
   const rxKhz = decodeKhz(record.subarray(2, 5))
   const shiftKhz = decodeKhz(record.subarray(24, 27))
   const duplex = DUPLEXES[(b1 >> 4) & 3] ?? 'simplex'
-  const name = decodeName(record.subarray(8, 8 + NAME_LENGTH))
+  const name = decodeName(record.subarray(8, 8 + NAME_FIELD))
   const valid = rxKhz !== null && shiftKhz !== null
   return {
     slot,
@@ -192,6 +196,8 @@ const decode = (slot: number, record: Uint8Array, dir: number | null): Channel =
     rfSquelch: at(record, 30) & 0x0f,
     attenuator: (at(record, 31) & 0x20) !== 0,
     clockShift: (b0 & 0x10) !== 0,
+    autoStep: (at(record, 31) & 0x10) !== 0,
+    autoMode: (at(record, 31) & 0x08) !== 0,
     showName: (b0 & 0x80) !== 0,
     name: name.text,
     nameExact: name.exact,
@@ -225,6 +231,8 @@ export interface ChannelEdit {
   rfSquelch: number
   attenuator: boolean
   clockShift: boolean
+  autoStep: boolean
+  autoMode: boolean
   showName: boolean
   name: string
 }
@@ -251,14 +259,16 @@ export const editOf = (channel: Channel): ChannelEdit => {
     rfSquelch: c.rfSquelch,
     attenuator: c.attenuator,
     clockShift: c.clockShift,
+    autoStep: c.autoStep,
+    autoMode: c.autoMode,
     showName: c.showName,
     name: c.name,
   }
 }
 
-export type EditErrors = Partial<Record<keyof ChannelEdit, string>>
+export type EditErrors = Partial<Record<keyof ChannelEdit, Message>>
 
-const inTable = (table: ReadonlyMap<number, string>, code: number, current?: number): boolean => table.has(code) || code === current
+const inTable = (table: ReadonlyMap<number, unknown>, code: number, current?: number): boolean => table.has(code) || code === current
 const inRange = (value: number, max: number): boolean => Number.isInteger(value) && value >= 0 && value <= max
 
 /**
@@ -277,19 +287,19 @@ export const validateEdit = (edit: ChannelEdit, current?: ChannelEdit): EditErro
     const offset = checkKhz(edit.offsetHz, 99_999_000)
     if (!offset.ok) errors.offsetHz = offset.error
   }
-  if (!STEPS.has(edit.stepCode)) errors.stepCode = 'not a known step'
-  if (!inTable(MODES, edit.modeCode, current?.modeCode)) errors.modeCode = 'not a known mode'
-  if (!inTable(SQUELCH_TYPES, edit.squelchCode, current?.squelchCode)) errors.squelchCode = 'not a known squelch type'
-  if (!(edit.toneIndex < CTCSS_TONES_HZ.length || edit.toneIndex === current?.toneIndex) || !inRange(edit.toneIndex, 255)) errors.toneIndex = 'not a known tone'
-  if (!(edit.dcsIndex < DCS_CODES.length || edit.dcsIndex === current?.dcsIndex) || !inRange(edit.dcsIndex, 255)) errors.dcsIndex = 'not a known DCS code'
-  if (!inTable(DCS_POLARITIES, edit.dcsPolarity, current?.dcsPolarity) || !inRange(edit.dcsPolarity, 7)) errors.dcsPolarity = 'not a known polarity'
-  if (!(PR_TONE_CODES.includes(edit.prToneCode) || edit.prToneCode === current?.prToneCode) || !inRange(edit.prToneCode, 31)) errors.prToneCode = 'not a known tone'
-  if (!inTable(POWERS, edit.powerCode, current?.powerCode) || !inRange(edit.powerCode, 3)) errors.powerCode = 'not a known power level'
-  if (!inTable(SKIPS, edit.skipCode, current?.skipCode) || !inRange(edit.skipCode, 3)) errors.skipCode = 'not a known skip setting'
-  if (!inTable(RF_SQUELCH, edit.rfSquelch, current?.rfSquelch) || !inRange(edit.rfSquelch, 15)) errors.rfSquelch = 'not a known RF squelch level'
-  if (edit.name.length > NAME_LENGTH) errors.name = `at most ${NAME_LENGTH} characters`
+  if (!STEPS.has(edit.stepCode)) errors.stepCode = message('error.step')
+  if (!inTable(MODES, edit.modeCode, current?.modeCode)) errors.modeCode = message('error.mode')
+  if (!inTable(SQUELCH_TYPES, edit.squelchCode, current?.squelchCode)) errors.squelchCode = message('error.squelch')
+  if (!(edit.toneIndex < CTCSS_TONES_HZ.length || edit.toneIndex === current?.toneIndex) || !inRange(edit.toneIndex, 255)) errors.toneIndex = message('error.tone')
+  if (!(edit.dcsIndex < DCS_CODES.length || edit.dcsIndex === current?.dcsIndex) || !inRange(edit.dcsIndex, 255)) errors.dcsIndex = message('error.dcs')
+  if (!inTable(DCS_POLARITIES, edit.dcsPolarity, current?.dcsPolarity) || !inRange(edit.dcsPolarity, 7)) errors.dcsPolarity = message('yaesu/ft70d:error.polarity')
+  if (!(PR_TONE_CODES.includes(edit.prToneCode) || edit.prToneCode === current?.prToneCode) || !inRange(edit.prToneCode, 31)) errors.prToneCode = message('error.tone')
+  if (!inTable(POWERS, edit.powerCode, current?.powerCode) || !inRange(edit.powerCode, 3)) errors.powerCode = message('error.power')
+  if (!inTable(SKIPS, edit.skipCode, current?.skipCode) || !inRange(edit.skipCode, 3)) errors.skipCode = message('error.skip')
+  if (!inTable(RF_SQUELCH, edit.rfSquelch, current?.rfSquelch) || !inRange(edit.rfSquelch, 15)) errors.rfSquelch = message('yaesu/ft70d:error.rfSquelch')
+  if (edit.name !== current?.name && edit.name.length > NAME_LENGTH) errors.name = message('error.nameLength', { max: NAME_LENGTH })
   if (edit.name !== current?.name && encodeName(edit.name).some((b, i) => b === 0xff && i < edit.name.length)) {
-    errors.name = 'holds a character the radio cannot show'
+    errors.name = message('yaesu/ft70d:error.nameCharacter')
   }
   return errors
 }
@@ -321,7 +331,7 @@ export const writeChannel = (image: Ft70Image, slot: number, edit: ChannelEdit):
   record[28] = edit.dcsIndex
   record[29] = (edit.dcsPolarity << 5) | edit.prToneCode
   record[30] = setBits(at(record, 30), 0xcf, ((keepDigital ? at(record, 30) >> 6 : start) << 6) | edit.rfSquelch)
-  record[31] = setBits(at(record, 31), 0x20, edit.attenuator ? 0x20 : 0)
+  record[31] = setBits(at(record, 31), 0x38, (edit.attenuator ? 0x20 : 0) | (edit.autoStep ? 0x10 : 0) | (edit.autoMode ? 0x08 : 0))
 
   const patches = [{ offset: recordOffset(slot), bytes: record }]
   const dirOffset = directoryOffset(slot)

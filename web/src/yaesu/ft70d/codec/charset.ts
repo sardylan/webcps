@@ -18,7 +18,10 @@ const NAME_CODES: ReadonlyMap<string, number> = new Map([...NAME_TABLE].map(([co
 /** Characters of the digital callsign. */
 export const CALLSIGN_CHARACTERS = /^[A-Z0-9/-]$/
 
-export const NAME_LENGTH = 16
+/** The radio shows only this many characters of a name or of the opening message (checked on a radio). */
+export const NAME_LENGTH = 6
+/** Bytes a name takes in the memory: a longer one already stored is read whole. */
+export const NAME_FIELD = 16
 export const CALLSIGN_LENGTH = 10
 const PAD = 0xff
 
@@ -49,10 +52,40 @@ export const decodeName = (field: Uint8Array): { text: string; exact: boolean } 
 }
 
 /** Writes a name of allowed characters, padded with 0xFF to `length` bytes. */
-export const encodeName = (text: string, length = NAME_LENGTH): Uint8Array => {
+export const encodeName = (text: string, length = NAME_FIELD): Uint8Array => {
   const out = new Uint8Array(length).fill(PAD)
   ;[...text].slice(0, length).forEach((c, i) => {
     out[i] = NAME_CODES.get(c) ?? PAD
+  })
+  return out
+}
+
+/** Characters of the DTMF memories by code; the password uses all of them but the last. */
+const DTMF_TABLE = '0123456789ABCD*#-'
+export const DTMF_LENGTH = 16
+export const PASSWORD_LENGTH = 4
+
+/** A character a DTMF memory may hold; lower-case letters are upper-cased first. */
+export const dtmfCharacter = (c: string): string | null => {
+  const upper = c >= 'a' && c <= 'd' ? c.toUpperCase() : c
+  return DTMF_TABLE.includes(upper) ? upper : null
+}
+
+/** A character the password may hold. */
+export const passwordCharacter = (c: string): string | null => (c === '-' ? null : dtmfCharacter(c))
+
+/** Reads a DTMF memory or the password: one code per byte, padded with 0xFF; an unknown code is "?". */
+export const decodeDtmf = (field: Uint8Array): string =>
+  [...field]
+    .filter((b) => b !== PAD)
+    .map((b) => DTMF_TABLE[b] ?? '?')
+    .join('')
+
+/** Writes a DTMF memory or the password of allowed characters, padded with 0xFF to `length` bytes. */
+export const encodeDtmf = (text: string, length: number): Uint8Array => {
+  const out = new Uint8Array(length).fill(PAD)
+  ;[...text].slice(0, length).forEach((c, i) => {
+    out[i] = DTMF_TABLE.indexOf(c)
   })
   return out
 }

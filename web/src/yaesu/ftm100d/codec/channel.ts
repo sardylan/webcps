@@ -5,7 +5,7 @@ import type { Duplex } from '../../../codec/duplex'
 import { decodeName, encodeName, NAME_LENGTH } from './charset'
 import { checkFrequency, decodeFrequency, encodeFrequency } from './frequency'
 import { patchImage, type RadioImage } from './image'
-import { fail, ok, type Result } from '../../../codec/result'
+import { fail, message, ok, type Message, type Result } from '../../../codec/result'
 import { MODES, STEPS } from './tables'
 import { CTCSS_TONES_HZ, DCS_CODES } from '../../../codec/tones'
 
@@ -168,7 +168,7 @@ export interface ChannelEdit {
   modeCode: number
 }
 
-export type EditErrors = Partial<Record<keyof ChannelEdit, string>>
+export type EditErrors = Partial<Record<keyof ChannelEdit, Message>>
 
 /** The editor's starting values for a channel. */
 export const editOf = (channel: Channel): ChannelEdit => ({
@@ -194,16 +194,16 @@ export const editOf = (channel: Channel): ChannelEdit => ({
 export const bandOf = (hz: number): number =>
   hz < 137_000_000 ? 0 : hz < 174_000_000 ? 1 : hz < 400_000_000 ? 2 : hz < 480_000_000 ? 3 : 4
 
-const errorOf = <T>(r: Result<T>): string | undefined => (r.ok ? undefined : r.error)
+const errorOf = <T>(r: Result<T>): Message | undefined => (r.ok ? undefined : r.error)
 
 const inBits = (value: number, bits: number): boolean =>
   Number.isInteger(value) && value >= 0 && value < 1 << bits
 
 const checkOffset = (hz: number): Result<number> =>
   !Number.isInteger(hz) || hz < 0 || hz > MAX_OFFSET_HZ
-    ? fail(`between 0 and ${MAX_OFFSET_HZ / 1_000_000} MHz`)
+    ? fail('error.mhzRange', { min: 0, max: MAX_OFFSET_HZ / 1_000_000 })
     : hz % OFFSET_UNIT_HZ !== 0
-      ? fail('must be a multiple of 50 kHz')
+      ? fail('yaesu/ftm100d:error.offsetStep')
       : ok(hz)
 
 /**
@@ -220,18 +220,18 @@ export const validateEdit = (edit: ChannelEdit, keptName?: string): EditErrors =
     toneIndex:
       Number.isInteger(edit.toneIndex) && edit.toneIndex >= 0 && edit.toneIndex < CTCSS_TONES_HZ.length
         ? undefined
-        : 'not a known tone',
+        : message('error.tone'),
     dcsIndex:
       Number.isInteger(edit.dcsIndex) && edit.dcsIndex >= 0 && edit.dcsIndex < DCS_CODES.length
         ? undefined
-        : 'not a known DCS code',
+        : message('error.dcs'),
     // Codes not in the tables are kept as read, so only the width of the field is checked.
-    squelchCode: inBits(edit.squelchCode, 4) ? undefined : 'not a squelch type',
-    prToneCode: inBits(edit.prToneCode, 5) ? undefined : 'not a PR FREQ tone',
-    powerCode: inBits(edit.powerCode, 2) ? undefined : 'not a power level',
-    skipCode: inBits(edit.skipCode, 2) ? undefined : 'not a skip setting',
-    stepCode: STEPS.has(edit.stepCode) ? undefined : 'not a known step',
-    modeCode: MODES.has(edit.modeCode) ? undefined : 'not a known mode',
+    squelchCode: inBits(edit.squelchCode, 4) ? undefined : message('error.squelch'),
+    prToneCode: inBits(edit.prToneCode, 5) ? undefined : message('error.tone'),
+    powerCode: inBits(edit.powerCode, 2) ? undefined : message('error.power'),
+    skipCode: inBits(edit.skipCode, 2) ? undefined : message('error.skip'),
+    stepCode: STEPS.has(edit.stepCode) ? undefined : message('error.step'),
+    modeCode: MODES.has(edit.modeCode) ? undefined : message('error.mode'),
   }
   return Object.fromEntries(Object.entries(errors).filter(([, v]) => v !== undefined))
 }
@@ -266,15 +266,15 @@ const buildRecord = (previous: Uint8Array, edit: ChannelEdit, named: boolean): U
 export const writeChannel = (image: RadioImage, slot: number, edit: ChannelEdit): Result<RadioImage> => {
   const current = readChannel(image, slot)
   const keptName = current.name
-  const errors = Object.entries(validateEdit(edit, keptName))
+  const errors = Object.values(validateEdit(edit, keptName))
   const firstError = errors[0]
   if (firstError) {
-    return fail(`${firstError[0]}: ${firstError[1]}`)
+    return fail(firstError)
   }
   const nameField: Result<Uint8Array> =
     edit.name === keptName ? ok(nameFieldOf(image, slot).slice()) : encodeName(edit.name)
   if (!nameField.ok) {
-    return fail(`name: ${nameField.error}`)
+    return nameField
   }
   return ok(
     patchImage(image, [

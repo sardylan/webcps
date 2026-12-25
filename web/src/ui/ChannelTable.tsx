@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { formatMhz } from '../codec/frequency'
 import type { ChannelView } from './model'
 
@@ -10,22 +11,23 @@ interface Props {
 }
 
 export function ChannelTable({ rows, changed, slotLabel, onEdit, onToggle }: Props) {
+  const { t } = useTranslation()
   return (
     <table className="channels">
       <thead>
         <tr>
-          <th scope="col">On</th>
-          <th scope="col">Channel</th>
-          <th scope="col">Name</th>
+          <th scope="col">{t('channels.on')}</th>
+          <th scope="col">{t('channels.channel')}</th>
+          <th scope="col">{t('channels.name')}</th>
           <th scope="col" className="num">
-            RX MHz
+            {t('channels.rx')}
           </th>
-          <th scope="col">Shift / TX</th>
-          <th scope="col">Squelch</th>
-          <th scope="col">Power</th>
-          <th scope="col">Skip</th>
-          <th scope="col">Step</th>
-          <th scope="col">Mode</th>
+          <th scope="col">{t('channels.shift')}</th>
+          <th scope="col">{t('channels.squelch')}</th>
+          <th scope="col">{t('channels.power')}</th>
+          <th scope="col">{t('channels.skip')}</th>
+          <th scope="col">{t('channels.step')}</th>
+          <th scope="col">{t('channels.mode')}</th>
         </tr>
       </thead>
       <tbody>
@@ -36,7 +38,7 @@ export function ChannelTable({ rows, changed, slotLabel, onEdit, onToggle }: Pro
                 type="checkbox"
                 checked={c.used}
                 disabled={c.fixed}
-                aria-label={`${slotLabel(c.slot)} enabled`}
+                aria-label={t('channels.enabled', { channel: slotLabel(c.slot) })}
                 onChange={(e) => onToggle(c.slot, e.target.checked)}
               />
             </td>
@@ -44,7 +46,7 @@ export function ChannelTable({ rows, changed, slotLabel, onEdit, onToggle }: Pro
               <button type="button" className="link" onClick={() => onEdit(c.slot)}>
                 {slotLabel(c.slot)}
               </button>
-              {changed.has(c.slot) && <span className="dot" title="changed" aria-label="changed" />}
+              {changed.has(c.slot) && <span className="dot" title={t('channels.changed')} aria-label={t('channels.changed')} />}
             </th>
             <td className="name">{c.name}</td>
             <td className="num">{formatMhz(c.rxHz)}</td>

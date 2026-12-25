@@ -3,10 +3,10 @@
 WebCPS is a **Web CPS** (Customer Programming Software): a web portal to program radios directly
 from the browser, with nothing to install. It is at **https://webcps.net**.
 
-- **Read and write the radio** through its cable, in Chrome, Edge or Opera on a computer.
+- **Read and write the radio** through its cable, in Chrome, Edge, Opera or Firefox on a computer.
 - **Open and save files**: radio memory images and backups, in any modern browser.
 - **Edit** the memory channels and the radio's settings.
-- **Private**: files are never uploaded; everything happens in your browser.
+- **Private**: no data is uploaded; everything is processed locally in your browser.
 
 The supported brands and radios, with a guide for each, are in [`RADIO.md`](RADIO.md).
 
@@ -17,6 +17,10 @@ The supported brands and radios, with a guide for each, are in [`RADIO.md`](RADI
 3. Edit the channels and the settings. Changes are marked, and each can be reverted.
 4. Send it back with *Radio → Write…*, or keep it with *File → Save*.
 
+The site can also be installed as an app, with an icon and a window of its own, from the browser's
+menu: *Install* in Chrome and Edge, *Add to Dock* in Safari on a Mac, *Add to Home Screen* on a phone.
+After the first visit it also opens without internet, in the browser too.
+
 **Save a copy of your radio's memory before writing to it.** The software comes as is, and you use
 it at your own risk.
 
@@ -25,8 +29,11 @@ it at your own risk.
 | File | Content |
 |------|---------|
 | [`RADIO.md`](RADIO.md) | supported brands and radios |
+| [`CHANGELOG.md`](CHANGELOG.md) | what changed in each version |
 | [`DEVELOP.md`](DEVELOP.md) | running, testing, building and hosting |
+| [`TRANSLATE.md`](TRANSLATE.md) | correcting a translation or adding a language |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | how to contribute: branches, commits, versions |
+| [`SECURITY.md`](SECURITY.md) | how to report a security problem |
 | [`AGENTS.md`](AGENTS.md) | instructions for AI coding agents, with the code layout and rules |
 
 ## License

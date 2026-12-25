@@ -26,7 +26,9 @@ import {
 import { formatDcs, formatTone } from '../../../codec/tones'
 import { formatMhz } from '../../../codec/frequency'
 import { ok } from '../../../codec/result'
+import { textOf, tr } from '../../../i18n'
 import { FT70D } from '../../devices'
+import { losesUsbData } from '../../../serial/support'
 import { WINDOWS_DRIVER } from '../../serial/cable'
 import { readRadio, writeRadio } from '../serial/radio'
 import { TRANSFER_SIZE } from '../serial/clone'
@@ -47,9 +49,7 @@ const withExtension = (fileName: string, extension: string): string => `${fileNa
 const identificationWarning = (image: Ft70Image): string | null => {
   const last = lastRadioId()
   return image.id !== null && last !== null && !sameIdentification(image.id, last)
-    ? `This image is for an FT-70D of another version: ${formatIdentification(image.id)}, while the last radio read here is ${formatIdentification(
-        last,
-      )}. Write it only to a radio of the image's version: its band plan and options may not suit another one.`
+    ? tr('yaesu/ft70d:file.otherVersion', { image: formatIdentification(image.id), last: formatIdentification(last) })
     : null
 }
 
@@ -64,15 +64,15 @@ const shiftText = (c: Channel): string =>
 
 const squelchText = (c: Channel): string => {
   const parts = [
-    ...(TONE_SQUELCH.has(c.squelchCode) ? [formatTone(c.toneIndex)] : []),
-    ...(DCS_SQUELCH.has(c.squelchCode) ? [formatDcs(c.dcsIndex)] : []),
-    ...(c.squelchCode === PR_FREQ_SQUELCH ? [formatPrTone(c.prToneCode)] : []),
+    ...(TONE_SQUELCH.has(c.squelchCode) ? [textOf(formatTone(c.toneIndex))] : []),
+    ...(DCS_SQUELCH.has(c.squelchCode) ? [textOf(formatDcs(c.dcsIndex))] : []),
+    ...(c.squelchCode === PR_FREQ_SQUELCH ? [textOf(formatPrTone(c.prToneCode))] : []),
   ]
-  return c.squelchCode === 0 ? '' : `${formatSquelch(c.squelchCode)} ${parts.join(' / ')}`.trim()
+  return c.squelchCode === 0 ? '' : `${textOf(formatSquelch(c.squelchCode))} ${parts.join(' / ')}`.trim()
 }
 
 const modeText = (c: Channel): string => {
-  const analog = c.modeCode === 0 && c.narrow ? 'NFM' : formatMode(c.modeCode)
+  const analog = c.modeCode === 0 && c.narrow ? 'NFM' : textOf(formatMode(c.modeCode))
   switch (c.digital) {
     case 'analog':
       return analog
@@ -96,9 +96,9 @@ const view = (c: Channel): ChannelView =>
         rxHz: c.rxHz,
         shift: shiftText(c),
         squelch: squelchText(c),
-        power: formatPower(c.powerCode).split(' ')[0] ?? '',
-        skip: c.skipCode === 0 ? '' : formatSkip(c.skipCode),
-        step: formatStep(c.stepCode),
+        power: textOf(formatPower(c.powerCode)).split(' ')[0] ?? '',
+        skip: c.skipCode === 0 ? '' : textOf(formatSkip(c.skipCode)),
+        step: textOf(formatStep(c.stepCode)),
         mode: modeText(c),
       }
     : { slot: c.slot, used: c.used, name: '', rxHz: 0, shift: '', squelch: '', power: '', skip: '', step: '', mode: '' }
@@ -118,13 +118,11 @@ export const ft70d: RadioModel<Ft70Image> = {
   },
   loadedNotice: (image) =>
     [
-      `${image.fileName} loaded (${
-        image.container.kind === 'image' ? 'radio image' : image.container.kind === 'document' ? '.ft70d file' : 'memory buffer'
-      }).`,
+      tr(`yaesu/ft70d:file.${image.container.kind}`, { file: image.fileName }),
       ...(image.id === null
-        ? ['To write it to the radio, read the radio once first: this file does not hold its identification.']
+        ? [tr('yaesu/ft70d:file.needsId')]
         : image.idFromLastRadio === true
-          ? ['Write to radio sends it with the identification of the radio last read here.']
+          ? [tr('yaesu/ft70d:file.idFromLast')]
           : []),
       ...[identificationWarning(image) ?? []].flat(),
     ].join(' '),
@@ -132,25 +130,25 @@ export const ft70d: RadioModel<Ft70Image> = {
   saveFormats: [
     {
       label: '.img',
-      title: 'Radio image, as the radio sends it: this page and CHIRP open it',
+      title: 'yaesu/ft70d:file.imgTitle',
       blocked: (image) =>
-        image.id === null ? "This file does not hold the radio's identification: read the radio once with this page, then open the file again." : null,
+        image.id === null ? tr('yaesu/ft70d:file.imgBlocked') : null,
       file: (image) => ({ name: withExtension(image.fileName, 'img'), bytes: imgFile(image) ?? new Uint8Array(0) }),
     },
     {
       label: '.ft70d',
-      title: 'The same memory as a .ft70d document',
+      title: 'yaesu/ft70d:file.documentTitle',
       blocked: () => null,
       file: (image) => ({ name: withExtension(image.fileName, 'ft70d'), bytes: ft70dFile(image) }),
     },
   ],
-  exportedNotice: (name, what) => `${name} saved with ${what}.`,
+  exportedNotice: (name, what) => tr('yaesu/ft70d:file.saved', { file: name, changes: what }),
 
   tabs: [
-    { id: 'memory', label: 'Memories' },
-    { id: 'pms', label: 'PMS' },
-    { id: 'skip', label: 'Skip search' },
-    { id: 'home', label: 'Home' },
+    { id: 'memory', label: 'yaesu/ft70d:tab.memory' },
+    { id: 'pms', label: 'yaesu/ft70d:tab.pms' },
+    { id: 'skip', label: 'yaesu/ft70d:tab.skip' },
+    { id: 'home', label: 'yaesu/ft70d:tab.home' },
   ],
   slotCount: SLOT_COUNT,
   tabOf: listOf,
@@ -179,45 +177,25 @@ export const ft70d: RadioModel<Ft70Image> = {
       return ok(imageFromRadio(RADIO_FILE_NAME, id, bytes.subarray(ID_LENGTH)))
     },
     readNotice:
-      'Radio memory read. Edit it here, then use Radio → Write… to send it back, or save it as a file: .img (this page and CHIRP) or .ft70d.',
+      'yaesu/ft70d:file.read',
     writeCheck: identificationWarning,
     writeBlocked: (image) =>
       image.id === null
-        ? "This file does not hold the radio's identification (bare buffers and some .ft70d files do not): read the radio once with this page, then open the file again."
+        ? tr('yaesu/ft70d:file.writeBlocked')
         : null,
     // CHIRP's instructions for the keys; checked on a radio (ft70d-format.md).
     guide: {
       windowsDriver: WINDOWS_DRIVER,
-      connect: (
-        <>
-          <strong>Connect the cable.</strong> Plug a USB cable into the radio's USB port and into this computer. Turn
-          the radio off.
-        </>
-      ),
-      prepare: (
-        <>
-          <strong>Put the radio in clone mode.</strong> Press and hold the <strong>AMS</strong> key, and turn the
-          radio on while holding it: <strong>ADMS</strong> appears on the display. Turn it off and on this way before
-          every transfer: a radio that has already sent once sends its memory in another form, which the page refuses.
-        </>
-      ),
-      startRead: (
-        <>
-          <strong>Start.</strong> Press <strong>Start reading</strong> below <em>first</em>, then within a minute press{' '}
-          <strong>BAND</strong> on the radio to send. Leave the cable connected until the transfer ends (about 20
-          seconds).
-        </>
-      ),
-      startWrite: (
-        <>
-          <strong>Start.</strong> Press <strong>MODE</strong> on the radio <em>first</em>: it shows{' '}
-          <strong>-WAIT-</strong>. Then press <strong>Start writing</strong> below. Leave the cable connected until the
-          transfer ends (about 20 seconds).
-        </>
-      ),
+      readWarning: losesUsbData(navigator.userAgent)
+        ? 'yaesu/ft70d:guide.readWarning'
+        : null,
+      connect: 'yaesu/ft70d:guide.connect',
+      prepare: 'yaesu/ft70d:guide.prepare',
+      startRead: 'yaesu/ft70d:guide.startRead',
+      startWrite: 'yaesu/ft70d:guide.startWrite',
       portAfterPrepare: true,
       writeWarning:
-        "This replaces the memory channels and settings of the radio with the ones in this page. To be safe, read the radio and save the image first.",
+        'yaesu/ft70d:guide.writeWarning',
     },
   },
 }

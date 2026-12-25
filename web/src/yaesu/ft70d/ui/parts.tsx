@@ -1,6 +1,8 @@
-// The FT-70D's own components, adapted to the shared editor (model.tsx).
+// The FT-70D's own components, adapted to the shared editor (model.ts).
 
+import { tr } from '../../../i18n'
 import type { SerialSupport } from '../../../serial/support'
+import { Rich } from '../../../ui/Rich'
 
 export { ChannelEditor as ChannelDialog } from './ChannelEditor'
 export { SettingsPanel as Settings } from './SettingsPanel'
@@ -8,22 +10,20 @@ export { SettingsPanel as Settings } from './SettingsPanel'
 export function Welcome({ serial }: { serial: SerialSupport }) {
   return (
     <main className="welcome">
-      <h2>Open an FT-70D memory image</h2>
+      <h2>{tr('yaesu/ft70d:welcome.title')}</h2>
       <p>
         {serial.available ? (
-          <>
-            Connect the radio with a USB cable and use <strong>Radio → Read…</strong>.
-          </>
+          <Rich id="yaesu/ft70d:welcome.cable" />
         ) : (
-          <span className="muted">{serial.reason}</span>
+          <span className="muted" title={serial.hint && tr(serial.hint)}>
+            {tr(serial.reason)}
+          </span>
         )}
       </p>
       <p>
-        Or use <strong>File → Open…</strong>, or drop the file here: an image read with this page or CHIRP (
-        <code>.img</code>), a <code>.ft70d</code> file, or its memory buffer (65,216 bytes). The
-        file is saved back in the same format.
+        <Rich id="yaesu/ft70d:welcome.file" />
       </p>
-      <p>The file is read and changed in this browser only: it is never uploaded anywhere.</p>
+      <p>{tr('site.private')}</p>
     </main>
   )
 }

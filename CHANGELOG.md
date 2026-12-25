@@ -1,0 +1,56 @@
+# Changelog
+
+What changes for the users of WebCPS, newest version first. Versions follow
+[Semantic Versioning](https://semver.org), and the format is the one of
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The website shows the last five versions.
+
+## [Unreleased]
+
+## [0.4.0] - 2026-12-25
+
+### Added
+
+- The website in Italian, with a menu to change language in the upper right corner of each page.
+- FT-70D: bank names, DTMF memories, the password, and the automatic step and mode of a channel.
+- A window with the changes of the last versions, from the bottom of each page.
+- The website can be installed as an app from the browser.
+- After the first visit the website opens without internet, and tells when a new version is ready.
+
+### Changed
+
+- FT-70D: names and the opening message are limited to the 6 capital characters the radio shows.
+- The WebSerial warning is shorter, with the details when the mouse is over it.
+
+### Fixed
+
+- FT-70D: reading the radio through its own USB port no longer loses data. On a Mac it needs Firefox.
+
+## [0.3.0] - 2026-12-25
+
+### Added
+
+- Search for a radio by brand or model on the home page, and filter the list by brand.
+- A warning on the home page when the browser does not support WebSerial.
+
+### Fixed
+
+- Coloured buttons and labels are easier to read, in the light and dark themes.
+
+## [0.2.0] - 2026-12-25
+
+### Added
+
+- A confirmation before leaving the page, opening a file or reading the radio with unsaved changes.
+
+## [0.1.1] - 2026-12-25
+
+### Added
+
+- A link to the source code at the bottom of each page.
+
+## [0.1.0] - 2026-12-25
+
+### Added
+
+- First version: edit the memory channels and the settings of the Yaesu FTM-100D and FT-70D, from a
+  file or through the radio's cable.
