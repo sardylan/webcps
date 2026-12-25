@@ -25,6 +25,9 @@ export function SiteFooter({ children }: Props) {
           Disclaimer
         </button>
         {children}
+        <a className="source" href="https://github.com/sardylan/webcps" target="_blank" rel="noreferrer">
+          Source code on GitHub
+        </a>
         <Copyright />
       </footer>
       {showDisclaimer && (
