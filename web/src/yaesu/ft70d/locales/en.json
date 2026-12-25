@@ -27,10 +27,12 @@
   },
   "guide": {
     "readWarning": "On a Mac, this browser loses part of what this radio sends, so reading usually fails. Use Firefox to read it.",
-    "connect": "<strong>Connect the cable.</strong> Plug a USB cable into the radio's USB port and into this computer. Turn the radio off.",
-    "prepare": "<strong>Put the radio in clone mode.</strong> Press and hold the <strong>AMS</strong> key, and turn the radio on while holding it: <strong>ADMS</strong> appears on the display. Turn it off and on this way before every transfer: a radio that has already sent once sends its memory in another form, which the page refuses.",
-    "startRead": "<strong>Start.</strong> Press <strong>Start reading</strong> below <em>first</em>, then within a minute press <strong>BAND</strong> on the radio to send. Leave the cable connected until the transfer ends (about 20 seconds).",
+    "connect": "<strong>Connect the cable.</strong> Plug a USB cable into the radio's USB port and into this computer.",
+    "prepare": "<strong>Put the radio in clone mode.</strong> Turn the radio on, then remove the battery while it is still on. Hold down the <strong>AMS</strong> key and restore power, by refitting the battery or connecting an external power supply. The radio starts in clone mode and <strong>ADMS</strong> appears on the display.",
+    "prepareWarning": "Do not turn the radio on with its power button while holding <strong>AMS</strong>: <strong>ADMS</strong> appears all the same, but the transfer will not work.",
+    "startRead": "<strong>Start.</strong> Press <strong>Start reading</strong> below <em>first</em>. Then, within a minute, press <strong>BAND</strong> on the radio to start sending. Wait until the transfer ends (about 20 seconds).",
     "startWrite": "<strong>Start.</strong> Press <strong>MODE</strong> on the radio <em>first</em>: it shows <strong>-WAIT-</strong>. Then press <strong>Start writing</strong> below. Leave the cable connected until the transfer ends (about 20 seconds).",
+    "readNote": "<strong>The radio can send its data only once.</strong> To read again, remove the power and repeat from step 2.",
     "writeWarning": "This replaces the memory channels and settings of the radio with the ones in this page. To be safe, read the radio and save the image first."
   },
   "channel": {
@@ -83,7 +85,7 @@
   },
   "error": {
     "notRadio": "The radio answered, but not as an FT-70D: its identification is not the expected one.",
-    "checksum": "The memory arrived in another form or damaged (wrong checksum). Turn the radio off, put it in clone mode again (AMS held while turning it on), choose the port again, and press BAND only once.",
+    "checksum": "The memory arrived in another form or damaged (wrong checksum). Remove the power and repeat from step 2.",
     "stopped": "The radio stopped sending ({{received, number}} of {{total, number}} bytes). Check the cable and try again.",
     "wholeMemory": "Only a whole FT-70D memory, with the identification of the radio, can be written.",
     "refused": "The radio refused the transfer (answer {{answer}}). Check that it is waiting to receive, then write again.",

@@ -161,7 +161,7 @@
   "cable": {
     "readTitle": "Read from radio",
     "writeTitle": "Write to radio",
-    "choosePort": "<strong>Choose the serial port.</strong> The browser lists the ports it can see: pick the one of the cable.",
+    "choosePort": "<strong>Choose the serial port.</strong> The browser lists the ports it can see: pick the right one.",
     "choose": "Choose port…",
     "chooseAnother": "Choose another port…",
     "noPort": "no port chosen",
@@ -172,9 +172,7 @@
     "closeOthers": "Close any other program that may be using the port, such as a programming or APRS application.",
     "linux": "<strong>Linux:</strong> your user needs access to serial ports, usually by being in the <code>dialout</code> group (log out and in again after adding it).",
     "progress": "{{done, number}} of {{total, number}} bytes",
-    "readHint": "The radio's memory is read into this page only.",
     "writeHint": "Stopping in the middle may leave the radio with an incomplete memory: then write again.",
-    "baud": "The port is used at {{baud}}.",
     "stop": "Stop",
     "cancel": "Cancel",
     "reading": "Reading…",

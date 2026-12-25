@@ -6,6 +6,12 @@ What changes for the users of WebCPS, newest version first. Versions follow
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-26
+
+### Fixed
+
+- FT-70D: the steps to read and write the radio now say to remove its power first, without which the transfer fails.
+
 ## [0.4.0] - 2026-12-25
 
 ### Added

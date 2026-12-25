@@ -113,7 +113,6 @@ export const ftm100d: RadioModel<RadioImage> = {
   },
 
   cable: {
-    baudText: '38400 baud, 8N1',
     transferSize: RADIO_TRANSFER_SIZE,
     read: readRadio,
     write: (port, image, options) => writeRadio(port, image.bytes, options),
