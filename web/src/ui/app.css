@@ -331,8 +331,9 @@ table.channels {
 
 .footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 1.5rem;
+  gap: 0.25rem 1.5rem;
   padding: 0.5rem 1.25rem;
   font-size: 0.8rem;
   color: var(--muted);
@@ -782,7 +783,7 @@ dialog.disclaimer {
   opacity: 0.5;
 }
 
-.footer .copyright {
+.footer .source {
   margin-left: auto;
 }
 
