@@ -4,20 +4,45 @@
 
 import { bits, indexed, ON_OFF, setting, shifted, isAllowed, type MenuSetting, type MenuValues } from '../../../codec/menu'
 import { fail, ok, type Result } from '../../../codec/result'
-import { CALLSIGN_CHARACTERS, CALLSIGN_LENGTH, decodeCallsign, decodeName, encodeCallsign, encodeName, nameCharacter, NAME_LENGTH } from './charset'
+import {
+  CALLSIGN_CHARACTERS,
+  CALLSIGN_LENGTH,
+  decodeCallsign,
+  decodeDtmf,
+  decodeName,
+  DTMF_LENGTH,
+  dtmfCharacter,
+  encodeCallsign,
+  encodeDtmf,
+  encodeName,
+  nameCharacter,
+  NAME_FIELD,
+  NAME_LENGTH,
+  PASSWORD_LENGTH,
+  passwordCharacter,
+} from './charset'
 import { patchImage, type Ft70Image } from './image'
 
 const SETTINGS_BLOCK = 1_088
 const DIGITAL_BLOCK = 52_928
+const DTMF = 2_368
+export const DTMF_COUNT = 10
+/** Each bank name: two bytes for its character set, then the name. */
+const BANKS = 3_828
+const BANK_SIZE = 2 + NAME_FIELD
+export const BANK_COUNT = 24
 
-/** Where the settings are: everything written here lies in these two regions. */
+/** Where the settings are: everything written here lies in these regions. */
 const REGIONS: readonly { offset: number; length: number }[] = [
   { offset: SETTINGS_BLOCK, length: 384 },
   { offset: DIGITAL_BLOCK, length: 384 },
+  { offset: DTMF, length: DTMF_COUNT * DTMF_LENGTH },
+  { offset: BANKS, length: BANK_COUNT * BANK_SIZE },
 ]
 
 const CALLSIGN = DIGITAL_BLOCK + 6
 const OPENING_TEXT = SETTINGS_BLOCK + 56
+const PASSWORD = SETTINGS_BLOCK + 76
 
 const s = (offset: number) => SETTINGS_BLOCK + offset
 const d = (offset: number) => DIGITAL_BLOCK + offset
@@ -50,6 +75,7 @@ export const MENU_SETTINGS: readonly MenuSetting[] = [
   setting('scanLamp', 'Power and display', '51 SCN.LMP', bits(s(158), 5, 1), ON_OFF),
   setting('lock', 'Power and display', '30 LOCK', bits(s(139)), indexed(['KEY', 'DIAL', 'KEY+DIAL', 'PTT', 'KEY+PTT', 'DIAL+PTT', 'ALL'])),
   setting('openingMode', 'Power and display', 'Opening message', bits(s(53)), indexed(['OFF', 'DC', 'MSG'])),
+  setting('passwordOn', 'Power and display', '40 PASSWD (ask the password at power-on)', bits(s(162), 0, 1), ON_OFF),
 
   setting('beep', 'Sound', '04 BEEP', bits(s(119), 0, 2), indexed(['OFF', 'KEY+SCAN', 'KEY'])),
   setting('beepLevel', 'Sound', '05 BEP.LVL', bits(s(118), 0, 3), LEVELS(7), UNCHECKED),
@@ -103,18 +129,32 @@ export const MENU_SETTINGS: readonly MenuSetting[] = [
   setting('gmRing', 'Signaling', '24 GM RNG (group monitor ringer)', bits(s(116), 0, 2), indexed(['OFF', 'IN RANGE', 'ALWAYS'])),
 ]
 
-/** The settings as edited: the menu values by id, and the two texts. */
+/** The settings as edited: the menu values by id, and the texts. */
 export interface SettingsEdit {
   callsign: string
   openingText: string
+  password: string
+  dtmf: string[]
+  banks: string[]
   menu: Record<string, number>
 }
 
 export type SettingsErrors = Partial<Record<string, string>>
 
+/** The texts written when changed: where each is, what it may hold, and its key in the errors. */
+const texts = (edit: SettingsEdit): { key: string; text: string; offset: number; max: number; character: (c: string) => string | null; encode: (text: string) => Uint8Array }[] => [
+  { key: 'openingText', text: edit.openingText, offset: OPENING_TEXT, max: NAME_LENGTH, character: nameCharacter, encode: encodeName },
+  { key: 'password', text: edit.password, offset: PASSWORD, max: PASSWORD_LENGTH, character: passwordCharacter, encode: (t) => encodeDtmf(t, PASSWORD_LENGTH) },
+  ...edit.dtmf.map((text, i) => ({ key: `dtmf.${i}`, text, offset: DTMF + i * DTMF_LENGTH, max: DTMF_LENGTH, character: dtmfCharacter, encode: (t: string) => encodeDtmf(t, DTMF_LENGTH) })),
+  ...edit.banks.map((text, i) => ({ key: `banks.${i}`, text, offset: BANKS + i * BANK_SIZE + 2, max: NAME_LENGTH, character: nameCharacter, encode: encodeName })),
+]
+
 export const readSettingsEdit = (image: Ft70Image): SettingsEdit => ({
   callsign: decodeCallsign(image.bytes.subarray(CALLSIGN, CALLSIGN + CALLSIGN_LENGTH)),
-  openingText: decodeName(image.bytes.subarray(OPENING_TEXT, OPENING_TEXT + NAME_LENGTH)).text,
+  openingText: decodeName(image.bytes.subarray(OPENING_TEXT, OPENING_TEXT + NAME_FIELD)).text,
+  password: decodeDtmf(image.bytes.subarray(PASSWORD, PASSWORD + PASSWORD_LENGTH)),
+  dtmf: Array.from({ length: DTMF_COUNT }, (_, i) => decodeDtmf(image.bytes.subarray(DTMF + i * DTMF_LENGTH, DTMF + (i + 1) * DTMF_LENGTH))),
+  banks: Array.from({ length: BANK_COUNT }, (_, i) => decodeName(image.bytes.subarray(BANKS + i * BANK_SIZE + 2, BANKS + (i + 1) * BANK_SIZE)).text),
   menu: Object.fromEntries(MENU_SETTINGS.map((m) => [m.id, m.read(image.bytes)])),
 })
 
@@ -126,8 +166,15 @@ export const validateSettings = (edit: SettingsEdit, current?: SettingsEdit): Se
   } else if (/^[/-]/.test(edit.callsign)) {
     errors.callsign = 'cannot start with "/" or "-"'
   }
-  if (edit.openingText !== current?.openingText && (edit.openingText.length > NAME_LENGTH || [...edit.openingText].some((c) => nameCharacter(c) !== c))) {
-    errors.openingText = `up to ${NAME_LENGTH} characters the radio can show`
+  const before = current && texts(current)
+  texts(edit).forEach(({ key, text, max, character }, i) => {
+    if (text !== before?.[i]?.text && (text.length > max || [...text].some((c) => character(c) !== c))) {
+      errors[key] = `up to ${max} characters the radio can store`
+    }
+  })
+  const locked = (e?: SettingsEdit) => e?.menu.passwordOn === 1 && e.password === ''
+  if (locked(edit) && !locked(current)) {
+    errors.password = 'enter a password, or set 40 PASSWD to OFF'
   }
   for (const m of MENU_SETTINGS) {
     const value = edit.menu[m.id]
@@ -152,10 +199,13 @@ export const writeSettings = (image: Ft70Image, edit: SettingsEdit): Result<Ft70
     bytes.set(encodeCallsign(edit.callsign), CALLSIGN)
     changed = true
   }
-  if (edit.openingText !== current.openingText) {
-    bytes.set(encodeName(edit.openingText), OPENING_TEXT)
-    changed = true
-  }
+  const before = texts(current)
+  texts(edit).forEach(({ text, offset, encode }, i) => {
+    if (text !== before[i]?.text) {
+      bytes.set(encode(text), offset)
+      changed = true
+    }
+  })
   for (const m of MENU_SETTINGS) {
     const value = edit.menu[m.id]
     if (value !== undefined && value !== current.menu[m.id]) {

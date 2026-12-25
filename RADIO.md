@@ -42,7 +42,10 @@ data, so the image is not a complete SD-card backup. Writing leaves that data as
 
 - The 900 memories, the 50 PMS pairs, the 99 skip-search memories and the 12 home channels, with
   the digital mode of each (analog, DN, VW, AMS).
-- The digital callsign, the opening message and about 45 Setup-menu settings.
+- Names, also of banks, and the opening message have up to 6 characters, all the radio shows; a
+  longer one already stored is kept until it is changed.
+- The digital callsign, the opening message, the password, the 10 DTMF memories, the names of the 24
+  banks and about 45 Setup-menu settings. The channels of each bank are not edited.
 
 **With the cable**
 
