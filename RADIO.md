@@ -51,9 +51,10 @@ data, so the image is not a complete SD-card backup. Writing leaves that data as
 
 The radio has its own USB port, which the computer sees only while the radio is on.
 
-1. Turn the radio off, then hold **AMS** while turning it on: **ADMS** appears. Do this before
-   **every** transfer: a radio that has already sent once sends its memory in another form, which
-   the page refuses.
+1. Turn the radio on and remove the battery while it is still on. Hold **AMS** and restore power (the
+   battery, or an external power supply): **ADMS** appears. Turning the radio on with its power button
+   while holding **AMS** shows **ADMS** too, but the transfer fails. The radio sends its data only
+   once: to read again, remove the power and repeat this step.
 2. Choose the port in the dialog. **On a Mac, read with Firefox**: Chrome, Edge and Opera lose part of
    what this radio sends, and the page then refuses the incomplete memory.
 3. To read, press *Start reading*, then **BAND** on the radio. To write, press **MODE** on the radio

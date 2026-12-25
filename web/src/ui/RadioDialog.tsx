@@ -12,7 +12,6 @@ export type RadioDirection = 'read' | 'write'
 /** The radio's side of the transfer: its steps and protocol. */
 interface Transfer {
   guide: CableGuide
-  baudText: string
   transferSize: number
   read: (port: SerialPort, options: TransferOptions) => Promise<Result<Uint8Array>>
   /** Writes the image this dialog was opened for. */
@@ -181,12 +180,22 @@ export function RadioDialog(props: Props) {
           {!guide.portAfterPrepare && portStep}
           <li>
             <Rich id={guide.prepare} />
+            {guide.prepareWarning && (
+              <p className="warning">
+                <Rich id={guide.prepareWarning} />
+              </p>
+            )}
           </li>
           {guide.portAfterPrepare && portStep}
           <li>
             <Rich id={reading ? guide.startRead : guide.startWrite} />
           </li>
         </ol>
+        {reading && guide.readNote && (
+          <p>
+            <Rich id={guide.readNote} />
+          </p>
+        )}
 
         {phase.kind === 'running' && (
           <div className="transfer" role="status">
@@ -200,9 +209,7 @@ export function RadioDialog(props: Props) {
           </p>
         )}
 
-        <p className="hint">
-          {reading ? t('cable.readHint') : t('cable.writeHint')} {t('cable.baud', { baud: transfer.baudText })}
-        </p>
+        {!reading && <p className="hint">{t('cable.writeHint')}</p>}
 
         <footer>
           <button type="button" onClick={cancel}>

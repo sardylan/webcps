@@ -64,8 +64,12 @@ export interface SettingsPanelProps<I extends ModelImage> {
 export interface CableGuide {
   connect: TextKey
   prepare: TextKey
+  /** A mistake to avoid while preparing the radio. */
+  prepareWarning?: TextKey
   startRead: TextKey
   startWrite: TextKey
+  /** What to know before reading again, below the steps. */
+  readNote?: TextKey
   /** How Windows users get the driver of the cable. */
   windowsDriver: TextKey
   /** Why reading may fail in this browser, or null. */
@@ -81,7 +85,6 @@ export interface CableGuide {
 
 export interface Cable<I extends ModelImage> {
   guide: CableGuide
-  baudText: string
   /** Bytes of a whole transfer, for the progress bar before the first byte arrives. */
   transferSize: number
   read: (port: SerialPort, options: TransferOptions) => Promise<Result<Uint8Array>>

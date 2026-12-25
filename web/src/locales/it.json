@@ -161,7 +161,7 @@
   "cable": {
     "readTitle": "Leggi dalla radio",
     "writeTitle": "Scrivi nella radio",
-    "choosePort": "<strong>Seleziona la porta seriale.</strong> Il browser elenca le porte che vede: scegli quella del cavo.",
+    "choosePort": "<strong>Seleziona la porta seriale.</strong> Il browser elenca le porte seriali disponibili: seleziona quella corretta.",
     "choose": "Seleziona porta…",
     "chooseAnother": "Seleziona un'altra porta…",
     "noPort": "nessuna porta selezionata",
@@ -172,9 +172,7 @@
     "closeOthers": "Chiudi gli altri programmi che potrebbero usare la porta, come quelli di programmazione o APRS.",
     "linux": "<strong>Linux:</strong> il tuo utente deve poter accedere alle porte seriali, di solito facendo parte del gruppo <code>dialout</code> (dopo averlo aggiunto, esci e rientra nella sessione).",
     "progress": "{{done, number}} di {{total, number}} byte",
-    "readHint": "La memoria della radio viene letta solo in questa pagina.",
     "writeHint": "Un'interruzione a metà può lasciare la radio con la memoria incompleta: in quel caso ripeti la scrittura.",
-    "baud": "La porta viene usata a {{baud}}.",
     "stop": "Interrompi",
     "cancel": "Annulla",
     "reading": "Lettura…",

@@ -27,10 +27,12 @@
   },
   "guide": {
     "readWarning": "Su Mac questo browser perde una parte di ciò che la radio invia, quindi la lettura di solito non riesce. Per leggerla usa Firefox.",
-    "connect": "<strong>Collega il cavo.</strong> Inserisci un cavo USB nella porta USB della radio e in questo computer. Spegni la radio.",
-    "prepare": "<strong>Metti la radio in modo clone.</strong> Tieni premuto il tasto <strong>AMS</strong> e, mentre lo tieni premuto, accendi la radio: sul display compare <strong>ADMS</strong>. Spegnila e riaccendila così prima di ogni trasferimento: una radio che ha già inviato una volta invia la memoria in un'altra forma, che la pagina rifiuta.",
-    "startRead": "<strong>Avvia.</strong> Premi <em>prima</em> <strong>Avvia lettura</strong> qui sotto, poi entro un minuto premi <strong>BAND</strong> sulla radio per inviare. Lascia il cavo collegato fino alla fine del trasferimento (circa 20 secondi).",
+    "connect": "<strong>Collega il cavo.</strong> Collega un cavo USB alla radio e al computer.",
+    "prepare": "<strong>Metti la radio in modalità clone.</strong> Accendi la radio, poi togli la batteria mentre è ancora accesa. Tieni premuto il tasto <strong>AMS</strong> e alimenta la radio (rimettendo la batteria o collegando un alimentatore esterno). La radio si avvia in modalità clone e sul display compare <strong>ADMS</strong>.",
+    "prepareWarning": "Non accendere la radio con il suo pulsante tenendo premuto <strong>AMS</strong>: la scritta <strong>ADMS</strong> comparirà ugualmente, ma la programmazione non funzionerà.",
+    "startRead": "<strong>Avvia.</strong> Premi <em>prima</em> <strong>Avvia lettura</strong> qui sotto. Poi, entro un minuto, premi <strong>BAND</strong> sulla radio per avviare il trasferimento dei dati. Attendi fino al completamento della lettura (circa 20 secondi).",
     "startWrite": "<strong>Avvia.</strong> Premi <em>prima</em> <strong>MODE</strong> sulla radio: compare <strong>-WAIT-</strong>. Poi premi <strong>Avvia scrittura</strong> qui sotto. Lascia il cavo collegato fino alla fine del trasferimento (circa 20 secondi).",
+    "readNote": "<strong>La radio può inviare i dati una sola volta.</strong> Se devi leggerli di nuovo, togli l'alimentazione e ripeti dal passo 2.",
     "writeWarning": "I canali di memoria e le impostazioni della radio vengono sostituiti con quelli di questa pagina. Per sicurezza, leggi prima la radio e salva l'immagine."
   },
   "channel": {
@@ -83,11 +85,11 @@
   },
   "error": {
     "notRadio": "La radio ha risposto, ma non come un FT-70D: la sua identificazione non è quella attesa.",
-    "checksum": "La memoria è arrivata in un'altra forma o danneggiata (checksum errato). Spegni la radio, rimettila in modo clone (AMS premuto durante l'accensione), seleziona di nuovo la porta e premi BAND una sola volta.",
+    "checksum": "La memoria è arrivata in un'altra forma o danneggiata (checksum errato). Togli l'alimentazione e ripeti dal passo 2.",
     "stopped": "La radio ha smesso di inviare ({{received, number}} di {{total, number}} byte). Controlla il cavo e riprova.",
     "wholeMemory": "Si può scrivere solo una memoria completa di un FT-70D, con l'identificazione della radio.",
     "refused": "La radio ha rifiutato il trasferimento (risposta {{answer}}). Controlla che sia in attesa di ricevere, poi ripeti la scrittura.",
-    "noAnswer": "La radio non ha risposto. Mettila in modo clone, in attesa di ricevere, poi avvia la scrittura.",
+    "noAnswer": "La radio non ha risposto. Mettila in modalità clone, in attesa di ricevere, poi avvia la scrittura.",
     "noId": "Questa immagine non contiene l'identificazione della radio: leggi prima la radio.",
     "damaged": "l'immagine è danneggiata: il checksum non corrisponde al contenuto.",
     "notImage": "non è un'immagine della memoria di un FT-70D: apri un'immagine letta dalla radio (.img), un file .ft70d o il suo buffer di memoria da 65.216 byte.",
