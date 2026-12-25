@@ -131,7 +131,7 @@ export function RadioDialog(props: Props) {
                   <code>dialout</code> group (log out and in again after adding it).
                 </li>
                 <li>
-                  <strong>Windows:</strong> install the driver of the cable from Yaesu's website; the cable then
+                  <strong>Windows:</strong> {guide.windowsDriver}; the cable then
                   appears as a COM port in the Device Manager.
                 </li>
               </ul>

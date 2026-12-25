@@ -1,5 +1,5 @@
 // Frequencies as the user types and reads them, shared by every radio. Each radio stores them in
-// its own way (codec/<radio>/).
+// its own way (<brand>/<radio>/codec/).
 
 import { fail, ok, type Result } from './result'
 

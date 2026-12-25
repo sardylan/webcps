@@ -1,6 +1,6 @@
 // Setup-menu settings of a radio, each described once: where it is, how its value is stored,
 // and the values it may take. Shared by every radio; each radio lists its own settings
-// (codec/<radio>/).
+// (<brand>/<radio>/codec/).
 
 /** A value the setting may take: `code` is what is stored in its bits. */
 export interface MenuOption {

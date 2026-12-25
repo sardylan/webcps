@@ -30,7 +30,7 @@ export function Home({ brand }: Props) {
           {devices.map((device) => {
             const content = (
               <>
-                <DeviceImage id={device.id} />
+                <DeviceImage shape={device.shape} />
                 <span className="device-name">
                   {device.brand.name} {device.name}
                 </span>

@@ -1,0 +1,46 @@
+// The source follows the addresses of the pages: src/ (home and what every radio shares), src/<brand>/
+// (what the brand's radios share) and src/<brand>/<radio>/.
+
+import { globSync, readFileSync } from 'node:fs'
+import { dirname, join, normalize } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { BRANDS, brandPath, devicePath, DEVICES } from './devices'
+
+const pages: [path: string, script: string, title: string][] = [
+  ['index', '/src/index.tsx', 'WebCPS · '],
+  ...BRANDS.map((b): [string, string, string] => [brandPath(b), `/src/${brandPath(b)}/index.tsx`, `${b.name} radios · WebCPS`]),
+  ...DEVICES.filter((d) => d.status === 'ready').map((d): [string, string, string] => [
+    devicePath(d),
+    `/src/${devicePath(d)}/index.tsx`,
+    `${d.brand.name} ${d.name} editor · WebCPS`,
+  ]),
+]
+
+describe('pages', () => {
+  it.each(pages)('%s.html opens its own script', (path, script, title) => {
+    const html = readFileSync(`${path}.html`, 'utf8')
+    expect(html).toContain(`src="${script}"`)
+    expect(html).toContain(`<title>${title}`)
+    expect(globSync(`.${script}`)).toHaveLength(1)
+  })
+})
+
+/** The brand and radio a source file belongs to; none for what every radio shares. */
+const ownerOf = (file: string): string[] => {
+  const [brand = '', radio = ''] = file.split('/').slice(1)
+  return !BRANDS.some((b) => b.id === brand) ? [] : DEVICES.some((d) => d.brand.id === brand && d.id === radio) ? [brand, radio] : [brand]
+}
+
+describe('source folders', () => {
+  it('import only from their own level and the ones above', () => {
+    const wrong = globSync('src/**/*.{ts,tsx}').flatMap((file) =>
+      [...readFileSync(file, 'utf8').matchAll(/(?:from|import) '(\.[^']*)'/g)]
+        .map(([, target = '']) => normalize(join(dirname(file), target)))
+        // The list of brands is the only shared file that names them.
+        .filter((target) => !(file === 'src/devices.ts' && /^src\/[^/]+\/devices\.ts$/.test(target)))
+        .filter((target) => ownerOf(target).some((part, level) => ownerOf(file)[level] !== part))
+        .map((target) => `${file} imports ${target}`),
+    )
+    expect(wrong).toEqual([])
+  })
+})
