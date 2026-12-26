@@ -4,6 +4,7 @@
 
 import { LIST_COUNT, readChannels } from './channel'
 import { byteAt, CHANNEL_COUNT, numberBytes, originOf, PAGE_SIZE, readNumber, RECORD_LENGTH, ZONE_COUNT, zoneChannels, zoneCount, zonesOffset, type Gd88Image } from './image'
+import { renumberContacts } from './contactOrder'
 import { channelNumber, CURRENT_CHANNEL, SCAN_LISTS } from './lists'
 import { encodeName } from './name'
 import { DIGITAL_APRS, GPS_CHANNEL } from './settings'
@@ -96,7 +97,7 @@ const arrange = (image: Gd88Image, blocks: readonly Block[]): Gd88Image => {
 }
 
 /** The list with an item moved to another place. */
-const moved = <T>(items: readonly T[], from: number, to: number): T[] => {
+export const moved = <T>(items: readonly T[], from: number, to: number): T[] => {
   const rest = items.filter((_, i) => i !== from)
   return [...rest.slice(0, to), ...items.slice(from, from + 1), ...rest.slice(to)]
 }
@@ -176,21 +177,35 @@ export const removeChannel = (image: Gd88Image, zone: number, index: number): Gd
 export const moveChannel = (image: Gd88Image, zone: number, from: number, to: number): Gd88Image =>
   editZone(image, zone, (channels) => moved(channels, from, to))
 
-/** The loaded image, with its lists and settings referring to the channels by the numbers they have in `image`. */
+const aligned = new WeakMap<Gd88Image, { loaded: Gd88Image; result: Gd88Image }>()
+
+/**
+ * The loaded image, with everything in it referring to channels and contacts by the numbers they have in
+ * `image`: what to compare with and to restore from. It is asked for each channel, so the last one is kept.
+ */
 export const renumbered = (loaded: Gd88Image, image: Gd88Image): Gd88Image => {
-  if (!image.origins) {
-    return loaded
+  const kept = aligned.get(image)
+  if (kept?.loaded === loaded) {
+    return kept.result
   }
-  const numbers = new Map(
-    image.origins.flatMap((zone, z) =>
-      zone.flatMap((origin, i): [number, number][] =>
-        origin === null ? [] : [[channelNumber(loaded, origin & 0xffff, origin >>> 16), channelNumber(image, z, i)]],
+  let result = loaded
+  if (image.contactOrigins) {
+    result = renumberContacts(result, new Map(image.contactOrigins.map((origin, i) => [origin, i + 1])))
+  }
+  if (image.origins) {
+    const numbers = new Map(
+      image.origins.flatMap((zone, z) =>
+        zone.flatMap((origin, i): [number, number][] =>
+          origin === null ? [] : [[channelNumber(loaded, origin & 0xffff, origin >>> 16), channelNumber(image, z, i)]],
+        ),
       ),
-    ),
-  )
-  const bytes = loaded.bytes.slice()
-  renumber(bytes, numbers)
-  return { ...loaded, bytes }
+    )
+    const bytes = result.bytes.slice()
+    renumber(bytes, numbers)
+    result = { ...result, bytes }
+  }
+  aligned.set(image, { loaded, result })
+  return result
 }
 
 /** True when zones or channels were added, removed or moved, or a zone has another name. */
@@ -212,7 +227,7 @@ export const restoreZones = (image: Gd88Image, loaded: Gd88Image): Gd88Image => 
   const numbers = new Map(blocksOf(image).flatMap(({ channels }) => channels.map((c) => [c.origin, c.number] as const)))
   return arrange(
     image,
-    blocksOf(loaded).map((block) => ({
+    blocksOf(renumbered(loaded, image)).map((block) => ({
       ...block,
       channels: block.channels.map((c) => ({ ...c, number: numbers.get(c.origin) ?? null })),
     })),

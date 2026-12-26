@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
+import { useMemo, useState } from 'react'
 import { tr } from '../../../i18n'
 import { ChannelTable } from '../../../ui/ChannelTable'
 import { ConfirmDialog } from '../../../ui/ConfirmDialog'
@@ -13,6 +13,7 @@ import {
   moveZone,
   removeChannel,
   removeZone,
+  renumbered,
   USUAL_ZONE_CHANNELS,
   USUAL_ZONES,
 } from '../codec/arrange'
@@ -22,6 +23,7 @@ import { originOf, type Gd88Image } from '../codec/image'
 import { NAME_LENGTH } from '../codec/name'
 import { readZones, renameZone, type Zone } from '../codec/zone'
 import { ChannelEditor } from './ChannelEditor'
+import { useMoveButtons, useReorder } from './reorder'
 import { placeOf, slotLabel, slotOf } from './slots'
 import { viewOf } from './view'
 
@@ -29,45 +31,6 @@ const nameCharacter = (c: string): string | null => (/^[ -~]$/.test(c) ? c : nul
 
 /** The zone shown last, to come back to it from another tab of the editor. */
 let lastZone = 0
-
-/** Items put in another order by dragging one onto another. */
-function useReorder(onMove: (from: number, to: number) => void) {
-  const [from, setFrom] = useState<number | null>(null)
-  const [over, setOver] = useState<number | null>(null)
-  const end = () => {
-    setFrom(null)
-    setOver(null)
-  }
-  const accept = (index: number) => (e: DragEvent) => {
-    if (from !== null) {
-      e.preventDefault()
-      setOver(index)
-    }
-  }
-  return (index: number) => ({
-    draggable: true,
-    'data-drop': from !== null && over === index && from !== index ? (from < index ? 'after' : 'before') : undefined,
-    onDragStart: (e: DragEvent) => {
-      e.dataTransfer.effectAllowed = 'move'
-      // Firefox drags nothing without data.
-      e.dataTransfer.setData('text/plain', '')
-      setFrom(index)
-    },
-    // Both are needed for a drop to be accepted.
-    onDragEnter: accept(index),
-    onDragOver: accept(index),
-    onDrop: (e: DragEvent) => {
-      if (from !== null) {
-        e.preventDefault()
-        if (from !== index) {
-          onMove(from, index)
-        }
-        end()
-      }
-    },
-    onDragEnd: end,
-  })
-}
 
 /** The name of a zone, stored while it is typed; an empty one is not. */
 function ZoneName({ zone, onRename }: { zone: Zone; onRename: (name: string) => void }) {
@@ -111,21 +74,8 @@ export function ZonesPanel({ image, loaded, changed, onSave, onRevert }: Setting
   const [chosen, setChosen] = useState(lastZone)
   const [editing, setEditing] = useState<number | null>(null)
   const [asked, setAsked] = useState<Asked | null>(null)
-  /** The id of the button to focus once a channel moved: it moves with its channel. */
-  const focus = useRef<string | null>(null)
   const current = Math.min(chosen, zones.length - 1)
   const zone = zones[current]
-
-  useEffect(() => {
-    const id = focus.current
-    focus.current = null
-    if (id !== null) {
-      const button = document.getElementById(id) as HTMLButtonElement | null
-      // At the end of the list only the other button works.
-      const other = document.getElementById(id.startsWith('up') ? id.replace('up', 'down') : id.replace('down', 'up'))
-      ;(button?.disabled ? other : button)?.focus()
-    }
-  }, [image])
 
   const show = (index: number) => {
     lastZone = index
@@ -144,38 +94,16 @@ export function ZonesPanel({ image, loaded, changed, onSave, onRevert }: Setting
     const contacts = new Map(readContacts(image).map((c) => [c.id, c.name]))
     return current < 0 ? [] : readChannels(image, current).map((channel, i) => viewOf(channel, slotOf(current, i), contacts))
   }, [image, current])
-  const changedRows = new Set(rows.map((c) => c.slot).filter((slot) => isChanged(loaded, image, placeOf(slot).zone, placeOf(slot).index)))
+  const changedRows = new Set(rows.map((c) => c.slot).filter((slot) => isChanged(renumbered(loaded, image), image, placeOf(slot).zone, placeOf(slot).index)))
   const full = channelTotal(image) >= MAX_CHANNELS
 
-  const step = (index: number, by: 1 | -1) => {
-    focus.current = `${by < 0 ? 'up' : 'down'}-${index + by}`
-    placeChannel(index, index + by)
-  }
+  const moveButtons = useMoveButtons(rows.length, placeChannel)
   const actions = (slot: number) => {
     const { index } = placeOf(slot)
     const channel = slotLabel(slot)
     return (
       <span className="row-actions">
-        <button
-          type="button"
-          id={`up-${index}`}
-          disabled={index === 0}
-          title={tr('radioddity/gd88:zones.up', { channel })}
-          aria-label={tr('radioddity/gd88:zones.up', { channel })}
-          onClick={() => step(index, -1)}
-        >
-          ↑
-        </button>
-        <button
-          type="button"
-          id={`down-${index}`}
-          disabled={index === rows.length - 1}
-          title={tr('radioddity/gd88:zones.down', { channel })}
-          aria-label={tr('radioddity/gd88:zones.down', { channel })}
-          onClick={() => step(index, 1)}
-        >
-          ↓
-        </button>
+        {moveButtons(index, channel)}
         <button
           type="button"
           disabled={rows.length === 1}
@@ -201,7 +129,7 @@ export function ZonesPanel({ image, loaded, changed, onSave, onRevert }: Setting
       <div className="tabs sub" role="tablist" aria-label={tr('radioddity/gd88:zones.zones')}>
         {zones.map(({ index, name, channelCount }) => (
           // The wrapper is dragged: Firefox does not drag buttons.
-          <span key={index} role="presentation" {...zoneDrag(index)}>
+          <span key={index} role="presentation" {...zoneDrag.handle(index)} {...zoneDrag.target(index)}>
             <button
               type="button"
               role="tab"
@@ -296,7 +224,7 @@ export function ZonesPanel({ image, loaded, changed, onSave, onRevert }: Setting
           slotLabel={slotLabel}
           onEdit={setEditing}
           actions={actions}
-          rowProps={(slot) => channelDrag(placeOf(slot).index)}
+          rowProps={(slot) => ({ ...channelDrag.handle(placeOf(slot).index), ...channelDrag.target(placeOf(slot).index) })}
         />
         <div className="toolbar below">
           <button
@@ -324,7 +252,7 @@ export function ZonesPanel({ image, loaded, changed, onSave, onRevert }: Setting
             setEditing(null)
           }}
           onRevert={() => {
-            onSave(restoreChannel(image, loaded, placeOf(editing).zone, placeOf(editing).index))
+            onSave(restoreChannel(image, renumbered(loaded, image), placeOf(editing).zone, placeOf(editing).index))
             setEditing(null)
           }}
           onClose={() => setEditing(null)}

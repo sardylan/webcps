@@ -83,7 +83,8 @@ names and order of the values follow the open-source CHIRP driver.
 
 - *Radio info*: name and DMR ID of the radio; model, firmware and serial number are shown.
 - *Settings*: radio, buttons, APRS, DMR, other and menu settings.
-- *Contacts*: name, DMR ID and type of the existing ones.
+- *Contacts*: name, DMR ID, type and order of the existing ones. Channels and RX groups follow a contact that is
+  moved.
 - *RX groups & lists*: name and members of RX groups and scan lists, and new ones.
 - *Zones & channels*: zones and channels can be added, removed, renamed and moved, by dragging them or with
   buttons. Scan lists, GPS and APRS keep referring to the same channels. A zone has at least one channel, and

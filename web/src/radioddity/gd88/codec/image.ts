@@ -27,6 +27,8 @@ export interface Gd88Image {
    * loaded from (zone + channel x 0x10000, from 0), or null for a new one. Missing while all are in place.
    */
   origins?: readonly (readonly (number | null)[])[]
+  /** Once contacts were moved: for each one, the number it was loaded with. */
+  contactOrigins?: readonly number[]
 }
 
 /** One of these is in the model or firmware of a GD-88; radios of the same family have others. */

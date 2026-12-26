@@ -438,7 +438,13 @@
     "type": "Type",
     "nameOf": "Name of contact {{number}}",
     "dmrIdOf": "DMR ID of contact {{number}}",
-    "typeOf": "Type of contact {{number}}"
+    "typeOf": "Type of contact {{number}}",
+    "order": "Order",
+    "drag": "Drag to move this contact"
+  },
+  "move": {
+    "up": "Move {{item}} up",
+    "down": "Move {{item}} down"
   },
   "contactType": {
     "group": "Group",
@@ -490,8 +496,6 @@
     "removeText_one": "Its {{count}} channel is removed too, also from the scan lists.",
     "removeText_other": "Its {{count}} channels are removed too, also from the scan lists.",
     "addChannel": "Add channel",
-    "up": "Move {{channel}} up",
-    "down": "Move {{channel}} down",
     "removeChannel": "Remove {{channel}}",
     "removeChannelTitle": "Remove the channel {{channel}} {{name}}?",
     "removeChannelText": "It is removed from the scan lists too.",

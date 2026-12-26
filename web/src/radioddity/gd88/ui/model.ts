@@ -7,7 +7,8 @@ import type { PanelTab, RadioModel, SettingsPanelProps, TextKey } from '../../..
 import { GD88 } from '../../devices'
 import { renumbered, restoreZones, zonesChanged } from '../codec/arrange'
 import { isChanged, readChannels, restoreChannel } from '../codec/channel'
-import { contactsChanged, readContacts, restoreContacts } from '../codec/contact'
+import { contactsChanged, readContacts } from '../codec/contact'
+import { restoreAllContacts } from '../codec/contactOrder'
 import { loadImage, PAGE_SIZE, type Gd88Image } from '../codec/image'
 import { listsChanged, restoreLists, RX_GROUPS, SCAN_LISTS } from '../codec/lists'
 import { restoreSettings, SETTINGS_TABS, settingsChanged, type SettingsTab } from '../codec/settings'
@@ -66,15 +67,15 @@ export const gd88: RadioModel<Gd88Image> = {
     const contacts = new Map(readContacts(image).map((c) => [c.id, c.name]))
     return readZones(image).flatMap((zone) => readChannels(image, zone.index).map((c, i) => viewOf(c, slotOf(zone.index, i), contacts)))
   },
-  isChanged: (loaded, image, slot) => isChanged(loaded, image, placeOf(slot).zone, placeOf(slot).index),
+  isChanged: (loaded, image, slot) => isChanged(renumbered(loaded, image), image, placeOf(slot).zone, placeOf(slot).index),
   setEnabled: (image) => image,
-  restoreChannel: (image, loaded, slot) => restoreChannel(image, loaded, placeOf(slot).zone, placeOf(slot).index),
+  restoreChannel: (image, loaded, slot) => restoreChannel(image, renumbered(loaded, image), placeOf(slot).zone, placeOf(slot).index),
   ChannelDialog,
 
   panels: [
     settingsTab('radio-info', 'radioddity/gd88:tab.info', ['device'], RadioInfo),
     settingsTab('settings', 'radioddity/gd88:tab.settings', SETTINGS_TABS, Settings),
-    { id: 'contacts', label: 'radioddity/gd88:tab.contacts', changed: contactsChanged, restore: restoreContacts, Panel: Contacts },
+    { id: 'contacts', label: 'radioddity/gd88:tab.contacts', changed: contactsChanged, restore: restoreAllContacts, Panel: Contacts },
     {
       id: 'lists',
       label: 'radioddity/gd88:tab.lists',

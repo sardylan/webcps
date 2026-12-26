@@ -438,7 +438,13 @@
     "type": "Tipo",
     "nameOf": "Nome del contatto {{number}}",
     "dmrIdOf": "ID DMR del contatto {{number}}",
-    "typeOf": "Tipo del contatto {{number}}"
+    "typeOf": "Tipo del contatto {{number}}",
+    "order": "Ordine",
+    "drag": "Trascina per spostare questo contatto"
+  },
+  "move": {
+    "up": "Sposta {{item}} in su",
+    "down": "Sposta {{item}} in giù"
   },
   "contactType": {
     "group": "Gruppo",
@@ -490,8 +496,6 @@
     "removeText_one": "Viene rimosso anche il suo {{count}} canale, anche dalle liste di scansione.",
     "removeText_other": "Vengono rimossi anche i suoi {{count}} canali, anche dalle liste di scansione.",
     "addChannel": "Aggiungi canale",
-    "up": "Sposta {{channel}} in su",
-    "down": "Sposta {{channel}} in giù",
     "removeChannel": "Rimuovi {{channel}}",
     "removeChannelTitle": "Rimuovere il canale {{channel}} {{name}}?",
     "removeChannelText": "Viene rimosso anche dalle liste di scansione.",

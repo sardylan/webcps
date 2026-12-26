@@ -346,7 +346,7 @@ table.channels {
   box-shadow: 3px 0 0 var(--accent);
 }
 
-.channels tr[draggable] {
+.channels [draggable] {
   cursor: grab;
 }
 
