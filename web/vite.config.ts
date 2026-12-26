@@ -50,6 +50,8 @@ export default defineConfig({
   // Several pages: an unknown address is an error, not the home page.
   appType: 'mpa',
   build: {
+    // Small pictures stay files: the site's security policy allows no picture written inside the code.
+    assetsInlineLimit: 0,
     rolldownOptions: { input: PAGES },
   },
   // The dev server listens on every address, so the page can be opened from other computers.
