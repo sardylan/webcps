@@ -13,6 +13,17 @@ export const parseMhz = (text: string): Result<number> => {
   return ok(Number(whole) * 1_000_000 + Number(fraction.padEnd(6, '0')))
 }
 
+/** Parses a frequency, or a shift from another one when it starts with + or - ("-0.6", "+7.6"). */
+export const parseMhzFrom = (text: string, fromHz: number): Result<number> => {
+  const [, sign, shift = ''] = /^([+-])(.*)$/.exec(text.trim()) ?? []
+  if (!sign) {
+    return parseMhz(text)
+  }
+  const hz = parseMhz(shift)
+  const sum = hz.ok ? fromHz + (sign === '-' ? -hz.value : hz.value) : -1
+  return sum >= 0 ? ok(sum) : fail('error.typeMhz')
+}
+
 /**
  * Formats a frequency in MHz: 4 decimals, or 5 when the fine offset needs them
  * (145.00625, 118.00833).

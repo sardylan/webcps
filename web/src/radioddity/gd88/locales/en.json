@@ -57,6 +57,7 @@
     "doubleSlotTitle": "Switched off, the channel works in DMR simplex mode",
     "policy": "Transmit when",
     "number": "Number {{number}}",
+    "shiftHint": "Or a shift from RX in MHz: -0.6 or +7.6.",
     "kept": "Other bits of the channel (alarm, relay, encryption, APRS channel) are kept as they are in the file."
   },
   "error": {

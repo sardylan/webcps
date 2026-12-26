@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { formatMhz, parseMhz } from '../../../codec/frequency'
-import { message, type Label, type Message } from '../../../codec/result'
+import { formatMhz, parseMhz, parseMhzFrom } from '../../../codec/frequency'
+import { message, ok, type Label, type Message } from '../../../codec/result'
 import { textOf, tr } from '../../../i18n'
-import { filteredInput, fitDecimal, fitText } from '../../../ui/fields'
+import { filteredInput, fitDecimal, fitShift, fitText } from '../../../ui/fields'
 import type { ChannelDialogProps } from '../../../ui/model'
 import {
   CHANNEL_TYPES,
@@ -44,20 +44,31 @@ export function ChannelEditor({ image, slot, changed, onSave, onRevert, onClose 
 
   const set = (change: Partial<typeof form>) => setForm((f) => ({ ...f, ...change }))
 
+  // A frequency not retyped is kept as stored, also when it has more digits than shown.
+  const readRx = () => (form.rx === formatMhz(stored.rxHz) ? ok(stored.rxHz) : parseMhz(form.rx))
+  const readTx = () => {
+    const rxHz = readRx()
+    return form.tx === formatMhz(stored.txHz) ? ok(stored.txHz) : parseMhzFrom(form.tx, rxHz.ok ? rxHz.value : Number.NaN)
+  }
+
+  /** Replaces a shift typed as the TX frequency with the frequency it gives. */
+  const applyShift = () => {
+    const txHz = readTx()
+    if (/^[+-]/.test(form.tx) && txHz.ok) {
+      set({ tx: formatMhz(txHz.value) })
+    }
+  }
+
   const save = () => {
-    const { rx, tx, ...rest } = form
-    // A frequency not retyped is kept as stored, also when it has more digits than shown.
-    const [rxHz, txHz] = (
-      [
-        [rx, stored.rxHz],
-        [tx, stored.txHz],
-      ] as const
-    ).map(([typed, hz]) => (typed === formatMhz(hz) ? { ok: true as const, value: hz } : parseMhz(typed)))
-    const channel: Channel = { ...rest, rxHz: rxHz?.ok ? rxHz.value : 0, txHz: txHz?.ok ? txHz.value : 0 }
+    applyShift()
+    const { rx: _rx, tx: _tx, ...rest } = form
+    const rxHz = readRx()
+    const txHz = readTx()
+    const channel: Channel = { ...rest, rxHz: rxHz.ok ? rxHz.value : 0, txHz: txHz.ok ? txHz.value : 0 }
     const found = {
       ...validateChannel(image, channel, stored),
-      ...(rxHz && !rxHz.ok && { rxHz: rxHz.error }),
-      ...(txHz && !txHz.ok && { txHz: txHz.error }),
+      ...(!rxHz.ok && { rxHz: rxHz.error }),
+      ...(!txHz.ok && { txHz: txHz.error }),
     }
     const result = Object.keys(found).length === 0 ? writeChannel(image, zone, index, channel) : null
     if (result?.ok) {
@@ -179,7 +190,9 @@ export function ChannelEditor({ image, slot, changed, onSave, onRevert, onClose 
           </label>
           <label>
             {tr('channel.tx')}
-            <input value={form.tx} inputMode="decimal" onChange={filteredInput(fitDecimal, (tx) => set({ tx }))} />
+            {/* No inputMode: the decimal keyboard of some phones has no + and -. */}
+            <input value={form.tx} onChange={filteredInput(fitShift, (tx) => set({ tx }))} onBlur={applyShift} autoComplete="off" />
+            <span className="hint">{tr('radioddity/gd88:channel.shiftHint')}</span>
             {fieldError('txHz')}
           </label>
           <label>

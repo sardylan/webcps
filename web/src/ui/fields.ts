@@ -60,3 +60,10 @@ export const fitDecimal = (value: string, caret: number): Fitted => {
   })
   return { text, caret: kept }
 }
+
+/** The same, with a + or - allowed at the start, for a shift from another frequency. */
+export const fitShift = (value: string, caret: number): Fitted => {
+  const sign = /^[+-]/.exec(value)?.[0] ?? ''
+  const { text, caret: kept } = fitDecimal(value, caret)
+  return { text: sign + text, caret: kept + (caret > 0 ? sign.length : 0) }
+}

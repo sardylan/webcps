@@ -57,6 +57,7 @@
     "doubleSlotTitle": "Se disattivato, il canale funziona in DMR simplex",
     "policy": "Trasmetti quando",
     "number": "Numero {{number}}",
+    "shiftHint": "O uno scostamento dall'RX in MHz: -0.6 o +7.6.",
     "kept": "Gli altri bit del canale (allarme, relay, cifratura, canale APRS) restano come sono nel file."
   },
   "error": {
