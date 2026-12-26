@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BRANDS, devicePath, type Brand } from '../devices'
+import { BRANDS, devicePath, OPEN_DEVICES, type Brand } from '../devices'
 import { deviceText } from '../i18n'
 import { browserSerialSupport } from '../serial/support'
+import { BetaTag } from './BetaTag'
 import { DeviceImage } from './DeviceImage'
 import { LanguageSwitch } from './LanguageSwitch'
 import { RadioSearch } from './RadioSearch'
@@ -71,14 +72,16 @@ export function Home({ initialBrand }: Props) {
             const content = (
               <>
                 <DeviceImage shape={device.shape} />
-                <span className="device-name">{deviceLabel(device)}</span>
+                <span className="device-name">
+                  {deviceLabel(device)} <BetaTag device={device} />
+                </span>
                 <span className="device-kind">{deviceText(device, 'kind')}</span>
                 <span className="device-summary">{deviceText(device, 'summary')}</span>
               </>
             )
             return (
               <li key={device.id}>
-                {device.status === 'ready' ? (
+                {OPEN_DEVICES.includes(device) ? (
                   <a className={`device ${device.id === last ? 'last' : ''}`} href={`./${devicePath(device)}`}>
                     {content}
                     {device.id === last && <span className="device-badge">{t('home.lastUsed')}</span>}

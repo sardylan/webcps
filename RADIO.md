@@ -4,7 +4,7 @@
 |-------|-------|------|-------|-------|------|
 | Yaesu | [FTM-100D](#yaesu-ftm-100d) | mobile, dual band, C4FM | read and write | `.dat` (SD-card backup) | `/yaesu/ftm100d` |
 | Yaesu | [FT-70D](#yaesu-ft-70d) | handheld, dual band, C4FM | read and write | `.img`, `.ft70d` | `/yaesu/ft70d` |
-| Radioddity | [GD-88](#radioddity-gd-88) | handheld, dual band, DMR | read only | `.bin` | `/radioddity/gd88` |
+| Radioddity | [GD-88](#radioddity-gd-88) (beta) | handheld, dual band, DMR | read only | `.bin` | `/radioddity/gd88` |
 
 The transfers of the Yaesu radios were checked on a real radio, reading and writing. The cable needs
 Chrome, Edge, Opera or Firefox on a computer; files work in any modern browser.
@@ -78,6 +78,8 @@ page warns, but it cannot check the radio that is about to receive.
 names and order of the values follow the open-source CHIRP driver.
 
 ## Radioddity GD-88
+
+This radio is in **beta**: it is not stable yet. Keep a copy of the memory read from the radio.
 
 **What can be edited:**
 

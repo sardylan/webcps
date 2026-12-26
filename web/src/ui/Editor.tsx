@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { brandPath } from '../devices'
 import { textOf, tr } from '../i18n'
 import { browserSerialSupport } from '../serial/support'
+import { BetaTag } from './BetaTag'
 import { ChannelTable } from './ChannelTable'
 import { ConfirmDialog } from './ConfirmDialog'
 import { downloadFile } from './download'
@@ -225,7 +226,9 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
           >
             ← {brand.name}
           </a>
-          <h1>{t('editor.heading', { radio: name })}</h1>
+          <h1>
+            {t('editor.heading', { radio: name })} <BetaTag device={model.device} />
+          </h1>
         </div>
         <div className="actions">
           <div className="group" role="group" aria-label={t('editor.fileGroup')}>

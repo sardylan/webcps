@@ -1034,6 +1034,15 @@ a.device:focus-visible {
   margin-top: 0.4rem;
 }
 
+.beta-tag {
+  font-size: 0.75rem;
+  font-weight: 600;
+  vertical-align: middle;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0.05rem 0.5rem;
+}
+
 .device-badge {
   position: absolute;
   top: 0.8rem;

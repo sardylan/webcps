@@ -4,12 +4,12 @@
 import { globSync, readFileSync } from 'node:fs'
 import { dirname, join, normalize } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { BRANDS, brandPath, devicePath, DEVICES } from './devices'
+import { BRANDS, brandPath, devicePath, DEVICES, OPEN_DEVICES } from './devices'
 
 const pages: [path: string, script: string, title: string][] = [
   ['index', '/src/index.tsx', 'WebCPS · '],
   ...BRANDS.map((b): [string, string, string] => [brandPath(b), `/src/${brandPath(b)}/index.tsx`, `${b.name} radios · WebCPS`]),
-  ...DEVICES.filter((d) => d.status === 'ready').map((d): [string, string, string] => [
+  ...OPEN_DEVICES.map((d): [string, string, string] => [
     devicePath(d),
     `/src/${devicePath(d)}/index.tsx`,
     `${d.brand.name} ${d.name} editor · WebCPS`,

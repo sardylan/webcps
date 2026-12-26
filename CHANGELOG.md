@@ -8,7 +8,7 @@ What changes for the users of WebCPS, newest version first. Versions follow
 
 ### Added
 
-- Radioddity GD-88: read the radio using the programming cable, open and save its .bin files, and change its channels, contacts, RX groups, scan lists and settings, add, remove and reorder its zones and channels, and reorder its contacts. Writing this memory to the radio is not available yet.
+- Radioddity GD-88, in beta: read the radio using the programming cable, open and save its .bin files, and change its channels, contacts, RX groups, scan lists and settings, add, remove and reorder its zones and channels, and reorder its contacts. Writing this memory to the radio is not available yet.
 - Radioddity GD-88: the TX frequency of a channel can be typed as a shift from the RX one, such as -0.6 or +7.6.
 - Radioddity GD-88: the APRS symbol can be chosen by its picture, besides typing its two characters.
 - Radioddity GD-88: a page for the startup image, to read it from the radio, save it as PNG, and write another picture. Writing was not tried on a real radio yet.

@@ -19,6 +19,8 @@
     "suggestions": "Suggerimenti"
   },
   "site": {
+    "beta": "beta",
+    "betaTitle": "Non ancora stabile: conserva una copia di ciò che leggi dalla radio.",
     "home": "Pagina iniziale",
     "private": "Nessun dato viene caricato online: tutto viene elaborato localmente nel browser.",
     "filesStay": "I dati restano nel browser.",

@@ -1,10 +1,12 @@
 import { useEffect, type ReactNode } from 'react'
 import type { Message } from '../../../codec/result'
+import { GD88 } from '../../devices'
 import { textOf, tr } from '../../../i18n'
 import type { SerialSupport } from '../../../serial/support'
 import { OpenFileIcon, ReadRadioIcon, SaveFileIcon, WriteRadioIcon } from '../../../ui/icons'
 import { LanguageSwitch } from '../../../ui/LanguageSwitch'
 import { SiteFooter } from '../../../ui/SiteFooter'
+import { BetaTag } from '../../../ui/BetaTag'
 import { SiteTitle } from '../../../ui/SiteTitle'
 
 export interface PartNotice {
@@ -59,7 +61,9 @@ export function PartPage({ heading, busy, notice, serial, file, readTitle, onRea
           <a className="button" href="gd88" title={tr('radioddity/gd88:part.back')}>
             ← {tr('radioddity/gd88:part.backLink')}
           </a>
-          <h1>{heading}</h1>
+          <h1>
+            {heading} <BetaTag device={GD88} />
+          </h1>
         </div>
         <div className="actions">
           <div className="group" role="group" aria-label={tr('editor.fileGroup')}>
