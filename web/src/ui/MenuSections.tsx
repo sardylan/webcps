@@ -48,13 +48,14 @@ export function MenuSections({ settings, values, errors, onChange }: Props) {
 /** The control of a menu setting: a list of its options, or a number field. */
 function menuControl(m: MenuSetting, text: string, onChange: (text: string) => void): ReactNode {
   if (m.values.kind === 'number') {
+    const digits = Math.max(3, String(m.values.max).length)
     return (
       <span className="number">
         <input
           id={`menu-${m.id}`}
           inputMode="numeric"
           value={text}
-          onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 3))}
+          onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, digits))}
         />{' '}
         <span className="muted">
           {m.values.min}–{m.values.max} {m.values.unit}

@@ -1,6 +1,7 @@
 // The brands and radios the application knows, shown on the home page. Each brand lists its own in
 // <brand>/devices.ts.
 
+import { RADIODDITY, RADIODDITY_DEVICES } from './radioddity/devices.ts'
 import { YAESU, YAESU_DEVICES } from './yaesu/devices.ts'
 
 export interface Brand {
@@ -10,10 +11,10 @@ export interface Brand {
 }
 
 /**
- * A radio is `ready` when its image can be loaded and edited, `planned` while its format is
- * still being worked out (it is listed but cannot be opened).
+ * A radio is `ready` when its image can be loaded and edited, `beta` when it can but is not stable
+ * yet, `planned` while its format is still being worked out (it is listed but cannot be opened).
  */
-export type DeviceStatus = 'ready' | 'planned'
+export type DeviceStatus = 'ready' | 'beta' | 'planned'
 
 /** Its description is in the brand's texts (<brand>/locales), under its id. */
 export interface Device {
@@ -27,9 +28,12 @@ export interface Device {
   status: DeviceStatus
 }
 
-export const BRANDS: readonly Brand[] = [YAESU]
+export const BRANDS: readonly Brand[] = [YAESU, RADIODDITY]
 
-export const DEVICES: readonly Device[] = [...YAESU_DEVICES]
+export const DEVICES: readonly Device[] = [...YAESU_DEVICES, ...RADIODDITY_DEVICES]
+
+/** The radios that have a page. */
+export const OPEN_DEVICES: readonly Device[] = DEVICES.filter((d) => d.status !== 'planned')
 
 export const deviceById = (id: unknown): Device | undefined => DEVICES.find((d) => d.id === id)
 

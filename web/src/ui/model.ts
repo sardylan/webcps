@@ -4,7 +4,7 @@
 // a function returns is the text itself.
 
 import type { ComponentType } from 'react'
-import type { Result } from '../codec/result'
+import type { Label, Result } from '../codec/result'
 import type { Device } from '../devices'
 import type { TransferOptions } from '../serial/port'
 import type { SerialSupport } from '../serial/support'
@@ -34,10 +34,10 @@ export interface ChannelView {
   mode: string
 }
 
-/** A group of slots with its own tab, for example a side of the radio or the PMS memories. */
+/** A group of slots with its own tab, for example a side of the radio, the PMS memories or a zone. */
 export interface ChannelTab {
   id: string
-  label: TextKey
+  label: Label
 }
 
 export interface ChannelDialogProps<I extends ModelImage> {
@@ -52,12 +52,26 @@ export interface ChannelDialogProps<I extends ModelImage> {
 
 export interface SettingsPanelProps<I extends ModelImage> {
   image: I
+  /** The image as it was opened or read, to compare with. */
+  loaded: I
   /** True when the settings differ from the loaded image. */
   changed: boolean
   onSave: (image: I) => void
   /** Tells whether the form holds settings typed but not saved into the image. */
   onTyped: (typed: boolean) => void
   onRevert: () => void
+}
+
+/** A tab with settings of the radio. */
+export interface PanelTab<I extends ModelImage> {
+  /** Not the id of a channel tab. */
+  id: string
+  label: TextKey
+  /** Why this image holds none of them, or null when it does. */
+  missing?: (image: I) => string | null
+  changed: (a: I, b: I) => boolean
+  restore: (image: I, source: I) => I
+  Panel: ComponentType<SettingsPanelProps<I>>
 }
 
 /** The texts of the cable dialog, which may hold formatting (Rich.tsx); each radio is started in its own way. */
@@ -67,7 +81,8 @@ export interface CableGuide {
   /** A mistake to avoid while preparing the radio. */
   prepareWarning?: TextKey
   startRead: TextKey
-  startWrite: TextKey
+  /** For a radio that can be written. */
+  startWrite?: TextKey
   /** What to know before reading again, below the steps. */
   readNote?: TextKey
   /** How Windows users get the driver of the cable. */
@@ -75,7 +90,7 @@ export interface CableGuide {
   /** Why reading may fail in this browser, or null. */
   readWarning?: TextKey | null
   /** What writing replaces, and what the radio keeps. */
-  writeWarning: TextKey
+  writeWarning?: TextKey
   /**
    * The radio's USB port exists only while the radio is on: the port is then chosen after the
    * radio is put in clone mode.
@@ -88,7 +103,8 @@ export interface Cable<I extends ModelImage> {
   /** Bytes of a whole transfer, for the progress bar before the first byte arrives. */
   transferSize: number
   read: (port: SerialPort, options: TransferOptions) => Promise<Result<Uint8Array>>
-  write: (port: SerialPort, image: I, options: TransferOptions) => Promise<Result<void>>
+  /** Missing while the page cannot write to this radio. */
+  write?: (port: SerialPort, image: I, options: TransferOptions) => Promise<Result<void>>
   /** Wraps what the radio sent as an image. */
   fromRadio: (bytes: Uint8Array) => Result<I>
   /** Shown once an image was read. */
@@ -114,6 +130,8 @@ export interface RadioModel<I extends ModelImage> {
   device: Device
   /** File types offered by the file chooser. */
   accept: string
+  /** Pages of their own for other memories of the radio, by their address beside this one; they open in a new tab. */
+  links?: readonly { label: TextKey; title: TextKey; path: string }[]
   load: (fileName: string, bytes: Uint8Array) => Result<I>
   /** Shown once a file was loaded. */
   loadedNotice: (image: I) => string
@@ -123,8 +141,8 @@ export interface RadioModel<I extends ModelImage> {
   /** Shown once a file was saved; `what` lists the changes. */
   exportedNotice: (name: string, what: string) => string
 
-  tabs: readonly ChannelTab[]
-  slotCount: number
+  /** Empty for a radio that shows its channels in a panel of its own. */
+  tabs: (image: I) => readonly ChannelTab[]
   tabOf: (slot: number) => string
   slotLabel: (slot: number) => string
   channels: (image: I) => ChannelView[]
@@ -133,13 +151,8 @@ export interface RadioModel<I extends ModelImage> {
   restoreChannel: (image: I, source: I, slot: number) => I
   ChannelDialog: ComponentType<ChannelDialogProps<I>>
 
-  settings: {
-    /** Why this image holds no settings, or null when it does. */
-    missing: (image: I) => string | null
-    changed: (a: I, b: I) => boolean
-    restore: (image: I, source: I) => I
-    Panel: ComponentType<SettingsPanelProps<I>>
-  }
+  /** The tabs that are not lists of channels: the radio's settings. */
+  panels: readonly PanelTab<I>[]
 
   cable: Cable<I>
 }

@@ -1,3 +1,4 @@
+import type { HTMLAttributes, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatMhz } from '../codec/frequency'
 import type { ChannelView } from './model'
@@ -7,16 +8,20 @@ interface Props {
   changed: ReadonlySet<number>
   slotLabel: (slot: number) => string
   onEdit: (slot: number) => void
-  onToggle: (slot: number, enabled: boolean) => void
+  /** Missing for a radio whose channels cannot be switched off. */
+  onToggle?: (slot: number, enabled: boolean) => void
+  /** What else can be done with a channel, at the end of its row. */
+  actions?: (slot: number) => ReactNode
+  rowProps?: (slot: number) => HTMLAttributes<HTMLTableRowElement>
 }
 
-export function ChannelTable({ rows, changed, slotLabel, onEdit, onToggle }: Props) {
+export function ChannelTable({ rows, changed, slotLabel, onEdit, onToggle, actions, rowProps }: Props) {
   const { t } = useTranslation()
   return (
     <table className="channels">
       <thead>
         <tr>
-          <th scope="col">{t('channels.on')}</th>
+          {onToggle && <th scope="col">{t('channels.on')}</th>}
           <th scope="col">{t('channels.channel')}</th>
           <th scope="col">{t('channels.name')}</th>
           <th scope="col" className="num">
@@ -28,20 +33,23 @@ export function ChannelTable({ rows, changed, slotLabel, onEdit, onToggle }: Pro
           <th scope="col">{t('channels.skip')}</th>
           <th scope="col">{t('channels.step')}</th>
           <th scope="col">{t('channels.mode')}</th>
+          {actions && <th scope="col">{t('channels.actions')}</th>}
         </tr>
       </thead>
       <tbody>
         {rows.map((c) => (
-          <tr key={c.slot} className={[c.used ? '' : 'disabled', changed.has(c.slot) ? 'changed' : ''].join(' ')}>
-            <td>
-              <input
-                type="checkbox"
-                checked={c.used}
-                disabled={c.fixed}
-                aria-label={t('channels.enabled', { channel: slotLabel(c.slot) })}
-                onChange={(e) => onToggle(c.slot, e.target.checked)}
-              />
-            </td>
+          <tr key={c.slot} {...rowProps?.(c.slot)} className={[c.used ? '' : 'disabled', changed.has(c.slot) ? 'changed' : ''].join(' ')}>
+            {onToggle && (
+              <td>
+                <input
+                  type="checkbox"
+                  checked={c.used}
+                  disabled={c.fixed}
+                  aria-label={t('channels.enabled', { channel: slotLabel(c.slot) })}
+                  onChange={(e) => onToggle(c.slot, e.target.checked)}
+                />
+              </td>
+            )}
             <th scope="row">
               <button type="button" className="link" onClick={() => onEdit(c.slot)}>
                 {slotLabel(c.slot)}
@@ -56,6 +64,7 @@ export function ChannelTable({ rows, changed, slotLabel, onEdit, onToggle }: Pro
             <td>{c.skip}</td>
             <td>{c.step}</td>
             <td>{c.mode}</td>
+            {actions && <td>{actions(c.slot)}</td>}
           </tr>
         ))}
       </tbody>

@@ -234,7 +234,7 @@ main {
   margin-bottom: 0.75rem;
 }
 
-.toolbar label {
+.toolbar label:not(.button) {
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
@@ -303,6 +303,7 @@ table.channels {
 
 .tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
   border-bottom: 1px solid var(--border);
   margin-bottom: 0.75rem;
@@ -330,6 +331,71 @@ table.channels {
   font-size: 0.8rem;
   margin-left: 0.35rem;
   color: var(--muted);
+}
+
+.tabs.sub button {
+  padding: 0.35rem 0.8rem;
+  font-size: 0.9rem;
+}
+
+.tabs.sub [data-drop='before'] {
+  box-shadow: -3px 0 0 var(--accent);
+}
+
+.tabs.sub [data-drop='after'] {
+  box-shadow: 3px 0 0 var(--accent);
+}
+
+.channels [draggable] {
+  cursor: grab;
+}
+
+.channels tr[data-drop='before'] > * {
+  border-top: 3px solid var(--accent);
+}
+
+.channels tr[data-drop='after'] > * {
+  border-bottom: 3px solid var(--accent);
+}
+
+.row-actions {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.row-actions button {
+  padding: 0.1rem 0.5rem;
+}
+
+.toolbar.below {
+  margin-top: 0.75rem;
+  align-items: center;
+}
+
+.toolbar.below .count-line {
+  margin: 0;
+}
+
+.startup-image {
+  margin: 1rem 0;
+}
+
+.startup-image canvas {
+  width: min(100%, 30rem);
+  border: 1px solid var(--border);
+  image-rendering: pixelated;
+}
+
+/* The countries of the radio IDs. */
+.countries {
+  columns: 14rem;
+  max-height: 20rem;
+  overflow-y: auto;
+  margin: 0.5rem 0;
+}
+
+.countries label {
+  display: block;
 }
 
 .count-line {
@@ -670,6 +736,13 @@ dialog.editor.aprs {
   vertical-align: top;
 }
 
+/* This table has a border, so its text needs room on the left, and lines up with the text of the fields. */
+.settings-panel .channels th,
+.settings-panel .channels td {
+  padding-left: 0.75rem;
+  vertical-align: baseline;
+}
+
 .settings-panel th[scope='row'] {
   font-weight: normal;
 }
@@ -728,7 +801,42 @@ dialog.editor.aprs {
 }
 
 .settings-panel .menu-settings .number input {
-  width: 5rem;
+  width: 6rem;
+}
+
+.settings-panel .menu-settings select {
+  max-width: 100%;
+}
+
+.settings-panel h2 {
+  margin: 1.5rem 0 0.75rem;
+  padding-bottom: 0.25rem;
+  font-size: 1.2rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.settings-panel .parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+
+.settings-panel:has(.parts) footer {
+  position: sticky;
+  bottom: 0;
+  padding: 0.5rem 0;
+  background: var(--bg);
+}
+
+.settings-panel .members {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.25rem 1rem;
+  max-height: 24rem;
+  overflow-y: auto;
+  margin: 1rem 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
 }
 
 .site-tools {
@@ -924,6 +1032,15 @@ a.device:focus-visible {
 
 .device-summary {
   margin-top: 0.4rem;
+}
+
+.beta-tag {
+  font-size: 0.75rem;
+  font-weight: 600;
+  vertical-align: middle;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0.05rem 0.5rem;
 }
 
 .device-badge {
