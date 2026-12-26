@@ -1,0 +1,155 @@
+import { describe, expect, it } from 'vitest'
+import { LinkError, type Link } from '../../../serial/link'
+import { PAGE_SIZE } from '../codec/image'
+import { encodeRadioIds, ENTRY_LENGTHS, type ListKind } from '../codec/radioIds'
+import { LIST_SPACE, receiveRadioIds, sendRadioIds } from './radioIds'
+import { receiveStartupImage, sendStartupImage } from './startupImage'
+
+const ascii = (text: string) => new TextEncoder().encode(text)
+const sumOf = (bytes: Uint8Array) => {
+  let sum = 0
+  for (const byte of bytes) sum += byte
+  return new Uint8Array(Uint32Array.of(sum).buffer).reverse()
+}
+
+interface Faults {
+  model?: string
+  /** Stops answering after this many pages. */
+  stopAfter?: number
+  sumError?: number
+  refuse?: boolean
+  /** Answers the last page as the others, before the checksum. */
+  writeTwice?: boolean
+}
+
+/** A radio with its list, which answers only what it is asked. A request in the middle of a transfer only ends it. */
+const simulatedRadio = ({ model = 'EOPSAB.000', stopAfter = Infinity, sumError = 0, refuse = false, writeTwice = false }: Faults = {}) => {
+  const memory = new Uint8Array(LIST_SPACE).fill(0xff)
+  let output: Uint8Array[] = []
+  let page = 0
+  let writing = 0
+  let end = 0
+  let busy = false
+  const requests: Uint8Array[] = []
+  const checksum = (letter: string, length: number) => {
+    const sum = sumOf(memory.subarray(0, length))
+    sum[3] = (sum[3] ?? 0) + sumError
+    output.push(ascii(`Checksum${letter}`), sum)
+    busy = false
+  }
+  const link: Link = {
+    write: (bytes) => {
+      const request = String.fromCharCode(...bytes.subarray(0, 11))
+      if (request.startsWith('Flash') && busy) {
+        busy = false
+      } else if (request.startsWith('Flash')) {
+        busy = true
+        requests.push(bytes)
+        page = 0
+        const pages = (bytes[17] ?? 0) * 256 + (bytes[18] ?? 0)
+        writing = request === 'Flash Write' ? pages : 0
+        end = pages * PAGE_SIZE
+        output.push(ascii(`  ${refuse ? 'Error' : writing ? 'Write' : 'Read'}_2M_${model}`))
+      } else if (page < stopAfter) {
+        if (writing) {
+          memory.set(bytes, page++ * PAGE_SIZE)
+          if (page < writing || writeTwice) output.push(ascii('Write'))
+          if (page === writing) checksum('W', end)
+        } else if (page * PAGE_SIZE < end) {
+          output.push(memory.subarray(page * PAGE_SIZE, ++page * PAGE_SIZE))
+        } else {
+          checksum('R', end)
+        }
+      }
+      return Promise.resolve()
+    },
+    read: (count) => {
+      const all = output.length === 1 && output[0] ? output[0] : Uint8Array.of(...output.flatMap((part) => [...part]))
+      if (all.length < count) {
+        return Promise.reject(new LinkError('timeout'))
+      }
+      output = all.length > count ? [all.subarray(count)] : []
+      return Promise.resolve(all.slice(0, count))
+    },
+  }
+  return { link, memory, requests }
+}
+
+/** Made up: 17 entries, so that the second page of a full list is not full. */
+const listOf = (kind: ListKind) =>
+  encodeRadioIds(Array.from({ length: 17 }, (_, i) => ({ dmrId: 1000 + i, callsign: 'N0CALL', name: 'Ann', city: 'Town', state: '', country: 'Italy' })), kind)
+const entries = listOf('full')
+const nothing = () => undefined
+const keyOf = (result: { ok: boolean; error?: { key: string } }) => result.error?.key
+
+describe('the list of radio IDs through the cable', () => {
+  it('is written with its kind and length, then read back up to its end', async () => {
+    for (const [kind, pages] of [['full', 2], ['simple', 1]] as const) {
+      const { link, memory, requests } = simulatedRadio()
+      const bytes = listOf(kind)
+      const progress: number[][] = []
+      expect(await sendRadioIds(link, bytes, 17, kind, (...step) => progress.push(step))).toEqual({ ok: true, value: undefined })
+      expect(progress.at(-1)).toEqual([pages * PAGE_SIZE, pages * PAGE_SIZE])
+      const read = await receiveRadioIds(link, nothing)
+      expect(read.ok && read.value).toEqual(memory.slice(0, pages * PAGE_SIZE))
+      expect(memory.slice(0, bytes.length)).toEqual(bytes)
+      const hex = requests.map((request) => [String.fromCharCode(...request.subarray(0, 11)), Buffer.from(request.subarray(11)).toString('hex')])
+      expect(hex).toEqual([
+        ['Flash Write', `811000000000000${pages}${'00'.repeat(12)}2b${ENTRY_LENGTHS[kind].toString(16)}2b00${'000011'}`],
+        ['Flash Read ', `811000000000${'7a12'}${'00'.repeat(12)}`],
+      ])
+      // The transfer left half way is ended: the radio answers the next one.
+      expect((await sendRadioIds(link, bytes, 17, kind, nothing)).ok).toBe(true)
+    }
+  })
+
+  it('is read whole, with its checksum, when it fills its space', async () => {
+    const full = (faults?: Faults) => {
+      const radio = simulatedRadio(faults)
+      for (let i = 0; i < LIST_SPACE / 128; i++) radio.memory.set([(i + 1) & 0xff, ((i + 1) >> 8) & 0xff, (i + 1) >> 16, 0x4e, 0x2c, 0], i * 128)
+      return radio
+    }
+    const read = await receiveRadioIds(full().link, nothing)
+    expect(read.ok && read.value.length).toBe(LIST_SPACE)
+    expect(keyOf(await receiveRadioIds(full({ sumError: 1 }).link, nothing))).toBe('radioddity/gd88:error.checksum')
+  })
+
+  it('is refused when its IDs are not in order', async () => {
+    const { link, memory } = simulatedRadio()
+    memory.set(entries)
+    memory[5 * 128 + 2] = 0x40
+    expect(keyOf(await receiveRadioIds(link, nothing))).toBe('radioddity/gd88:error.damagedList')
+  })
+
+  it('writes nothing to a radio that does not accept it', async () => {
+    for (const [faults, key] of [[{ model: '+DRS-300UV+' }, 'notRadio'], [{ refuse: true }, 'notAccepted']] as const) {
+      const { link, memory } = simulatedRadio(faults)
+      expect(keyOf(await sendRadioIds(link, entries, 17, 'full', nothing))).toBe(`radioddity/gd88:error.${key}`)
+      expect(memory[0]).toBe(0xff)
+    }
+    const { link } = simulatedRadio()
+    await expect(sendRadioIds(link, new Uint8Array(0), 0, 'full', nothing)).rejects.toThrow(RangeError)
+  })
+
+  it('reports a radio that stops, and a wrong checksum', async () => {
+    expect(keyOf(await sendRadioIds(simulatedRadio({ stopAfter: 1 }).link, entries, 17, 'full', nothing))).toBe('radioddity/gd88:error.writeRefused')
+    expect(keyOf(await sendRadioIds(simulatedRadio({ sumError: 1 }).link, entries, 17, 'full', nothing))).toBe('radioddity/gd88:error.writeChecksum')
+    expect(keyOf(await receiveRadioIds(simulatedRadio({ stopAfter: 0 }).link, nothing))).toBe('radioddity/gd88:error.stopped')
+    expect(keyOf(await receiveStartupImage(simulatedRadio({ sumError: 1 }).link, nothing))).toBe('radioddity/gd88:error.checksum')
+    expect(keyOf(await receiveRadioIds(simulatedRadio({ model: '+DRS-300UV+' }).link, nothing))).toBe('radioddity/gd88:error.notRadio')
+  })
+})
+
+describe('the startup image through the cable', () => {
+  it('is written only in its own pages, then read back', async () => {
+    const { link, memory, requests } = simulatedRadio({ writeTwice: true })
+    expect((await sendStartupImage(link, entries.subarray(0, 2048), nothing)).ok).toBe(true)
+    expect(memory[2048]).toBe(0xff)
+    const read = await receiveStartupImage(link, nothing)
+    expect(read.ok && read.value).toEqual(memory.slice(0, 21 * PAGE_SIZE))
+    expect(requests.map((bytes) => Buffer.from(bytes.subarray(11)).toString('hex'))).toEqual([
+      `800400000000${'0001'}${'00'.repeat(12)}`,
+      `800400000000${'0015'}${'00'.repeat(12)}`,
+    ])
+  })
+})

@@ -4,9 +4,10 @@
 |-------|-------|------|-------|-------|------|
 | Yaesu | [FTM-100D](#yaesu-ftm-100d) | mobile, dual band, C4FM | read and write | `.dat` (SD-card backup) | `/yaesu/ftm100d` |
 | Yaesu | [FT-70D](#yaesu-ft-70d) | handheld, dual band, C4FM | read and write | `.img`, `.ft70d` | `/yaesu/ft70d` |
+| Radioddity | [GD-88](#radioddity-gd-88) (beta) | handheld, dual band, DMR | read only | `.bin` | `/radioddity/gd88` |
 
-Both transfers were checked on a real radio, reading and writing. The cable needs Chrome, Edge,
-Opera or Firefox on a computer; files work in any modern browser.
+The transfers of the Yaesu radios were checked on a real radio, reading and writing. The cable needs
+Chrome, Edge, Opera or Firefox on a computer; files work in any modern browser.
 
 Only the fields whose meaning is known are edited; every other byte is kept as read. A channel
 switched off keeps its data and comes back unchanged when switched on again.
@@ -75,3 +76,57 @@ page warns, but it cannot check the radio that is about to receive.
 
 **Still to be checked on a radio:** a few squelch types, the beep level and two ON/OFF settings. The
 names and order of the values follow the open-source CHIRP driver.
+
+## Radioddity GD-88
+
+This radio is in **beta**: it is not stable yet. Keep a copy of the memory read from the radio.
+
+**What can be edited:**
+
+- *Radio info*: name and DMR ID of the radio; model, firmware and serial number are shown.
+- *Settings*: radio, buttons, APRS, DMR, other and menu settings.
+- *Contacts*: name, DMR ID, type and order of the existing ones. Channels and RX groups follow a contact that is
+  moved.
+- *RX groups & lists*: name and members of RX groups and scan lists, and new ones.
+- *Zones & channels*: zones and channels can be added, removed, renamed and moved, by dragging them or with
+  buttons. Scan lists, GPS and APRS keep referring to the same channels. A zone has at least one channel, and
+  the radio holds 4,000; its specifications give 16 zones of 250 channels, and the page warns past them.
+
+**Not there yet:** adding or removing contacts, removing lists, moving a channel to another zone, and
+the encryption keys. A few settings are left out because how the radio stores them is not certain:
+the tone of the analog APRS, the two roaming prompts and the "scan running" menu entry.
+
+**Still to be checked on a radio:** the settings and the scan lists. The least certain settings are
+marked in the page.
+
+**With the cable**
+
+Turn the radio on, leave it on a channel, and use *Radio → Read…*. The same requests were checked on a
+real radio with a script. Only the list of radio IDs and the startup image can be written. After
+a transfer stopped in the middle, the radio may not answer the next request: wait a few seconds and try again.
+
+**The list of all radio IDs**
+
+The radio looks a DMR ID up in this list to show who is talking. It keeps the list apart from its other memory,
+so it has a page of its own, opened with *Radio IDs…*: read it from the radio, search it, keep only some
+countries, add, change or remove entries, export and import it as CSV, and write it back.
+
+- The radio holds 300,000 IDs, or 500,000 with the firmware of February 2025 or later.
+- The list is full (callsign, name, city, state and country, 128 bytes for each ID) or simple (callsign only, 16
+  bytes). Reading tells which one the radio has; choose the one to write.
+- Reading stops where the list ends. It takes about half an hour for every 100,000 IDs of a full list, or four minutes
+  of a simple one, and so does writing, which replaces the whole list. The radio's checksum comes only after its whole
+  space, so it is not checked: the page checks that the IDs are in order.
+- **Still to be checked on a radio:** stopping where the list ends, simple lists, and writing the list. Read and export the one of the radio first.
+
+**The startup image**
+
+The picture shown when the radio is turned on has a page of its own too, opened with *Startup image…*. Read it from
+the radio, in its normal mode; export it as PNG to keep a copy; import another picture, which is made to fit; and
+write it. The new picture has the size of the one in the radio (160 x 48 pixels on the one checked), because other
+data follows it in the memory. **Still to be checked on a radio:** writing it.
+
+**Files**
+
+*Save .bin*: the radio's memory as it sends it. A `.bin` file made by another program may
+lack a part of it, so keep one read from the radio as your copy.

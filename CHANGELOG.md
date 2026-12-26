@@ -6,6 +6,21 @@ What changes for the users of WebCPS, newest version first. Versions follow
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-26
+
+### Added
+
+- Radioddity GD-88, in beta: read the radio using the programming cable, open and save its .bin files, and change its channels, contacts, RX groups, scan lists and settings, add, remove and reorder its zones and channels, and reorder its contacts. Writing this memory to the radio is not available yet.
+- Radioddity GD-88: the TX frequency of a channel can be typed as a shift from the RX one, such as -0.6 or +7.6.
+- Radioddity GD-88: the APRS symbol can be chosen by its picture, besides typing its two characters.
+- Radioddity GD-88: a page for the startup image, to read it from the radio, save it as PNG, and write another picture. Writing was not tried on a real radio yet.
+- Radioddity GD-88: a page for the list of all radio IDs, to read it from the radio, search and change it, export and import it as CSV, and write it to the radio. Writing was not tried on a real radio yet. Reading stops where the list ends, and tells a full list from a simple one, with callsigns only.
+- While reading or writing a radio, the time passed, the time left and the expected end are shown.
+
+### Changed
+
+- The editor asks before opening another tab when settings typed in the open one were not saved.
+
 ## [0.5.0] - 2026-12-26
 
 ### Added

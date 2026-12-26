@@ -12,7 +12,7 @@ radio's cable (Web Serial) or from a file. It is a **static web application with
 
 | Path | Content |
 |------|---------|
-| `web/index.html`, `web/<brand>.html`, `web/<brand>/<radio>.html` | the pages: home, one per brand (the home page with the brand selected), one per radio |
+| `web/index.html`, `web/<brand>.html`, `web/<brand>/<radio>.html` | the pages: home, one per brand (the home page with the brand selected), one per radio; `web/radioddity/gd88-ids.html` and `gd88-startup.html` are the GD-88's list of radio IDs and startup image |
 | `web/src/` | the home page, and the code every radio shares |
 | `web/src/<brand>/` | the brand's page, its list of radios (`devices.ts`), and the code its radios share |
 | `web/src/<brand>/<radio>/` | the radio's page, and its own code |

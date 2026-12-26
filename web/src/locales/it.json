@@ -19,6 +19,8 @@
     "suggestions": "Suggerimenti"
   },
   "site": {
+    "beta": "beta",
+    "betaTitle": "Non ancora stabile: conserva una copia di ciò che leggi dalla radio.",
     "home": "Pagina iniziale",
     "private": "Nessun dato viene caricato online: tutto viene elaborato localmente nel browser.",
     "filesStay": "I dati restano nel browser.",
@@ -114,7 +116,7 @@
     "stay": "Resta su questa pagina",
     "keep": "Continua a modificare",
     "unsaved": "Non salvato in un file né scritto nella radio: <strong>{{changes}}</strong>.",
-    "typed": "Inserite in <strong>Impostazioni radio</strong>, ma non confermate con <strong>Salva impostazioni</strong>: una o più impostazioni.",
+    "typed": "Inserite in <strong>{{tab}}</strong>, ma non confermate con <strong>Salva impostazioni</strong>: una o più impostazioni.",
     "lostLeaving": "Se esci ora, andranno perse.",
     "lost": "Se continui, andranno perse."
   },
@@ -130,7 +132,8 @@
     "step": "Passo",
     "mode": "Modo",
     "enabled": "{{channel}} attivo",
-    "changed": "modificato"
+    "changed": "modificato",
+    "actions": "Azioni"
   },
   "channel": {
     "enabled": "Attivo",
@@ -172,6 +175,10 @@
     "closeOthers": "Chiudi gli altri programmi che potrebbero usare la porta, come quelli di programmazione o APRS.",
     "linux": "<strong>Linux:</strong> il tuo utente deve poter accedere alle porte seriali, di solito facendo parte del gruppo <code>dialout</code> (dopo averlo aggiunto, esci e rientra nella sessione).",
     "progress": "{{done, number}} di {{total, number}} byte",
+    "received": "{{done, number}} byte ricevuti",
+    "timeAtMost": "Tempo trascorso: {{elapsed}} · termina con la lista, al massimo tra {{left}} ({{end}})",
+    "elapsed": "Tempo trascorso: {{elapsed}}",
+    "timeLeft": "Tempo trascorso: {{elapsed}} · tempo rimanente: circa {{left}} · fine prevista: {{end}}",
     "writeHint": "Un'interruzione a metà può lasciare la radio con la memoria incompleta: in quel caso ripeti la scrittura.",
     "stop": "Interrompi",
     "cancel": "Annulla",
