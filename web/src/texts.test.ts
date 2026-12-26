@@ -51,7 +51,7 @@ describe('texts', () => {
 
   it('are not written in the components', () => {
     /** The same in every language. */
-    const NAMES = /^(SSID|WebCPS|Hz|10-23 SmartBeaconing|AGPL-3.0-or-later)$/
+    const NAMES = /^(SSID|WebCPS|Hz|10-23 SmartBeaconing|AGPL-3.0-or-later|aprs.fi, OH7LZB)$/
     const left = sources
       .filter((file) => file.endsWith('.tsx'))
       .flatMap((file) => {
