@@ -19,8 +19,8 @@
   "type": {
     "analog": "Analogico",
     "digital": "Digitale (DMR)",
-    "bothTxAnalog": "Analogico e digitale, TX analogica",
-    "bothTxDigital": "Analogico e digitale, TX digitale"
+    "bothTxAnalog": "Misto (TX analogica)",
+    "bothTxDigital": "Misto (TX digitale)"
   },
   "power": {
     "high": "Alta",
@@ -64,7 +64,7 @@
     "damaged": "Le zone e i canali di questa immagine non sono coerenti: il file è danneggiato o incompleto.",
     "nameCharacter": "solo lettere senza accenti, cifre, spazi e simboli comuni",
     "notRadio": "La radio ha risposto, ma non come un GD-88.",
-    "noAnswer": "La radio non ha risposto. Controlla che sia accesa, non in un menu, e che il cavo sia inserito fino in fondo.",
+    "noAnswer": "La radio non ha risposto. Controlla che sia accesa, non in un menu, e che il cavo sia inserito fino in fondo. Se prima hai interrotto un trasferimento, attendi qualche secondo e riprova; possono servire due tentativi.",
     "stopped": "La radio ha smesso di inviare ({{received, number}} di {{total, number}} byte). Controlla il cavo e riprova.",
     "checksum": "La memoria è arrivata danneggiata (checksum errato). Controlla il cavo e leggi di nuovo.",
     "noName": "una lista deve avere un nome",
@@ -358,12 +358,32 @@
     "promiscuous": "Modo promiscuo",
     "notUsed": "Non usato"
   },
+  "startup": {
+    "link": "Immagine di avvio…",
+    "linkTitle": "Apri in una nuova scheda l'immagine che la radio mostra all'accensione",
+    "heading": "Immagine di avvio del GD-88",
+    "about": "L'immagine che la radio mostra all'accensione. Leggila dalla radio, esportala per tenerne una copia, poi importa un'altra immagine e scrivila. La radio riempie il resto dello schermo con il colore del pixel in alto a sinistra.",
+    "import": "Importa immagine…",
+    "importTitle": "Apri un'immagine; viene adattata alle dimensioni di quella della radio",
+    "export": "Esporta PNG",
+    "exportTitle": "Salva questa immagine come file PNG",
+    "readTitle": "Leggi dalla radio l'immagine di avvio",
+    "writeTitle": "Scrivi questa immagine nella radio, al posto di quella che contiene",
+    "readFirst": "Prima leggi l'immagine della radio: dà le dimensioni, e puoi tenerne una copia",
+    "read": "Immagine di avvio letta dalla radio. Esportala per tenerne una copia.",
+    "written": "L'immagine di avvio è stata scritta. Spegni e riaccendi la radio per vederla.",
+    "startWrite": "<strong>Avvia.</strong> Premi <strong>Avvia scrittura</strong> qui sotto, e lascia il cavo collegato e la radio accesa fino alla fine del trasferimento.",
+    "writeWarning": "La scrittura sostituisce l'immagine di avvio della radio. Prima esporta l'originale. La scrittura non è ancora stata provata su una radio vera.",
+    "size": "{{width}} × {{height}} pixel",
+    "unsaved": "non salvata",
+    "leave": "L'immagine che hai importato va persa.",
+    "unknown": "La memoria della radio non contiene un'immagine di avvio di un tipo conosciuto.",
+    "notPicture": "{{file}} non è un'immagine che questo browser può aprire."
+  },
   "ids": {
     "link": "ID radio…",
     "linkTitle": "Apri in una nuova scheda la lista di tutti gli ID radio, che la radio tiene separata",
     "heading": "ID radio del GD-88",
-    "back": "Torna all'editor del GD-88",
-    "backLink": "Editor GD-88",
     "about": "La radio cerca il DMR ID in questa lista per mostrare chi sta parlando. La tiene separata dal resto della memoria: leggila qui dalla radio, o importa un file CSV.",
     "slow": "Il cavo è lento: la lettura dura circa due ore e mezza, sempre per tutto lo spazio della lista, e la scrittura circa mezz'ora ogni 100.000 ID.",
     "readTitle": "Leggi dalla radio la lista degli ID radio",
@@ -441,12 +461,14 @@
     "chosen": "Canale scelto"
   },
   "part": {
-    "radio": "Impostazioni radio",
+    "radio": "Radio",
     "buttons": "Pulsanti",
     "aprs": "APRS",
     "dmr": "DMR",
     "other": "Altre impostazioni",
-    "menu": "Impostazioni menu"
+    "menu": "Impostazioni menu",
+    "back": "Torna all'editor del GD-88",
+    "backLink": "Editor GD-88"
   },
   "texts": {
     "device": "Identità",

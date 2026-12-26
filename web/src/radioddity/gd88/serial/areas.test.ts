@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { LinkError, type Link } from '../../../serial/link'
 import { PAGE_SIZE } from '../codec/image'
 import { ENTRY_LENGTH } from '../codec/radioIds'
-import { LIST_SPACE, READ_IDS_REQUEST, receiveRadioIds, sendRadioIds, writeIdsRequest } from './radioIds'
+import { LIST_SPACE, receiveRadioIds, sendRadioIds } from './radioIds'
+import { receiveStartupImage, sendStartupImage } from './startupImage'
 
 const ascii = (text: string) => new TextEncoder().encode(text)
 const sumOf = (bytes: Uint8Array) => {
@@ -17,17 +18,20 @@ interface Faults {
   stopAfter?: number
   sumError?: number
   refuse?: boolean
+  /** Answers the last page as the others, before the checksum. */
+  writeTwice?: boolean
 }
 
 /** A radio with its list, which answers only what it is asked. */
-const simulatedRadio = ({ model = 'EOPSAB.000', stopAfter = Infinity, sumError = 0, refuse = false }: Faults = {}) => {
+const simulatedRadio = ({ model = 'EOPSAB.000', stopAfter = Infinity, sumError = 0, refuse = false, writeTwice = false }: Faults = {}) => {
   const memory = new Uint8Array(LIST_SPACE).fill(0xff)
   let output: Uint8Array[] = []
   let page = 0
   let writing = 0
+  let end = 0
   const requests: Uint8Array[] = []
-  const checksum = (letter: string, end: number) => {
-    const sum = sumOf(memory.subarray(0, end))
+  const checksum = (letter: string, length: number) => {
+    const sum = sumOf(memory.subarray(0, length))
     sum[3] = (sum[3] ?? 0) + sumError
     output.push(ascii(`Checksum${letter}`), sum)
   }
@@ -37,17 +41,19 @@ const simulatedRadio = ({ model = 'EOPSAB.000', stopAfter = Infinity, sumError =
       if (request.startsWith('Flash')) {
         requests.push(bytes)
         page = 0
-        writing = request === 'Flash Write' ? (bytes[17] ?? 0) * 256 + (bytes[18] ?? 0) : 0
+        const pages = (bytes[17] ?? 0) * 256 + (bytes[18] ?? 0)
+        writing = request === 'Flash Write' ? pages : 0
+        end = pages * PAGE_SIZE
         output.push(ascii(`  ${refuse ? 'Error' : writing ? 'Write' : 'Read'}_2M_${model}`))
       } else if (page < stopAfter) {
         if (writing) {
           memory.set(bytes, page++ * PAGE_SIZE)
-          if (page === writing) checksum('W', writing * PAGE_SIZE)
-          else output.push(ascii('Write'))
-        } else if (page * PAGE_SIZE < LIST_SPACE) {
+          if (page < writing || writeTwice) output.push(ascii('Write'))
+          if (page === writing) checksum('W', end)
+        } else if (page * PAGE_SIZE < end) {
           output.push(memory.subarray(page * PAGE_SIZE, ++page * PAGE_SIZE))
         } else {
-          checksum('R', LIST_SPACE)
+          checksum('R', end)
         }
       }
       return Promise.resolve()
@@ -81,13 +87,11 @@ describe('the list of radio IDs through the cable', () => {
     expect(Buffer.compare(read.value, memory)).toBe(0)
     expect(read.value.slice(0, entries.length)).toEqual(entries)
     expect(read.value.slice(entries.length, 4097)).toEqual(Uint8Array.of(...new Uint8Array(4096 - entries.length), 0xff))
-    expect(requests).toEqual([writeIdsRequest(2, 17), READ_IDS_REQUEST])
-  })
-
-  it('has the requests the radio knows', () => {
-    const hex = (bytes: Uint8Array) => Buffer.from(bytes.subarray(11)).toString('hex')
-    expect(hex(READ_IDS_REQUEST)).toBe(`811000000000${'7a12'}${'00'.repeat(12)}`)
-    expect(hex(writeIdsRequest(18750, 300000))).toBe(`811000000000${'493e'}${'00'.repeat(12)}2b802b00${'0493e0'}`)
+    const hex = requests.map((bytes) => [String.fromCharCode(...bytes.subarray(0, 11)), Buffer.from(bytes.subarray(11)).toString('hex')])
+    expect(hex).toEqual([
+      ['Flash Write', `811000000000${'0002'}${'00'.repeat(12)}2b802b00${'000011'}`],
+      ['Flash Read ', `811000000000${'7a12'}${'00'.repeat(12)}`],
+    ])
   })
 
   it('writes nothing to a radio that does not accept it', async () => {
@@ -106,5 +110,19 @@ describe('the list of radio IDs through the cable', () => {
     expect(keyOf(await receiveRadioIds(simulatedRadio({ stopAfter: 3 }).link, nothing))).toBe('radioddity/gd88:error.stopped')
     expect(keyOf(await receiveRadioIds(simulatedRadio({ sumError: 1 }).link, nothing))).toBe('radioddity/gd88:error.checksum')
     expect(keyOf(await receiveRadioIds(simulatedRadio({ model: '+DRS-300UV+' }).link, nothing))).toBe('radioddity/gd88:error.notRadio')
+  })
+})
+
+describe('the startup image through the cable', () => {
+  it('is written only in its own pages, then read back', async () => {
+    const { link, memory, requests } = simulatedRadio({ writeTwice: true })
+    expect((await sendStartupImage(link, entries.subarray(0, 2048), nothing)).ok).toBe(true)
+    expect(memory[2048]).toBe(0xff)
+    const read = await receiveStartupImage(link, nothing)
+    expect(read.ok && read.value).toEqual(memory.slice(0, 21 * PAGE_SIZE))
+    expect(requests.map((bytes) => Buffer.from(bytes.subarray(11)).toString('hex'))).toEqual([
+      `800400000000${'0001'}${'00'.repeat(12)}`,
+      `800400000000${'0015'}${'00'.repeat(12)}`,
+    ])
   })
 })

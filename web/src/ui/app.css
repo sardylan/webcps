@@ -376,6 +376,16 @@ table.channels {
   margin: 0;
 }
 
+.startup-image {
+  margin: 1rem 0;
+}
+
+.startup-image canvas {
+  width: min(100%, 30rem);
+  border: 1px solid var(--border);
+  image-rendering: pixelated;
+}
+
 /* The countries of the radio IDs. */
 .countries {
   columns: 14rem;

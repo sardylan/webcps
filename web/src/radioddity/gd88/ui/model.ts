@@ -40,8 +40,11 @@ const settingsTab = (
 export const gd88: RadioModel<Gd88Image> = {
   device: GD88,
   accept: '.bin',
-  // The list is not in the image.
-  links: [{ label: 'radioddity/gd88:ids.link', title: 'radioddity/gd88:ids.linkTitle', path: 'gd88-ids' }],
+  // They are not in the image.
+  links: [
+    { label: 'radioddity/gd88:ids.link', title: 'radioddity/gd88:ids.linkTitle', path: 'gd88-ids' },
+    { label: 'radioddity/gd88:startup.link', title: 'radioddity/gd88:startup.linkTitle', path: 'gd88-startup' },
+  ],
   load: loadImage,
   loadedNotice: (image) => tr('radioddity/gd88:file.loaded', { file: image.fileName }),
   Welcome,

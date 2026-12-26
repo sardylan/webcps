@@ -19,8 +19,8 @@
   "type": {
     "analog": "Analog",
     "digital": "Digital (DMR)",
-    "bothTxAnalog": "Analog and digital, TX analog",
-    "bothTxDigital": "Analog and digital, TX digital"
+    "bothTxAnalog": "Mixed (TX analog)",
+    "bothTxDigital": "Mixed (TX digital)"
   },
   "power": {
     "high": "High",
@@ -64,7 +64,7 @@
     "damaged": "The zones and channels of this image do not fit together: the file is damaged or incomplete.",
     "nameCharacter": "only letters without accents, digits, spaces and common symbols",
     "notRadio": "The radio answered, but not as a GD-88.",
-    "noAnswer": "The radio did not answer. Check that it is on, not in a menu, and that the cable is pushed all the way in.",
+    "noAnswer": "The radio did not answer. Check that it is on, not in a menu, and that the cable is pushed all the way in. If a transfer was stopped before, wait a few seconds and try again; it may take two tries.",
     "stopped": "The radio stopped sending ({{received, number}} of {{total, number}} bytes). Check the cable and try again.",
     "checksum": "The memory arrived damaged (wrong checksum). Check the cable and read again.",
     "noName": "a list needs a name",
@@ -358,12 +358,32 @@
     "promiscuous": "Promiscuous mode",
     "notUsed": "Not used"
   },
+  "startup": {
+    "link": "Startup image…",
+    "linkTitle": "Open the picture the radio shows when it is turned on, in a new tab",
+    "heading": "GD-88 startup image",
+    "about": "The picture the radio shows when it is turned on. Read it from the radio, export it to keep a copy, then import another picture and write it. The radio fills the rest of the screen with the colour of the pixel at the upper left.",
+    "import": "Import picture…",
+    "importTitle": "Open a picture; it is made to fit in the size of the radio's one",
+    "export": "Export PNG",
+    "exportTitle": "Save this picture as a PNG file",
+    "readTitle": "Read the startup image from the radio",
+    "writeTitle": "Write this picture to the radio, in place of the one it has",
+    "readFirst": "Read the radio's picture first: it gives the size, and you can keep a copy of it",
+    "read": "Startup image read from the radio. Export it to keep a copy.",
+    "written": "The startup image was written. Turn the radio off and on to see it.",
+    "startWrite": "<strong>Start.</strong> Press <strong>Start writing</strong> below, and leave the cable connected and the radio on until the transfer ends.",
+    "writeWarning": "Writing replaces the radio's startup image. Export the original first. Writing has not been tried on a real radio yet.",
+    "size": "{{width}} × {{height}} pixels",
+    "unsaved": "not saved",
+    "leave": "The picture that you imported is lost.",
+    "unknown": "The radio's memory does not hold a startup image of a known kind.",
+    "notPicture": "{{file}} is not a picture this browser can open."
+  },
   "ids": {
     "link": "Radio IDs…",
     "linkTitle": "Open the list of all radio IDs, which the radio keeps apart, in a new tab",
     "heading": "GD-88 radio IDs",
-    "back": "Back to the GD-88 editor",
-    "backLink": "GD-88 editor",
     "about": "The radio looks a DMR ID up in this list to show who is talking. It keeps the list apart from its other memory: read it from the radio here, or import a CSV file.",
     "slow": "The cable is slow: reading takes about two and a half hours, always for the whole space of the list, and writing about half an hour for every 100,000 IDs.",
     "readTitle": "Read the list of radio IDs from the radio",
@@ -441,12 +461,14 @@
     "chosen": "Chosen channel"
   },
   "part": {
-    "radio": "Radio settings",
+    "radio": "Radio",
     "buttons": "Buttons",
     "aprs": "APRS",
     "dmr": "DMR",
     "other": "Other settings",
-    "menu": "Menu settings"
+    "menu": "Menu settings",
+    "back": "Back to the GD-88 editor",
+    "backLink": "GD-88 editor"
   },
   "texts": {
     "device": "Identity",

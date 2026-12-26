@@ -99,7 +99,8 @@ marked in the page.
 **With the cable**
 
 Turn the radio on, leave it on a channel, and use *Radio → Read…*. The same requests were checked on a
-real radio with a script. Only the list of radio IDs can be written.
+real radio with a script. Only the list of radio IDs and the startup image can be written. After
+a transfer stopped in the middle, the radio may not answer the next request: wait a few seconds and try again.
 
 **The list of all radio IDs**
 
@@ -111,6 +112,13 @@ countries, add, change or remove entries, export and import it as CSV, and write
 - The radio does not tell how long its list is, so reading takes the whole space: about two and a half hours.
   Writing takes about half an hour for every 100,000 IDs, and replaces the whole list.
 - **Still to be checked on a radio:** writing the list. Read and export the one of the radio first.
+
+**The startup image**
+
+The picture shown when the radio is turned on has a page of its own too, opened with *Startup image…*. Read it from
+the radio, in its normal mode; export it as PNG to keep a copy; import another picture, which is made to fit; and
+write it. The new picture has the size of the one in the radio (160 x 48 pixels on the one checked), because other
+data follows it in the memory. **Still to be checked on a radio:** writing it.
 
 **Files**
 

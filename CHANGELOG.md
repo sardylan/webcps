@@ -9,6 +9,7 @@ What changes for the users of WebCPS, newest version first. Versions follow
 ### Added
 
 - Radioddity GD-88: read the radio using the programming cable, open and save its .bin files, and change its channels, contacts, RX groups, scan lists and settings, and add, remove and reorder its zones and channels. Writing this memory to the radio is not available yet.
+- Radioddity GD-88: a page for the startup image, to read it from the radio, save it as PNG, and write another picture. Writing was not tried on a real radio yet.
 - Radioddity GD-88: a page for the list of all radio IDs, to read it from the radio, search and change it, export and import it as CSV, and write it to the radio. Writing was not tried on a real radio yet.
 
 ### Changed

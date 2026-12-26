@@ -5,12 +5,8 @@ import { browserSerialSupport } from '../../../serial/support'
 import { ConfirmDialog } from '../../../ui/ConfirmDialog'
 import { downloadFile } from '../../../ui/download'
 import { filteredInput, fitText } from '../../../ui/fields'
-import { OpenFileIcon, ReadRadioIcon, SaveFileIcon, WriteRadioIcon } from '../../../ui/icons'
-import { LanguageSwitch } from '../../../ui/LanguageSwitch'
 import type { CableGuide } from '../../../ui/model'
 import { RadioDialog, type RadioDirection } from '../../../ui/RadioDialog'
-import { SiteFooter } from '../../../ui/SiteFooter'
-import { SiteTitle } from '../../../ui/SiteTitle'
 import {
   countriesOf,
   decodeRadioIds,
@@ -27,6 +23,7 @@ import {
 } from '../codec/radioIds'
 import { readRadioIds, writeRadioIds } from '../serial/radio'
 import { LIST_SPACE } from '../serial/radioIds'
+import { PartPage, type PartNotice } from './PartPage'
 
 const FILE_NAME = 'GD88-radio-ids.csv'
 const PAGE = 100
@@ -135,28 +132,12 @@ export function RadioIdsPage() {
   const [page, setPage] = useState(0)
   const [editing, setEditing] = useState<RadioId | 'new' | null>(null)
   const [asked, setAsked] = useState<Asked | null>(null)
-  const [notice, setNotice] = useState<{ error: boolean; text: Message } | null>(null)
+  const [notice, setNotice] = useState<PartNotice | null>(null)
 
   const countries = useMemo(() => countriesOf(list), [list])
   const found = useMemo(() => findRadioIds(list, search, chosen), [list, search, chosen])
   const pages = Math.max(1, Math.ceil(found.length / PAGE))
   const current = Math.min(page, pages - 1)
-  const pageTitle = `${tr('radioddity/gd88:ids.heading')} · WebCPS`
-  useEffect(() => {
-    document.title = pageTitle
-  }, [pageTitle])
-
-  // Leaving the page loses the changes, or stops a transfer of hours.
-  const busy = unsaved || radio !== null
-  useEffect(() => {
-    if (!busy) {
-      return undefined
-    }
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault()
-    window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
-  }, [busy])
-
   const filtered = search.trim() !== '' || chosen.size > 0
 
   const clearFilter = () => {
@@ -213,73 +194,25 @@ export function RadioIdsPage() {
   }
 
   return (
-    <div className="app">
-      <header className="topbar">
-        <div className="title">
-          <SiteTitle root="../" />
-          <a className="button" href="gd88" title={tr('radioddity/gd88:ids.back')}>
-            ← {tr('radioddity/gd88:ids.backLink')}
-          </a>
-          <h1>{tr('radioddity/gd88:ids.heading')}</h1>
-        </div>
-        <div className="actions">
-          <div className="group" role="group" aria-label={tr('editor.fileGroup')}>
-            <span className="group-label">{tr('editor.file')}</span>
-            <label className="button" title={tr('radioddity/gd88:ids.importTitle')}>
-              <OpenFileIcon />
-              {tr('radioddity/gd88:ids.import')}
-              <input
-                type="file"
-                accept=".csv"
-                hidden
-                onChange={(e) => {
-                  const file = e.target.files?.[0]
-                  e.target.value = ''
-                  if (file) {
-                    discarding(() => void importFile(file))
-                  }
-                }}
-              />
-            </label>
-            <button
-              type="button"
-              className="primary"
-              disabled={list.length === 0}
-              title={tr('radioddity/gd88:ids.exportTitle')}
-              onClick={exportFile}
-            >
-              <SaveFileIcon />
-              {tr('radioddity/gd88:ids.export')}
-            </button>
-          </div>
-          {serial.available && (
-            <div className="group" role="group" aria-label={tr('editor.radioGroup')}>
-              <span className="group-label">{tr('editor.radio')}</span>
-              <button type="button" title={tr('radioddity/gd88:ids.readTitle')} onClick={() => discarding(() => setRadio('read'))}>
-                <ReadRadioIcon />
-                {tr('editor.read')}
-              </button>
-              <button
-                type="button"
-                disabled={list.length === 0 || list.length > MAX_RADIO_IDS}
-                title={tr(list.length === 0 ? 'radioddity/gd88:ids.empty' : 'radioddity/gd88:ids.writeTitle')}
-                onClick={() => setRadio('write')}
-              >
-                <WriteRadioIcon />
-                {tr('editor.write')}
-              </button>
-            </div>
-          )}
-        </div>
-        <LanguageSwitch />
-      </header>
-
-      {notice && (
-        <p className={`notice ${notice.error ? 'error' : 'info'}`} role={notice.error ? 'alert' : 'status'}>
-          {textOf(notice.text)}
-        </p>
-      )}
-
+    <PartPage
+      heading={tr('radioddity/gd88:ids.heading')}
+      busy={unsaved || radio !== null}
+      notice={notice}
+      serial={serial}
+      file={{
+        accept: '.csv',
+        import: tr('radioddity/gd88:ids.import'),
+        importTitle: tr('radioddity/gd88:ids.importTitle'),
+        onImport: (file) => discarding(() => void importFile(file)),
+        export: tr('radioddity/gd88:ids.export'),
+        exportTitle: tr('radioddity/gd88:ids.exportTitle'),
+        onExport: list.length === 0 ? null : exportFile,
+      }}
+      readTitle={tr('radioddity/gd88:ids.readTitle')}
+      onRead={() => discarding(() => setRadio('read'))}
+      writeTitle={tr(list.length === 0 ? 'radioddity/gd88:ids.empty' : 'radioddity/gd88:ids.writeTitle')}
+      onWrite={list.length === 0 || list.length > MAX_RADIO_IDS ? null : () => setRadio('write')}
+    >
       <main>
         <p>{tr('radioddity/gd88:ids.about')}</p>
         {serial.available ? (
@@ -469,7 +402,6 @@ export function RadioIdsPage() {
         </ConfirmDialog>
       )}
 
-      <SiteFooter />
-    </div>
+    </PartPage>
   )
 }
