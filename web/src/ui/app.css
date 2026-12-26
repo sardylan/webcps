@@ -303,6 +303,7 @@ table.channels {
 
 .tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
   border-bottom: 1px solid var(--border);
   margin-bottom: 0.75rem;
@@ -640,7 +641,22 @@ dialog.editor::backdrop {
 }
 
 .settings-panel .menu-settings .number input {
-  width: 5rem;
+  width: 6rem;
+}
+
+.settings-panel .menu-settings select {
+  max-width: 100%;
+}
+
+.settings-panel .members {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.25rem 1rem;
+  max-height: 24rem;
+  overflow-y: auto;
+  margin: 1rem 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
 }
 
 .site-tools {

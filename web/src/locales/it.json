@@ -114,7 +114,7 @@
     "stay": "Resta su questa pagina",
     "keep": "Continua a modificare",
     "unsaved": "Non salvato in un file né scritto nella radio: <strong>{{changes}}</strong>.",
-    "typed": "Inserite in <strong>Impostazioni radio</strong>, ma non confermate con <strong>Salva impostazioni</strong>: una o più impostazioni.",
+    "typed": "Inserite in <strong>{{tab}}</strong>, ma non confermate con <strong>Salva impostazioni</strong>: una o più impostazioni.",
     "lostLeaving": "Se esci ora, andranno perse.",
     "lost": "Se continui, andranno perse."
   },

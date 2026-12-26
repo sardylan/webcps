@@ -7,8 +7,6 @@ import type { ChannelDialogProps } from '../../../ui/model'
 import {
   CHANNEL_TYPES,
   readChannel,
-  readRxGroups,
-  readScanLists,
   TONE_KINDS,
   TX_POLICIES,
   validateChannel,
@@ -19,6 +17,7 @@ import {
 } from '../codec/channel'
 import { readContacts } from '../codec/contact'
 import type { Gd88Image } from '../codec/image'
+import { readListNames, RX_GROUPS, SCAN_LISTS } from '../codec/lists'
 import { NAME_LENGTH } from '../codec/name'
 import { DCS, TONES_HZ } from '../codec/tables'
 import { placeOf } from './slots'
@@ -210,7 +209,7 @@ export function ChannelEditor({ image, slot, changed, onSave, onRevert, onClose 
           {form.type !== 'analog' && (
             <>
               {listSelect('contactId', tr('radioddity/gd88:channel.contact'), readContacts(image).map((c): [number, string] => [c.id, `${c.name} (${c.dmrId})`]))}
-              {listSelect('rxGroup', tr('radioddity/gd88:channel.rxGroup'), readRxGroups(image))}
+              {listSelect('rxGroup', tr('radioddity/gd88:channel.rxGroup'), readListNames(image, RX_GROUPS))}
               {numberSelect('rxColorCode', tr('radioddity/gd88:channel.rxColorCode'), COLOR_CODES)}
               {numberSelect('txColorCode', tr('radioddity/gd88:channel.txColorCode'), COLOR_CODES)}
               {check('doubleSlot', tr('radioddity/gd88:channel.doubleSlot'), tr('radioddity/gd88:channel.doubleSlotTitle'))}
@@ -223,7 +222,7 @@ export function ChannelEditor({ image, slot, changed, onSave, onRevert, onClose 
               )}
             </>
           )}
-          {listSelect('scanList', tr('radioddity/gd88:channel.scanList'), readScanLists(image))}
+          {listSelect('scanList', tr('radioddity/gd88:channel.scanList'), readListNames(image, SCAN_LISTS))}
         </div>
 
         <p className="hint">{tr('radioddity/gd88:channel.kept')}</p>

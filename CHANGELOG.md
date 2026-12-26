@@ -8,7 +8,11 @@ What changes for the users of WebCPS, newest version first. Versions follow
 
 ### Added
 
-- Radioddity GD-88: read the radio using the programming cable, open and save its .bin files, and change the channels of each zone. Writing to the radio is not available yet.
+- Radioddity GD-88: read the radio using the programming cable, open and save its .bin files, and change its channels, contacts, RX groups, scan lists and settings. Writing to the radio is not available yet.
+
+### Changed
+
+- The editor asks before opening another tab when settings typed in the open one were not saved.
 
 ## [0.4.1] - 2026-12-26
 

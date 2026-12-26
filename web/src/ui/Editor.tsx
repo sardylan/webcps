@@ -8,7 +8,7 @@ import { ConfirmDialog } from './ConfirmDialog'
 import { downloadFile } from './download'
 import { OpenFileIcon, ReadRadioIcon, SaveFileIcon, WriteRadioIcon } from './icons'
 import { enabledCount, filterChannels } from './listing'
-import type { ModelImage, RadioModel, SaveFormat } from './model'
+import type { ModelImage, PanelTab, RadioModel, SaveFormat } from './model'
 import { RadioDialog, type RadioDirection } from './RadioDialog'
 import { Rich } from './Rich'
 import type { Settings } from './settings'
@@ -20,14 +20,13 @@ import { changesText, sameMemory } from './unsaved'
 /** Something that loses the unsaved changes, waiting for the user's confirmation. */
 interface Pending {
   leaving: boolean
+  /** Only what is typed in the open tab is lost, not the changes. */
+  typedOnly?: boolean
   go: () => void
 }
 
 /** The text is made when drawn, so that it follows the language. */
 type Notice = { kind: 'error' | 'info'; text: () => string }
-
-/** The tab id of the radio settings, next to the radio's channel tabs. */
-const SETTINGS_TAB = 'settings'
 
 interface Props<I extends ModelImage> {
   /** The radio: its codec, dialogs and cable protocol. */
@@ -58,11 +57,14 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
   const [settingsRevision, setSettingsRevision] = useState(0)
 
   const tabs = useMemo(() => (image ? model.tabs(image) : []), [model, image])
+  const panel: PanelTab<I> | undefined = model.panels.find((p) => p.id === settings.tab)
   // A tab stored for another radio falls back to this radio's first one.
   const tab =
-    (settings.tab === SETTINGS_TAB && model.settings) || tabs.some((t) => t.id === settings.tab)
+    panel || tabs.some((t) => t.id === settings.tab)
       ? settings.tab
       : (tabs[0]?.id ?? '')
+  /** The channel tab to go back to, for a radio that shows them all in one. */
+  const [channelTab, setChannelTab] = useState<string | null>(null)
 
   const { brand, name } = model.device
   const pageTitle = t('editor.pageTitle', { brand: brand.name, radio: name })
@@ -85,9 +87,13 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
   )
 
   // Changes are saved by exporting the file or by writing it to the radio.
-  const settingsEdited = loaded !== null && image !== null && (model.settings?.changed(loaded, image) ?? false)
-  /** Number of things changed, for the save buttons: channels, and the settings as one. */
-  const changeCount = changed.size + (settingsEdited ? 1 : 0)
+  const panelsChanged = useMemo(
+    () => new Set(loaded && image ? model.panels.filter((p) => p.changed(loaded, image)).map((p) => p.id) : []),
+    [model, loaded, image],
+  )
+  const settingsEdited = panelsChanged.size > 0
+  /** Number of things changed, for the save buttons: channels, and each tab of settings as one. */
+  const changeCount = changed.size + panelsChanged.size
   const changesUnsaved = useMemo(
     () => image !== null && changeCount > 0 && !(exported && sameMemory(image, exported)),
     [image, exported, changeCount],
@@ -125,6 +131,23 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
 
   /** Does something that loses the unsaved changes, once the user confirms when there are any. */
   const discarding = (go: () => void) => (unsaved ? setPending({ leaving: false, go }) : go())
+
+  /** Opens another tab, once the user confirms when settings typed in this one would be lost. */
+  const openTab = (id: string) => {
+    if (id !== tab) {
+      const go = () => {
+        if (!panel) {
+          setChannelTab(tab)
+        }
+        onSettings({ tab: id })
+      }
+      if (settingsTyped) {
+        setPending({ leaving: false, typedOnly: true, go })
+      } else {
+        go()
+      }
+    }
+  }
 
   /** Click on a link to another page of the site; one that opens a new tab leaves nothing. */
   const leave = (e: MouseEvent<HTMLAnchorElement>) => {
@@ -184,9 +207,11 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
   }
 
   const { ChannelDialog, Welcome } = model
-  const { settings: radioSettings } = model
   const { write } = model.cable
-  const settingsMissing = image && radioSettings ? radioSettings.missing(image) : null
+  const settingsMissing = image && panel ? (panel.missing?.(image) ?? null) : null
+  const { groupedTabs } = model
+  /** The tab button the open tab belongs to. */
+  const tabButton = groupedTabs && !panel ? 'tab-channels' : `tab-${tab}`
 
   return (
     <div
@@ -286,7 +311,20 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
       ) : (
         <main>
           <div className="tabs" role="tablist" aria-label={t('editor.tabs')}>
-            {tabs.map((group) => (
+            {groupedTabs && (
+              <button
+                type="button"
+                role="tab"
+                id="tab-channels"
+                aria-selected={!panel}
+                aria-controls="channel-list"
+                className={panel ? '' : 'active'}
+                onClick={() => panel && openTab(tabs.find((group) => group.id === channelTab)?.id ?? tabs[0]?.id ?? '')}
+              >
+                {tr(groupedTabs.label)} <span className="count">{t('editor.enabled', { count: channels.filter((c) => c.used).length })}</span>
+              </button>
+            )}
+            {(groupedTabs ? [] : tabs).map((group) => (
               <button
                 key={group.id}
                 type="button"
@@ -295,40 +333,41 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
                 aria-selected={tab === group.id}
                 aria-controls="channel-list"
                 className={tab === group.id ? 'active' : ''}
-                onClick={() => onSettings({ tab: group.id })}
+                onClick={() => openTab(group.id)}
               >
                 {textOf(group.label)}{' '}
                 <span className="count">{t('editor.enabled', { count: enabledCount(channels, group.id, model.tabOf) })}</span>
               </button>
             ))}
-            {radioSettings && (
+            {model.panels.map(({ id, label }) => (
               <button
+                key={id}
                 type="button"
                 role="tab"
-                id={`tab-${SETTINGS_TAB}`}
-                aria-selected={tab === SETTINGS_TAB}
+                id={`tab-${id}`}
+                aria-selected={tab === id}
                 aria-controls="settings-panel"
-                className={tab === SETTINGS_TAB ? 'active' : ''}
-                onClick={() => onSettings({ tab: SETTINGS_TAB })}
+                className={tab === id ? 'active' : ''}
+                onClick={() => openTab(id)}
               >
-                {t('editor.radioSettings')}
-                {settingsEdited && <span className="count">{t('editor.settingsChanged')}</span>}
+                {tr(label)}
+                {panelsChanged.has(id) && <span className="count">{t('editor.settingsChanged')}</span>}
               </button>
-            )}
+            ))}
           </div>
 
-          {tab === SETTINGS_TAB && radioSettings ? (
-            <div id="settings-panel" role="tabpanel" aria-labelledby={`tab-${SETTINGS_TAB}`}>
+          {panel ? (
+            <div id="settings-panel" role="tabpanel" aria-labelledby={tabButton}>
               {settingsMissing === null ? (
-                <radioSettings.Panel
-                  key={settingsRevision}
+                <panel.Panel
+                  key={`${panel.id} ${settingsRevision}`}
                   image={image}
-                  changed={settingsEdited}
+                  changed={panelsChanged.has(panel.id)}
                   onSave={setImage}
                   onTyped={setSettingsTyped}
                   onRevert={() => {
                     if (loaded) {
-                      setImage(radioSettings.restore(image, loaded))
+                      setImage(panel.restore(image, loaded))
                       setSettingsRevision((n) => n + 1)
                     }
                   }}
@@ -340,6 +379,18 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
           ) : (
             <>
               <div className="toolbar">
+                {groupedTabs && (
+                  <label>
+                    {tr(groupedTabs.group)}
+                    <select value={tab} onChange={(e) => openTab(e.target.value)}>
+                      {tabs.map((group) => (
+                        <option key={group.id} value={group.id}>
+                          {textOf(group.label)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
                 <label>
                   {t('editor.show')}
                   <select value={settings.show} onChange={(e) => onSettings({ show: e.target.value as Settings['show'] })}>
@@ -358,7 +409,7 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
                 </label>
               </div>
 
-              <div id="channel-list" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+              <div id="channel-list" role="tabpanel" aria-labelledby={tabButton}>
                 <ChannelTable
                   rows={shown}
                   changed={changed}
@@ -440,14 +491,14 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
           }}
           onCancel={() => setPending(null)}
         >
-          {changesUnsaved && (
+          {changesUnsaved && !pending.typedOnly && (
             <p>
               <Rich id="discard.unsaved" values={{ changes: changesNow() }} />
             </p>
           )}
           {settingsTyped && (
             <p>
-              <Rich id="discard.typed" />
+              <Rich id="discard.typed" values={{ tab: panel ? tr(panel.label) : '' }} />
             </p>
           )}
           <p>{pending.leaving ? t('discard.lostLeaving') : t('discard.lost')}</p>

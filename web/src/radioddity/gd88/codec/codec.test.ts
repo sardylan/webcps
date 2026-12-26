@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { Result } from '../../../codec/result'
-import { isChanged, readChannel, readChannels, readRxGroups, readScanLists, restoreChannel, validateChannel, writeChannel, type Channel } from './channel'
+import { isChanged, readChannel, readChannels, restoreChannel, validateChannel, writeChannel, type Channel } from './channel'
 import { MAX_DMR_ID, readContact, readContacts, writeContact } from './contact'
 import { loadImage, zonesOffset, type Gd88Image } from './image'
+import { readListNames, RX_GROUPS, SCAN_LISTS } from './lists'
 import { sampleBytes } from './sample.test-helper'
 import { DCS, TONES_HZ } from './tables'
 import { readZones, renameZone } from './zone'
@@ -96,7 +97,7 @@ describe('channels', () => {
   })
 
   it('name their RX group and scan list by number', () => {
-    expect([...readRxGroups(image), ...readScanLists(image)]).toEqual([[2, 'Group two'], [1, 'Scan one']])
+    expect([...readListNames(image, RX_GROUPS), ...readListNames(image, SCAN_LISTS)]).toEqual([[2, 'Group two'], [1, 'Scan one']])
   })
 
   it('are told apart from the loaded ones, and put back', () => {

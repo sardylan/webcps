@@ -60,6 +60,18 @@ export interface SettingsPanelProps<I extends ModelImage> {
   onRevert: () => void
 }
 
+/** A tab with settings of the radio. */
+export interface PanelTab<I extends ModelImage> {
+  /** Not the id of a channel tab. */
+  id: string
+  label: TextKey
+  /** Why this image holds none of them, or null when it does. */
+  missing?: (image: I) => string | null
+  changed: (a: I, b: I) => boolean
+  restore: (image: I, source: I) => I
+  Panel: ComponentType<SettingsPanelProps<I>>
+}
+
 /** The texts of the cable dialog, which may hold formatting (Rich.tsx); each radio is started in its own way. */
 export interface CableGuide {
   connect: TextKey
@@ -126,6 +138,8 @@ export interface RadioModel<I extends ModelImage> {
   exportedNotice: (name: string, what: string) => string
 
   tabs: (image: I) => readonly ChannelTab[]
+  /** For a radio with any number of channel tabs: they share one, with this name, and `group` is chosen in it. */
+  groupedTabs?: { label: TextKey; group: TextKey }
   tabOf: (slot: number) => string
   slotLabel: (slot: number) => string
   channels: (image: I) => ChannelView[]
@@ -134,14 +148,8 @@ export interface RadioModel<I extends ModelImage> {
   restoreChannel: (image: I, source: I, slot: number) => I
   ChannelDialog: ComponentType<ChannelDialogProps<I>>
 
-  /** Missing while the page cannot change this radio's settings. */
-  settings?: {
-    /** Why this image holds no settings, or null when it does. */
-    missing: (image: I) => string | null
-    changed: (a: I, b: I) => boolean
-    restore: (image: I, source: I) => I
-    Panel: ComponentType<SettingsPanelProps<I>>
-  }
+  /** The tabs that are not lists of channels: the radio's settings. */
+  panels: readonly PanelTab<I>[]
 
   cable: Cable<I>
 }

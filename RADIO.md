@@ -79,9 +79,20 @@ names and order of the values follow the open-source CHIRP driver.
 
 ## Radioddity GD-88
 
-**What can be edited:** the existing channels of each zone: name, frequencies, analog or digital type,
-power, bandwidth, tones, time slots, color codes, contact, RX group and scan list. Channels, zones and
-contacts are not added or removed, and the radio's settings are not shown.
+**What can be edited:**
+
+- *Zones/Channels*: name, frequencies, analog or digital type, power, bandwidth, tones, time slots,
+  color codes, contact, RX group and scan list of the existing channels.
+- *Contacts*: name, DMR ID and type of the existing ones.
+- *RX groups* and *Scan lists*: name and members, and new lists.
+- *Device info*, *Radio*, *Menu*, *Other*, *DMR*, *APRS* and *Button settings*.
+
+**Not there yet:** adding or removing channels, zones and contacts, removing lists, renaming zones, and
+the encryption keys. A few settings are left out because how the radio stores them is not certain:
+the tone of the analog APRS, the two roaming prompts and the "scan running" menu entry.
+
+**Still to be checked on a radio:** the settings and the scan lists. The least certain settings are
+marked in the page.
 
 **With the cable**
 

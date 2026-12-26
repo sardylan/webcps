@@ -100,15 +100,19 @@ export const ftm100d: RadioModel<RadioImage> = {
   restoreChannel,
   ChannelDialog,
 
-  settings: {
-    missing: (image) =>
-      hasSettings(image)
-        ? null
-        : tr('yaesu/ftm100d:file.noSettings'),
-    changed: settingsChanged,
-    restore: restoreSettings,
-    Panel: Settings,
-  },
+  panels: [
+    {
+      id: 'settings',
+      label: 'editor.radioSettings',
+      missing: (image) =>
+        hasSettings(image)
+          ? null
+          : tr('yaesu/ftm100d:file.noSettings'),
+      changed: settingsChanged,
+      restore: restoreSettings,
+      Panel: Settings,
+    },
+  ],
 
   cable: {
     transferSize: RADIO_TRANSFER_SIZE,

@@ -1,18 +1,21 @@
-// The GD-88 in the shared editor: its codec, channel dialog and cable. Each zone is a tab. The page only
-// reads this radio: writing was not checked on one.
+// The GD-88 in the shared editor: its codec, channel dialog and cable. The channels of all the zones share a tab,
+// and the others are its settings and lists. The page only reads this radio: writing was not checked on one.
 
+import type { ComponentType } from 'react'
 import { formatMhz } from '../../../codec/frequency'
 import { unknownCode } from '../../../codec/result'
 import { textOf, tr } from '../../../i18n'
-import type { ChannelView, RadioModel } from '../../../ui/model'
+import type { ChannelView, PanelTab, RadioModel, SettingsPanelProps } from '../../../ui/model'
 import { GD88 } from '../../devices'
 import { isChanged, readChannels, restoreChannel, type Channel, type Tone } from '../codec/channel'
-import { readContacts } from '../codec/contact'
+import { contactsChanged, readContacts, restoreContacts } from '../codec/contact'
 import { loadImage, PAGE_SIZE, type Gd88Image } from '../codec/image'
+import { listsChanged, restoreLists, RX_GROUPS, SCAN_LISTS, type ListKind } from '../codec/lists'
+import { restoreSettings, settingsChanged, type SettingsTab } from '../codec/settings'
 import { DCS, TONES_HZ } from '../codec/tables'
 import { readZones } from '../codec/zone'
 import { readRadio } from '../serial/radio'
-import { ChannelDialog, Welcome } from './parts'
+import { Aprs, Buttons, ChannelDialog, Contacts, Device, Dmr, Menu, Other, Radio, RxGroups, ScanLists, Welcome } from './parts'
 import { placeOf, slotOf } from './slots'
 
 const FILE_NAME = 'GD88-radio.bin'
@@ -64,6 +67,22 @@ export const viewOf = (c: Channel, slot: number, contacts: ReadonlyMap<number, s
   }
 }
 
+const settingsTab = (tab: SettingsTab, Panel: ComponentType<SettingsPanelProps<Gd88Image>>): PanelTab<Gd88Image> => ({
+  id: tab,
+  label: `radioddity/gd88:tab.${tab}`,
+  changed: (a, b) => settingsChanged(a, b, tab),
+  restore: (image, source) => restoreSettings(image, source, tab),
+  Panel,
+})
+
+const listsTab = (id: 'rxGroups' | 'scanLists', kind: ListKind, Panel: ComponentType<SettingsPanelProps<Gd88Image>>): PanelTab<Gd88Image> => ({
+  id,
+  label: `radioddity/gd88:tab.${id}`,
+  changed: (a, b) => listsChanged(a, b, kind),
+  restore: (image, source) => restoreLists(image, source, kind),
+  Panel,
+})
+
 export const gd88: RadioModel<Gd88Image> = {
   device: GD88,
   accept: '.bin',
@@ -80,6 +99,7 @@ export const gd88: RadioModel<Gd88Image> = {
   ],
   exportedNotice: (name, what) => tr('radioddity/gd88:file.saved', { file: name, changes: what }),
 
+  groupedTabs: { label: 'radioddity/gd88:tab.channels', group: 'radioddity/gd88:tab.zone' },
   tabs: (image) => readZones(image).map((zone) => ({ id: `zone-${zone.index + 1}`, label: zone.name })),
   tabOf: (slot) => `zone-${placeOf(slot).zone + 1}`,
   slotLabel: (slot) => `${placeOf(slot).zone + 1}-${placeOf(slot).index + 1}`,
@@ -91,6 +111,19 @@ export const gd88: RadioModel<Gd88Image> = {
   setEnabled: (image) => image,
   restoreChannel: (image, source, slot) => restoreChannel(image, source, placeOf(slot).zone, placeOf(slot).index),
   ChannelDialog,
+
+  panels: [
+    settingsTab('device', Device),
+    settingsTab('radio', Radio),
+    settingsTab('menu', Menu),
+    settingsTab('other', Other),
+    settingsTab('dmr', Dmr),
+    settingsTab('aprs', Aprs),
+    settingsTab('buttons', Buttons),
+    { id: 'contacts', label: 'radioddity/gd88:tab.contacts', changed: contactsChanged, restore: restoreContacts, Panel: Contacts },
+    listsTab('rxGroups', RX_GROUPS, RxGroups),
+    listsTab('scanLists', SCAN_LISTS, ScanLists),
+  ],
 
   cable: {
     transferSize: USUAL_SIZE,

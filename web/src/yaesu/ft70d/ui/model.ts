@@ -158,12 +158,15 @@ export const ft70d: RadioModel<Ft70Image> = {
   restoreChannel,
   ChannelDialog,
 
-  settings: {
-    missing: () => null,
-    changed: settingsChanged,
-    restore: restoreSettings,
-    Panel: Settings,
-  },
+  panels: [
+    {
+      id: 'settings',
+      label: 'editor.radioSettings',
+      changed: settingsChanged,
+      restore: restoreSettings,
+      Panel: Settings,
+    },
+  ],
 
   cable: {
     transferSize: TRANSFER_SIZE,

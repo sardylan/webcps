@@ -9,21 +9,8 @@ import { DCS, TONES_HZ } from './tables'
 
 export const MIN_HZ = 136_000_000
 export const MAX_HZ = 480_000_000
-/** RX groups and scan lists have this many places each; 0 is none. */
+/** RX groups and scan lists (lists.ts) have this many places each; 0 is none. */
 export const LIST_COUNT = 250
-const RX_GROUPS = { offset: 0xe6bf, length: 210 }
-const SCAN_LISTS = { offset: 0x13cf, length: 216 }
-
-/** The lists that have a name, by the number channels use, from 1. */
-const readListNames = (image: Gd88Image, { offset, length }: typeof RX_GROUPS): Map<number, string> =>
-  new Map(
-    Array.from({ length: LIST_COUNT }, (_, i): [number, string] => {
-      const start = offset + i * length
-      return [i + 1, decodeName(image.bytes.subarray(start, start + NAME_LENGTH))]
-    }).filter(([, name]) => name !== ''),
-  )
-export const readRxGroups = (image: Gd88Image): Map<number, string> => readListNames(image, RX_GROUPS)
-export const readScanLists = (image: Gd88Image): Map<number, string> => readListNames(image, SCAN_LISTS)
 
 /** In the order of their codes: the last two receive both, and transmit as their name says. */
 export const CHANNEL_TYPES = ['analog', 'digital', 'bothTxAnalog', 'bothTxDigital'] as const

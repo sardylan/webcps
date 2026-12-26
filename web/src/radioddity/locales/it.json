@@ -1,7 +1,7 @@
 {
   "gd88": {
     "kind": "Portatile, bibanda, DMR",
-    "summary": "Canali di ogni zona, letti tramite cavo di programmazione o file (.bin). La scrittura sulla radio non è ancora disponibile."
+    "summary": "Canali, contatti, gruppi, liste di scansione e impostazioni, letti tramite cavo di programmazione o file (.bin). La scrittura sulla radio non è ancora disponibile."
   },
   "windowsDriver": "<strong>Windows:</strong> installa il driver del cavo dal sito di Radioddity; il cavo compare poi come porta COM in Gestione dispositivi."
 }

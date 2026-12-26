@@ -27,6 +27,15 @@ export const readContact = (image: Gd88Image, id: number): Contact => {
 export const readContacts = (image: Gd88Image): Contact[] =>
   Array.from({ length: contactCount(image) }, (_, i) => readContact(image, i + 1))
 
+const regionOf = (image: Gd88Image): Uint8Array => image.bytes.subarray(CONTACTS, CONTACTS + contactCount(image) * CONTACT_LENGTH)
+
+/** Compares the contacts of two images with as many of them. */
+export const contactsChanged = (a: Gd88Image, b: Gd88Image): boolean => {
+  const other = regionOf(b)
+  return regionOf(a).some((byte, i) => byte !== other[i])
+}
+export const restoreContacts = (image: Gd88Image, source: Gd88Image): Gd88Image => patchImage(image, CONTACTS, regionOf(source))
+
 /** Changes an existing contact. Fails, changing nothing, when it is not valid. */
 export const writeContact = (image: Gd88Image, contact: Contact): Result<Gd88Image> => {
   if (!(contact.id >= 1 && contact.id <= contactCount(image))) {

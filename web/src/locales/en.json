@@ -114,7 +114,7 @@
     "stay": "Stay on this page",
     "keep": "Keep editing",
     "unsaved": "Not saved to a file or written to the radio: <strong>{{changes}}</strong>.",
-    "typed": "Typed in <strong>Radio settings</strong>, but not confirmed with <strong>Save settings</strong>: one or more settings.",
+    "typed": "Typed in <strong>{{tab}}</strong>, but not confirmed with <strong>Save settings</strong>: one or more settings.",
     "lostLeaving": "If you leave now, they are lost.",
     "lost": "If you go on, they are lost."
   },
