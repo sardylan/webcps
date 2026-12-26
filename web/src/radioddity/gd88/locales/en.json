@@ -465,8 +465,8 @@
     "buttons": "Buttons",
     "aprs": "APRS",
     "dmr": "DMR",
-    "other": "Other settings",
-    "menu": "Menu settings",
+    "other": "Other",
+    "menu": "Menu",
     "back": "Back to the GD-88 editor",
     "backLink": "GD-88 editor"
   },
