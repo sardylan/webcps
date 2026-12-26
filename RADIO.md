@@ -83,6 +83,11 @@ names and order of the values follow the open-source CHIRP driver.
 
 - *Radio info*: name and DMR ID of the radio; model, firmware and serial number are shown.
 - *Settings*: radio, buttons, APRS, DMR, other and menu settings.
+- *Radio IDs*: the list of all DMR users, which the radio looks up to show who is talking. Open the CSV file
+  of [radioid.net](https://radioid.net), search it, keep only some countries, add, change or remove entries,
+  and save it as CSV. The radio keeps it apart from its other memory, so it is not in the `.bin` file, and the
+  page does not write it to the radio yet. The radio holds 300,000 IDs, or 500,000 with the firmware of
+  February 2025 or later.
 - *Contacts*: name, DMR ID and type of the existing ones.
 - *RX groups & lists*: name and members of RX groups and scan lists, and new ones.
 - *Zones & channels*: zones and channels can be added, removed, renamed and moved, by dragging them or with

@@ -234,7 +234,7 @@ main {
   margin-bottom: 0.75rem;
 }
 
-.toolbar label {
+.toolbar label:not(.button) {
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
@@ -374,6 +374,18 @@ table.channels {
 
 .toolbar.below .count-line {
   margin: 0;
+}
+
+/* The countries of the radio IDs. */
+.countries {
+  columns: 14rem;
+  max-height: 20rem;
+  overflow-y: auto;
+  margin: 0.5rem 0;
+}
+
+.countries label {
+  display: block;
 }
 
 .count-line {

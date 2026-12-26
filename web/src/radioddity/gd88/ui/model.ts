@@ -14,6 +14,7 @@ import { restoreSettings, SETTINGS_TABS, settingsChanged, type SettingsTab } fro
 import { readZones } from '../codec/zone'
 import { readRadio } from '../serial/radio'
 import { ChannelDialog, Contacts, Lists, RadioInfo, Settings, Welcome } from './parts'
+import { RadioIdsPanel } from './RadioIdsPanel'
 import { placeOf, slotLabel, slotOf } from './slots'
 import { viewOf } from './view'
 import { ZonesPanel } from './ZonesPanel'
@@ -69,6 +70,8 @@ export const gd88: RadioModel<Gd88Image> = {
   panels: [
     settingsTab('radio-info', 'radioddity/gd88:tab.info', ['device'], RadioInfo),
     settingsTab('settings', 'radioddity/gd88:tab.settings', SETTINGS_TABS, Settings),
+    // Not in the image: it has nothing to compare or restore.
+    { id: 'radio-ids', label: 'radioddity/gd88:tab.ids', changed: () => false, restore: (image) => image, Panel: RadioIdsPanel },
     { id: 'contacts', label: 'radioddity/gd88:tab.contacts', changed: contactsChanged, restore: restoreContacts, Panel: Contacts },
     {
       id: 'lists',
