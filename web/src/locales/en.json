@@ -130,7 +130,8 @@
     "step": "Step",
     "mode": "Mode",
     "enabled": "{{channel}} enabled",
-    "changed": "changed"
+    "changed": "changed",
+    "actions": "Actions"
   },
   "channel": {
     "enabled": "Enabled",

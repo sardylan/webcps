@@ -70,7 +70,7 @@ describe('GD-88 settings', () => {
     const { image, errors } = change('aprs', { aprsFrequency: '200', aprsLongitude: '180', aprsManualInterval: '256', digital1Channel: '99', aprsSsid: '3' })
     expect(Object.keys(errors).sort()).toEqual(['aprsFrequency', 'aprsLongitude', 'menu.aprsManualInterval', 'menu.digital1Channel'])
     expect(diff(sample(), image)).toEqual([])
-    expect(Object.keys(change('device', { dmrId: '' }).errors)).toEqual(['menu.dmrId'])
+    expect(Object.keys(change('device', { dmrId: '' }).errors)).toEqual(['dmrId'])
   })
 
   it('keep what is not retyped, also when it is not a known value', () => {

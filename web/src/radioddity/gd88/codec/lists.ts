@@ -21,20 +21,16 @@ export const SCAN_LISTS: ListKind = { offset: 0x13cf, length: 216, members: 0x10
 /** Instead of a channel: the one the radio is on. */
 export const CURRENT_CHANNEL = 0xffffffff
 
-/**
- * Every channel with its name and its zone's, by the number that lists and settings refer to it with:
- * the zone's number in the low 2 bytes, then the channel's number in the zone.
- */
+/** The number that lists and settings refer to a channel with: its zone's in the low 2 bytes, then its own. */
+export const channelNumber = (image: Gd88Image, zone: number, index: number): number =>
+  zone + 1 + readNumber(image.bytes, zoneChannels(image, zone).offset + index * RECORD_LENGTH, 2) * 0x10000
+
+/** Every channel with its name and its zone's, by its number. */
 export const channelRefs = (image: Gd88Image): Map<number, string> =>
   new Map(
-    readZones(image).flatMap((zone) => {
-      const zoneId = zone.index + 1
-      const { offset } = zoneChannels(image, zone.index)
-      return readChannels(image, zone.index).map((channel, i): [number, string] => [
-        zoneId + readNumber(image.bytes, offset + i * RECORD_LENGTH, 2) * 0x10000,
-        `${zone.name} - ${channel.name}`,
-      ])
-    }),
+    readZones(image).flatMap((zone) =>
+      readChannels(image, zone.index).map((channel, i): [number, string] => [channelNumber(image, zone.index, i), `${zone.name} - ${channel.name}`]),
+    ),
   )
 
 /** Where a scan transmits (byte 0x0B, low bits): the channel it is on, the last one used, or a chosen one. */

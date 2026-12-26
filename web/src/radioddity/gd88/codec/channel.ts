@@ -3,7 +3,7 @@
 // encryption, APRS channel).
 
 import { fail, message, ok, type Message, type Result } from '../../../codec/result'
-import { byteAt, contactCount, numberBytes, patchImage, readNumber, RECORD_LENGTH, zoneChannels, zoneCount, type Gd88Image } from './image'
+import { byteAt, contactCount, numberBytes, originOf, patchImage, readNumber, RECORD_LENGTH, zoneChannels, zoneCount, type Gd88Image } from './image'
 import { checkName, decodeName, encodeName, NAME_LENGTH } from './name'
 import { DCS, TONES_HZ } from './tables'
 
@@ -96,15 +96,22 @@ export const readChannels = (image: Gd88Image, zone: number): Channel[] =>
 const recordOf = (image: Gd88Image, zone: number, index: number): Uint8Array =>
   image.bytes.subarray(offsetOf(image, zone, index), offsetOf(image, zone, index) + RECORD_LENGTH)
 
-/** Compares a channel of two images with the same zones. */
-export const isChanged = (a: Gd88Image, b: Gd88Image, zone: number, index: number): boolean => {
-  const record = recordOf(b, zone, index)
-  return recordOf(a, zone, index).some((byte, i) => byte !== record[i])
+/** Compares a channel with the one it was in the loaded image, wherever it was; a new one is changed. */
+export const isChanged = (loaded: Gd88Image, image: Gd88Image, zone: number, index: number): boolean => {
+  const origin = originOf(image, zone, index)
+  if (origin === null) {
+    return true
+  }
+  const record = recordOf(loaded, origin & 0xffff, origin >>> 16)
+  // The first two bytes are its number, which follows its place.
+  return recordOf(image, zone, index).some((byte, i) => i > 1 && byte !== record[i])
 }
 
-/** Puts back a channel as it is in `source`, an image with the same zones. */
-export const restoreChannel = (image: Gd88Image, source: Gd88Image, zone: number, index: number): Gd88Image =>
-  patchImage(image, offsetOf(image, zone, index), recordOf(source, zone, index))
+/** Puts back a channel as it was loaded, where it is now; a new one stays as it is. */
+export const restoreChannel = (image: Gd88Image, loaded: Gd88Image, zone: number, index: number): Gd88Image => {
+  const origin = originOf(image, zone, index)
+  return origin === null ? image : patchImage(image, offsetOf(image, zone, index) + 2, recordOf(loaded, origin & 0xffff, origin >>> 16).subarray(2))
+}
 
 export type ChannelErrors = Partial<Record<keyof Channel, Message>>
 

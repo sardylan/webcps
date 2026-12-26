@@ -10,9 +10,10 @@ import { MAX_DMR_ID } from './contact'
 import { byteAt, numberBytes, readNumber, type Gd88Image } from './image'
 import { channelRefs, CURRENT_CHANNEL } from './lists'
 
-/** The groups of settings of each tab, in order. */
+/** The groups of settings of each part of the page, in order. */
 const GROUPS = {
-  device: ['identity'],
+  /** Only texts. */
+  device: [],
   radio: ['general', 'limits', 'powerSaving', 'roaming'],
   menu: ['menuContacts', 'menuService', 'menuMessage', 'menuCallLog', 'menuScan', 'menuLocal', 'menuParameters', 'menuTone', 'menuAppendix', 'menuRecord', 'menuDevice'],
   other: ['promptTone', 'indicators', 'micGain'],
@@ -21,6 +22,8 @@ const GROUPS = {
   buttons: ['buttons'],
 } as const
 export type SettingsTab = keyof typeof GROUPS
+/** The ones shown together, in order. */
+export const SETTINGS_TABS: readonly SettingsTab[] = ['radio', 'buttons', 'aprs', 'dmr', 'other', 'menu']
 
 const options = (list: readonly (readonly [number, Label])[]): MenuValues => ({
   kind: 'options',
@@ -89,13 +92,12 @@ const BUTTONS: ReadonlyMap<number, string> = new Map([
 ])
 const BUTTON_VALUES = options([...BUTTONS].map(([code, name]) => [code, message(`radioddity/gd88:button.${name}`)]))
 
+export const GPS_CHANNEL = 0x1354
 export const DIGITAL_APRS = Array.from({ length: 8 }, (_, i) => ({ number: i + 1, offset: 0x0e4b + i * 8 }))
 const labelled = (id: string, name: string, group: string, place: Place, values: MenuValues): MenuSetting =>
   menuSetting(id, `radioddity/gd88:group.${group}`, `radioddity/gd88:menu.${name}`, place, values)
 
 export const MENU_SETTINGS: readonly MenuSetting[] = [
-  setting('dmrId', 'identity', numberAt(0x90, 3), { kind: 'number', min: 1, max: MAX_DMR_ID, unit: '' }),
-
   setting('language', 'general', masked(0x95, 0x10), options([[0x10, 'English'], [0, '中文']])),
   setting('backlight', 'general', masked(0x95, 0x28), options([[0, 'OFF'], [0x08, 'ON'], [0x20, 'AUTO']])),
   setting('keyLock', 'general', masked(0x95, 0x44), options([[0, 'OFF'], [0x04, 'AUTO'], [0x40, option('manual')], [0x44, option('manualAuto')]])),
@@ -255,13 +257,13 @@ export const MENU_SETTINGS: readonly MenuSetting[] = [
 export const settingsOf = (image: Gd88Image, tab: SettingsTab): MenuSetting[] => {
   const channels = tab === 'dmr' || tab === 'aprs' ? [...channelRefs(image)] : []
   const all = [
-    menuSetting('gpsChannel', 'radioddity/gd88:group.gps', 'radioddity/gd88:menu.gpsChannel', numberAt(0x1354, 4), options([[0, 'OFF'], [CURRENT_CHANNEL, option('current')], ...channels])),
+    menuSetting('gpsChannel', 'radioddity/gd88:group.gps', 'radioddity/gd88:menu.gpsChannel', numberAt(GPS_CHANNEL, 4), options([[0, 'OFF'], [CURRENT_CHANNEL, option('current')], ...channels])),
     ...DIGITAL_APRS.map(({ number, offset }) =>
       menuSetting(`digital${number}Channel`, `radioddity/gd88:group.digital${number}`, 'radioddity/gd88:menu.digitalChannel', numberAt(offset, 4), options([[CURRENT_CHANNEL, option('current')], ...channels])),
     ),
     ...MENU_SETTINGS,
   ]
-  return GROUPS[tab].flatMap((group) => all.filter((s) => s.group === `radioddity/gd88:group.${group}`))
+  return GROUPS[tab].flatMap((group: string) => all.filter((s) => s.group === `radioddity/gd88:group.${group}`))
 }
 
 /** A setting typed as text. */
@@ -326,6 +328,20 @@ const degrees = (id: string, offset: number, limit: number): TextSetting => ({
 
 export const TEXT_SETTINGS: readonly TextSetting[] = [
   ascii('radioName', 'device', 0x80, 16, 16, printable),
+  {
+    id: 'dmrId',
+    tab: 'device',
+    label: message('radioddity/gd88:text.dmrId'),
+    offset: 0x90,
+    length: 3,
+    max: 8,
+    character: (c) => (/^\d$/.test(c) ? c : null),
+    decode: (field) => String(readNumber(field, 0, 3)),
+    encode: (text) => {
+      const id = /^\d+$/.test(text) ? Number(text) : 0
+      return id >= 1 && id <= MAX_DMR_ID ? ok(numberBytes(id, 3)) : fail('error.range', { min: 1, max: MAX_DMR_ID })
+    },
+  },
   ascii('dtmfCode', 'dmr', 0x1364, 11, 11, dtmf),
   {
     id: 'aprsFrequency',

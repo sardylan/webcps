@@ -74,26 +74,18 @@
     "degrees": "gradi, da 0 a meno di {{max}}"
   },
   "tab": {
-    "channels": "Zone/Canali",
-    "zone": "Zona",
-    "device": "Info dispositivo",
-    "radio": "Impostazioni radio",
-    "menu": "Impostazioni menu",
-    "other": "Altre impostazioni",
-    "dmr": "Impostazioni DMR",
-    "aprs": "Impostazioni APRS",
-    "buttons": "Impostazioni pulsanti",
+    "info": "Info radio",
+    "settings": "Impostazioni",
     "contacts": "Contatti",
-    "rxGroups": "Gruppi RX",
-    "scanLists": "Liste di scansione"
+    "lists": "Gruppi RX e liste",
+    "zones": "Zone e canali"
   },
   "settings": {
     "unchecked": "non certo: verifica questa impostazione sulla radio",
     "textHint": "Fino a {{max}} caratteri, senza accenti.",
-    "texts": "Testi e valori",
-    "messages": "Messaggi rapidi",
     "info": "Questa radio",
-    "menuHint": "Quali voci la radio mostra nel suo menu."
+    "menuHint": "Quali voci la radio mostra nel suo menu.",
+    "parts": "Parti delle impostazioni"
   },
   "info": {
     "model": "Modello",
@@ -105,7 +97,6 @@
     "range": "Gamma di frequenza"
   },
   "group": {
-    "identity": "Identità",
     "general": "Generali",
     "limits": "Squelch e trasmissione",
     "powerSaving": "Risparmio energetico",
@@ -142,7 +133,6 @@
     "digital8": "APRS digitale 8"
   },
   "menu": {
-    "dmrId": "ID DMR",
     "language": "Lingua",
     "backlight": "Retroilluminazione",
     "keyLock": "Blocco tasti",
@@ -308,7 +298,8 @@
     "aprsText": "Testo inviato",
     "aprsLatitude": "Latitudine (gradi)",
     "aprsLongitude": "Longitudine (gradi)",
-    "message": "Messaggio {{number}}"
+    "message": "Messaggio {{number}}",
+    "dmrId": "ID DMR"
   },
   "option": {
     "manual": "Manuale",
@@ -383,11 +374,53 @@
     "members": "Membri: {{count}} di {{max}}",
     "talkBack": "Rispondi durante la scansione",
     "txMode": "Trasmetti su",
-    "txChannel": "Canale scelto"
+    "txChannel": "Canale scelto",
+    "rxGroups": "Gruppi RX",
+    "scanLists": "Liste di scansione"
   },
   "scanTx": {
     "current": "Canale corrente",
     "last": "Ultimo canale usato",
     "chosen": "Canale scelto"
+  },
+  "part": {
+    "radio": "Impostazioni radio",
+    "buttons": "Pulsanti",
+    "aprs": "APRS",
+    "dmr": "DMR",
+    "other": "Altre impostazioni",
+    "menu": "Impostazioni menu"
+  },
+  "texts": {
+    "device": "Identità",
+    "aprs": "Testi e valori dell'APRS",
+    "dmr": "Codice DTMF",
+    "other": "Messaggi rapidi"
+  },
+  "zones": {
+    "zones": "Zone",
+    "name": "Nome della zona",
+    "left": "← Sposta",
+    "leftTitle": "Sposta questa zona prima della precedente",
+    "right": "Sposta →",
+    "rightTitle": "Sposta questa zona dopo la successiva",
+    "add": "Aggiungi zona",
+    "removeZone": "Rimuovi zona…",
+    "remove": "Rimuovi",
+    "removeTitle": "Rimuovere la zona {{zone}}?",
+    "removeText_one": "Viene rimosso anche il suo {{count}} canale, anche dalle liste di scansione.",
+    "removeText_other": "Vengono rimossi anche i suoi {{count}} canali, anche dalle liste di scansione.",
+    "addChannel": "Aggiungi canale",
+    "up": "Sposta {{channel}} in su",
+    "down": "Sposta {{channel}} in giù",
+    "removeChannel": "Rimuovi {{channel}}",
+    "removeChannelTitle": "Rimuovere il canale {{channel}} {{name}}?",
+    "removeChannelText": "Viene rimosso anche dalle liste di scansione.",
+    "lastChannel": "Una zona ha bisogno di almeno un canale",
+    "revert": "Ripristina le zone caricate",
+    "revertTitle": "Ripristinare le zone e i canali?",
+    "revertText": "Tornano tutti come erano stati caricati: ogni modifica a un canale va persa.",
+    "usual": "Le specifiche della radio indicano al massimo {{zones}} zone di {{channels}} canali; il firmware più recente potrebbe accettarne di più, ma non è stato verificato.",
+    "total": "{{count}} di {{max}} canali nella radio"
   }
 }

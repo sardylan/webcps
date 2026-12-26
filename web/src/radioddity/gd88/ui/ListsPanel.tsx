@@ -2,18 +2,20 @@ import { useState } from 'react'
 import type { Message } from '../../../codec/result'
 import { textOf, tr } from '../../../i18n'
 import { filteredInput, fitText } from '../../../ui/fields'
-import type { SettingsPanelProps } from '../../../ui/model'
+import type { SettingsPanelProps, TextKey } from '../../../ui/model'
+import { renumbered } from '../codec/arrange'
 import { LIST_COUNT } from '../codec/channel'
 import { readContacts } from '../codec/contact'
 import type { Gd88Image } from '../codec/image'
-import { channelRefs, readList, readListNames, SCAN_LISTS, SCAN_TX_MODES, writeList, type List, type ListKind, type ScanOptions } from '../codec/lists'
+import { channelRefs, listsChanged, readList, readListNames, restoreLists, SCAN_LISTS, SCAN_TX_MODES, writeList, type List, type ListKind, type ScanOptions } from '../codec/lists'
 import { NAME_LENGTH } from '../codec/name'
 import { PanelForm } from './PanelForm'
 
 const nameCharacter = (c: string): string | null => (/^[ -~]$/.test(c) ? c : null)
 
 /** The RX groups or the scan lists: one is chosen, and its members are ticked. */
-export function ListsPanel({ image, kind, changed, onSave, onTyped, onRevert }: SettingsPanelProps<Gd88Image> & { kind: ListKind }) {
+export function ListsPanel({ image, loaded, title, kind, onSave, onTyped }: Omit<SettingsPanelProps<Gd88Image>, 'changed' | 'onRevert'> & { title: TextKey; kind: ListKind }) {
+  const source = renumbered(loaded, image)
   const names = readListNames(image, kind)
   /** The lists typed in and not saved yet, by place. */
   const [drafts, setDrafts] = useState<ReadonlyMap<number, List>>(new Map())
@@ -60,15 +62,20 @@ export function ListsPanel({ image, kind, changed, onSave, onTyped, onRevert }: 
   return (
     <PanelForm
       edited={drafts.size > 0}
-      changed={changed}
+      changed={listsChanged(source, image, kind)}
       onTyped={onTyped}
-      onRevert={onRevert}
+      onRevert={() => {
+        setDrafts(new Map())
+        setError(null)
+        onSave(restoreLists(image, source, kind))
+      }}
       onDiscard={() => {
         setDrafts(new Map())
         setError(null)
       }}
       onSave={save}
     >
+      <h2>{tr(title)}</h2>
       <div className="toolbar">
         <label className="grow">
           {tr('radioddity/gd88:lists.list')}

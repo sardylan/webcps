@@ -15,13 +15,18 @@ export const CONTACTS = 0x1b400
 const KIB = 1_024
 
 const MODEL = { offset: 0x20, end: 0x4f }
-const ZONE_COUNT = 0x138f
-const CHANNEL_COUNT = 0x1391
+export const ZONE_COUNT = 0x138f
+export const CHANNEL_COUNT = 0x1391
 const CONTACT_COUNT = 0x1393
 
 export interface Gd88Image {
   fileName: string
   bytes: Uint8Array
+  /**
+   * Once zones or channels were added, removed or moved: for each zone and channel, the place it was
+   * loaded from (zone + channel x 0x10000, from 0), or null for a new one. Missing while all are in place.
+   */
+  origins?: readonly (readonly (number | null)[])[]
 }
 
 /** One of these is in the model or firmware of a GD-88; radios of the same family have others. */
@@ -54,6 +59,10 @@ export const zoneChannels = (image: Gd88Image, zone: number): { offset: number; 
     count: readNumber(image.bytes, record + 0x0f, 2),
   }
 }
+
+/** The place a channel was loaded from, as in `origins`. */
+export const originOf = (image: Gd88Image, zone: number, index: number): number | null =>
+  image.origins ? (image.origins[zone]?.[index] ?? null) : zone + index * 0x10000
 
 /** Each zone's channels follow the ones of the zone before, and nothing is past the end. */
 const isWhole = (image: Gd88Image): boolean => {

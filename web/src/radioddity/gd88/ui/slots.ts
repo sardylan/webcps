@@ -8,3 +8,5 @@ export const placeOf = (slot: number): { zone: number; index: number } => ({
   zone: Math.floor(slot / SLOTS_PER_ZONE),
   index: slot % SLOTS_PER_ZONE,
 })
+/** "2-1": the first channel of the second zone. */
+export const slotLabel = (slot: number): string => `${placeOf(slot).zone + 1}-${placeOf(slot).index + 1}`

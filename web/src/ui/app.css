@@ -333,6 +333,49 @@ table.channels {
   color: var(--muted);
 }
 
+.tabs.sub button {
+  padding: 0.35rem 0.8rem;
+  font-size: 0.9rem;
+}
+
+.tabs.sub [data-drop='before'] {
+  box-shadow: -3px 0 0 var(--accent);
+}
+
+.tabs.sub [data-drop='after'] {
+  box-shadow: 3px 0 0 var(--accent);
+}
+
+.channels tr[draggable] {
+  cursor: grab;
+}
+
+.channels tr[data-drop='before'] > * {
+  border-top: 3px solid var(--accent);
+}
+
+.channels tr[data-drop='after'] > * {
+  border-bottom: 3px solid var(--accent);
+}
+
+.row-actions {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.row-actions button {
+  padding: 0.1rem 0.5rem;
+}
+
+.toolbar.below {
+  margin-top: 0.75rem;
+  align-items: center;
+}
+
+.toolbar.below .count-line {
+  margin: 0;
+}
+
 .count-line {
   margin-top: 0.75rem;
   color: var(--muted);
@@ -646,6 +689,26 @@ dialog.editor::backdrop {
 
 .settings-panel .menu-settings select {
   max-width: 100%;
+}
+
+.settings-panel h2 {
+  margin: 1.5rem 0 0.75rem;
+  padding-bottom: 0.25rem;
+  font-size: 1.2rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.settings-panel .parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+
+.settings-panel:has(.parts) footer {
+  position: sticky;
+  bottom: 0;
+  padding: 0.5rem 0;
+  background: var(--bg);
 }
 
 .settings-panel .members {

@@ -74,26 +74,18 @@
     "degrees": "degrees, from 0 to less than {{max}}"
   },
   "tab": {
-    "channels": "Zones/Channels",
-    "zone": "Zone",
-    "device": "Device info",
-    "radio": "Radio settings",
-    "menu": "Menu settings",
-    "other": "Other settings",
-    "dmr": "DMR settings",
-    "aprs": "APRS settings",
-    "buttons": "Button settings",
+    "info": "Radio info",
+    "settings": "Settings",
     "contacts": "Contacts",
-    "rxGroups": "RX groups",
-    "scanLists": "Scan lists"
+    "lists": "RX groups & lists",
+    "zones": "Zones & channels"
   },
   "settings": {
     "unchecked": "not certain: check this setting on the radio",
     "textHint": "Up to {{max}} characters, without accents.",
-    "texts": "Texts and values",
-    "messages": "Quick messages",
     "info": "This radio",
-    "menuHint": "Which entries the radio shows in its menu."
+    "menuHint": "Which entries the radio shows in its menu.",
+    "parts": "Parts of the settings"
   },
   "info": {
     "model": "Model",
@@ -105,7 +97,6 @@
     "range": "Frequency range"
   },
   "group": {
-    "identity": "Identity",
     "general": "General",
     "limits": "Squelch and transmission",
     "powerSaving": "Power saving",
@@ -142,7 +133,6 @@
     "digital8": "Digital APRS 8"
   },
   "menu": {
-    "dmrId": "DMR ID",
     "language": "Language",
     "backlight": "Backlight",
     "keyLock": "Key lock",
@@ -308,7 +298,8 @@
     "aprsText": "Text sent",
     "aprsLatitude": "Latitude (degrees)",
     "aprsLongitude": "Longitude (degrees)",
-    "message": "Message {{number}}"
+    "message": "Message {{number}}",
+    "dmrId": "DMR ID"
   },
   "option": {
     "manual": "Manual",
@@ -383,11 +374,53 @@
     "members": "Members: {{count}} of {{max}}",
     "talkBack": "Talk back",
     "txMode": "Transmit on",
-    "txChannel": "Chosen channel"
+    "txChannel": "Chosen channel",
+    "rxGroups": "RX groups",
+    "scanLists": "Scan lists"
   },
   "scanTx": {
     "current": "Current channel",
     "last": "Last used channel",
     "chosen": "Chosen channel"
+  },
+  "part": {
+    "radio": "Radio settings",
+    "buttons": "Buttons",
+    "aprs": "APRS",
+    "dmr": "DMR",
+    "other": "Other settings",
+    "menu": "Menu settings"
+  },
+  "texts": {
+    "device": "Identity",
+    "aprs": "Texts and values of the APRS",
+    "dmr": "DTMF code",
+    "other": "Quick messages"
+  },
+  "zones": {
+    "zones": "Zones",
+    "name": "Zone name",
+    "left": "← Move",
+    "leftTitle": "Move this zone before the previous one",
+    "right": "Move →",
+    "rightTitle": "Move this zone after the next one",
+    "add": "Add zone",
+    "removeZone": "Remove zone…",
+    "remove": "Remove",
+    "removeTitle": "Remove the zone {{zone}}?",
+    "removeText_one": "Its {{count}} channel is removed too, also from the scan lists.",
+    "removeText_other": "Its {{count}} channels are removed too, also from the scan lists.",
+    "addChannel": "Add channel",
+    "up": "Move {{channel}} up",
+    "down": "Move {{channel}} down",
+    "removeChannel": "Remove {{channel}}",
+    "removeChannelTitle": "Remove the channel {{channel}} {{name}}?",
+    "removeChannelText": "It is removed from the scan lists too.",
+    "lastChannel": "A zone needs at least one channel",
+    "revert": "Revert zones to loaded",
+    "revertTitle": "Revert the zones and channels?",
+    "revertText": "All of them go back to how they were loaded: every change to a channel is lost.",
+    "usual": "The radio's specifications give at most {{zones}} zones of {{channels}} channels; later firmware may take more, but this was not checked.",
+    "total": "{{count}} of {{max}} channels in the radio"
   }
 }

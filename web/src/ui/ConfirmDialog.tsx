@@ -32,7 +32,15 @@ export function ConfirmDialog({ title, children, confirm, cancel, onConfirm, onC
         </header>
         <div id="confirm-text">{children}</div>
         <footer>
-          <button type="button" autoFocus onClick={() => dialog.current?.close()}>
+          <button
+            type="button"
+            autoFocus
+            onClick={() => {
+              dialog.current?.close()
+              // The close event comes later: a click before it would be lost.
+              onCancel()
+            }}
+          >
             {cancel}
           </button>
           <button type="submit" className="primary danger-fill">

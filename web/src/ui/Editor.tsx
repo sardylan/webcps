@@ -57,14 +57,10 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
   const [settingsRevision, setSettingsRevision] = useState(0)
 
   const tabs = useMemo(() => (image ? model.tabs(image) : []), [model, image])
-  const panel: PanelTab<I> | undefined = model.panels.find((p) => p.id === settings.tab)
   // A tab stored for another radio falls back to this radio's first one.
-  const tab =
-    panel || tabs.some((t) => t.id === settings.tab)
-      ? settings.tab
-      : (tabs[0]?.id ?? '')
-  /** The channel tab to go back to, for a radio that shows them all in one. */
-  const [channelTab, setChannelTab] = useState<string | null>(null)
+  const ids = [...tabs, ...model.panels].map(({ id }) => id)
+  const tab = ids.includes(settings.tab) ? settings.tab : (ids[0] ?? '')
+  const panel: PanelTab<I> | undefined = model.panels.find((p) => p.id === tab)
 
   const { brand, name } = model.device
   const pageTitle = t('editor.pageTitle', { brand: brand.name, radio: name })
@@ -135,12 +131,7 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
   /** Opens another tab, once the user confirms when settings typed in this one would be lost. */
   const openTab = (id: string) => {
     if (id !== tab) {
-      const go = () => {
-        if (!panel) {
-          setChannelTab(tab)
-        }
-        onSettings({ tab: id })
-      }
+      const go = () => onSettings({ tab: id })
       if (settingsTyped) {
         setPending({ leaving: false, typedOnly: true, go })
       } else {
@@ -209,16 +200,16 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
   const { ChannelDialog, Welcome } = model
   const { write } = model.cable
   const settingsMissing = image && panel ? (panel.missing?.(image) ?? null) : null
-  const { groupedTabs } = model
-  /** The tab button the open tab belongs to. */
-  const tabButton = groupedTabs && !panel ? 'tab-channels' : `tab-${tab}`
 
   return (
     <div
       className={`app ${dragging ? 'dragging' : ''}`}
       onDragOver={(e) => {
-        e.preventDefault()
-        setDragging(true)
+        // Something of the page may be dragged too.
+        if (e.dataTransfer.types.includes('Files')) {
+          e.preventDefault()
+          setDragging(true)
+        }
       }}
       onDragLeave={() => setDragging(false)}
       onDrop={drop}
@@ -311,20 +302,7 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
       ) : (
         <main>
           <div className="tabs" role="tablist" aria-label={t('editor.tabs')}>
-            {groupedTabs && (
-              <button
-                type="button"
-                role="tab"
-                id="tab-channels"
-                aria-selected={!panel}
-                aria-controls="channel-list"
-                className={panel ? '' : 'active'}
-                onClick={() => panel && openTab(tabs.find((group) => group.id === channelTab)?.id ?? tabs[0]?.id ?? '')}
-              >
-                {tr(groupedTabs.label)} <span className="count">{t('editor.enabled', { count: channels.filter((c) => c.used).length })}</span>
-              </button>
-            )}
-            {(groupedTabs ? [] : tabs).map((group) => (
+            {tabs.map((group) => (
               <button
                 key={group.id}
                 type="button"
@@ -356,20 +334,19 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
             ))}
           </div>
 
-          {panel ? (
-            <div id="settings-panel" role="tabpanel" aria-labelledby={tabButton}>
+          {panel && loaded ? (
+            <div id="settings-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
               {settingsMissing === null ? (
                 <panel.Panel
                   key={`${panel.id} ${settingsRevision}`}
                   image={image}
+                  loaded={loaded}
                   changed={panelsChanged.has(panel.id)}
                   onSave={setImage}
                   onTyped={setSettingsTyped}
                   onRevert={() => {
-                    if (loaded) {
-                      setImage(panel.restore(image, loaded))
-                      setSettingsRevision((n) => n + 1)
-                    }
+                    setImage(panel.restore(image, loaded))
+                    setSettingsRevision((n) => n + 1)
                   }}
                 />
               ) : (
@@ -379,18 +356,6 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
           ) : (
             <>
               <div className="toolbar">
-                {groupedTabs && (
-                  <label>
-                    {tr(groupedTabs.group)}
-                    <select value={tab} onChange={(e) => openTab(e.target.value)}>
-                      {tabs.map((group) => (
-                        <option key={group.id} value={group.id}>
-                          {textOf(group.label)}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
                 <label>
                   {t('editor.show')}
                   <select value={settings.show} onChange={(e) => onSettings({ show: e.target.value as Settings['show'] })}>
@@ -409,7 +374,7 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
                 </label>
               </div>
 
-              <div id="channel-list" role="tabpanel" aria-labelledby={tabButton}>
+              <div id="channel-list" role="tabpanel" aria-labelledby={`tab-${tab}`}>
                 <ChannelTable
                   rows={shown}
                   changed={changed}

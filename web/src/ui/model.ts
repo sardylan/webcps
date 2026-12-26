@@ -52,6 +52,8 @@ export interface ChannelDialogProps<I extends ModelImage> {
 
 export interface SettingsPanelProps<I extends ModelImage> {
   image: I
+  /** The image as it was opened or read, to compare with. */
+  loaded: I
   /** True when the settings differ from the loaded image. */
   changed: boolean
   onSave: (image: I) => void
@@ -137,9 +139,8 @@ export interface RadioModel<I extends ModelImage> {
   /** Shown once a file was saved; `what` lists the changes. */
   exportedNotice: (name: string, what: string) => string
 
+  /** Empty for a radio that shows its channels in a panel of its own. */
   tabs: (image: I) => readonly ChannelTab[]
-  /** For a radio with any number of channel tabs: they share one, with this name, and `group` is chosen in it. */
-  groupedTabs?: { label: TextKey; group: TextKey }
   tabOf: (slot: number) => string
   slotLabel: (slot: number) => string
   channels: (image: I) => ChannelView[]

@@ -81,13 +81,15 @@ names and order of the values follow the open-source CHIRP driver.
 
 **What can be edited:**
 
-- *Zones/Channels*: name, frequencies, analog or digital type, power, bandwidth, tones, time slots,
-  color codes, contact, RX group and scan list of the existing channels.
+- *Radio info*: name and DMR ID of the radio; model, firmware and serial number are shown.
+- *Settings*: radio, buttons, APRS, DMR, other and menu settings.
 - *Contacts*: name, DMR ID and type of the existing ones.
-- *RX groups* and *Scan lists*: name and members, and new lists.
-- *Device info*, *Radio*, *Menu*, *Other*, *DMR*, *APRS* and *Button settings*.
+- *RX groups & lists*: name and members of RX groups and scan lists, and new ones.
+- *Zones & channels*: zones and channels can be added, removed, renamed and moved, by dragging them or with
+  buttons. Scan lists, GPS and APRS keep referring to the same channels. A zone has at least one channel, and
+  the radio holds 4,000; its specifications give 16 zones of 250 channels, and the page warns past them.
 
-**Not there yet:** adding or removing channels, zones and contacts, removing lists, renaming zones, and
+**Not there yet:** adding or removing contacts, removing lists, moving a channel to another zone, and
 the encryption keys. A few settings are left out because how the radio stores them is not certain:
 the tone of the analog APRS, the two roaming prompts and the "scan running" menu entry.
 
