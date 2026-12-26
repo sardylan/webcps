@@ -6,6 +6,8 @@ What changes for the users of WebCPS, newest version first. Versions follow
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-26
+
 ### Added
 
 - Radioddity GD-88, in beta: read the radio using the programming cable, open and save its .bin files, and change its channels, contacts, RX groups, scan lists and settings, add, remove and reorder its zones and channels, and reorder its contacts. Writing this memory to the radio is not available yet.
