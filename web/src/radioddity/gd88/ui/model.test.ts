@@ -26,7 +26,8 @@ describe('the GD-88 in the editor', () => {
     expect(gd88.panels.at(-1)?.restore(moved, image).bytes).toEqual(image.bytes)
   })
 
-  it('cannot write to the radio', () => {
-    expect(gd88.cable.write).toBeUndefined()
+  it('writes no image longer than the radio takes', () => {
+    expect(gd88.cable.writeBlocked(image)).toBeNull()
+    expect(gd88.cable.writeBlocked({ ...image, bytes: new Uint8Array(256 * 2048) })).not.toBeNull()
   })
 })

@@ -2,19 +2,21 @@
   "welcome": {
     "title": "Apri un'immagine della memoria di un GD-88",
     "cable": "Collega la radio con il suo cavo di programmazione e usa <strong>Radio → Leggi…</strong>.",
-    "file": "Oppure usa <strong>File → Apri…</strong>, o trascina qui il file: un'immagine <code>.bin</code> della memoria della radio.",
-    "readOnly": "Questa pagina non scrive ancora sul GD-88: le modifiche si salvano in un file."
+    "file": "Oppure usa <strong>File → Apri…</strong>, o trascina qui il file: un'immagine <code>.bin</code> della memoria della radio."
   },
   "file": {
     "loaded": "{{file}} caricato.",
     "binTitle": "La memoria della radio, come la invia la radio",
     "saved": "{{file}} salvato con {{changes}}.",
-    "read": "Memoria della radio letta. Salvala come file .bin per tenerne una copia."
+    "read": "Memoria della radio letta. Salvala come file .bin per tenerne una copia.",
+    "writeBlocked": "Questa memoria è troppo lunga perché la radio la riceva."
   },
   "guide": {
     "connect": "<strong>Collega il cavo.</strong> Inserisci lo spinotto fino in fondo nella radio e collega l'altro capo a questo computer.",
     "prepare": "<strong>Accendi la radio</strong> e lasciala su un canale, non in un menu.",
-    "startRead": "<strong>Avvia.</strong> Premi <strong>Avvia lettura</strong> qui sotto e lascia il cavo collegato fino alla fine del trasferimento."
+    "startRead": "<strong>Avvia.</strong> Premi <strong>Avvia lettura</strong> qui sotto e lascia il cavo collegato fino alla fine del trasferimento.",
+    "startWrite": "<strong>Avvia.</strong> Premi <strong>Avvia scrittura</strong> qui sotto, e lascia il cavo collegato e la radio accesa fino alla fine del trasferimento. Poi la radio si riavvia: attendi circa 30 secondi prima di leggerla di nuovo.",
+    "writeWarning": "La scrittura sostituisce tutta la memoria della radio: canali, zone, contatti, liste e impostazioni. Prima leggi questa radio e salva il suo file .bin, per poter tornare indietro."
   },
   "type": {
     "analog": "Analogico",
@@ -64,7 +66,7 @@
     "notImage": "Questa non è un'immagine di un GD-88: un file .bin fatto di pagine intere, con dentro il modello della radio.",
     "damaged": "Le zone e i canali di questa immagine non sono coerenti: il file è danneggiato o incompleto.",
     "nameCharacter": "solo lettere senza accenti, cifre, spazi e simboli comuni",
-    "notRadio": "La radio ha risposto, ma non come un GD-88.",
+    "notRadio": "La radio ha risposto, ma non come un GD-88. Se è appena stata scritta, attendi che si sia riavviata e riprova.",
     "noAnswer": "La radio non ha risposto. Controlla che sia accesa, non in un menu, e che il cavo sia inserito fino in fondo. Se prima hai interrotto un trasferimento, attendi qualche secondo e riprova; possono servire due tentativi.",
     "stopped": "La radio ha smesso di inviare ({{received, number}} di {{total, number}} byte). Controlla il cavo e riprova.",
     "checksum": "La memoria è arrivata danneggiata (checksum errato). Controlla il cavo e leggi di nuovo.",
@@ -73,8 +75,8 @@
     "noChannel": "scegli il canale su cui trasmettere",
     "aprsRange": "deve essere 136–174 o 400–480 MHz",
     "degrees": "gradi, da 0 a meno di {{max}}",
-    "writeRefused": "La radio non ha accettato i dati a {{sent, number}} di {{total, number}} byte. La sua lista può essere incompleta: scrivi di nuovo.",
-    "writeChecksum": "La radio ha ricevuto la lista danneggiata (checksum errato). Scrivi di nuovo.",
+    "writeRefused": "La radio non ha accettato i dati a {{sent, number}} di {{total, number}} byte. Il suo contenuto può essere incompleto: scrivi di nuovo.",
+    "writeChecksum": "La radio ha ricevuto i dati danneggiati (checksum errato). Scrivi di nuovo.",
     "notAccepted": "La radio non ha accettato la richiesta di scrittura. Non è stato scritto nulla.",
     "damagedList": "La lista è arrivata danneggiata: i suoi ID non sono in ordine. Controlla il cavo e leggi di nuovo."
   },

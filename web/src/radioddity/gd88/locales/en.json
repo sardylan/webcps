@@ -2,19 +2,21 @@
   "welcome": {
     "title": "Open a GD-88 memory image",
     "cable": "Connect the radio with its programming cable and use <strong>Radio → Read…</strong>.",
-    "file": "Or use <strong>File → Open…</strong>, or drop the file here: a <code>.bin</code> image of the radio's memory.",
-    "readOnly": "This page does not write to the GD-88 yet: changes are saved to a file."
+    "file": "Or use <strong>File → Open…</strong>, or drop the file here: a <code>.bin</code> image of the radio's memory."
   },
   "file": {
     "loaded": "{{file}} loaded.",
     "binTitle": "The radio's memory, as the radio sends it",
     "saved": "{{file}} saved with {{changes}}.",
-    "read": "Radio memory read. Save it as a .bin file to keep a copy."
+    "read": "Radio memory read. Save it as a .bin file to keep a copy.",
+    "writeBlocked": "This memory is too long for the radio to receive."
   },
   "guide": {
     "connect": "<strong>Connect the cable.</strong> Push the plug all the way into the radio, and connect the other end to this computer.",
     "prepare": "<strong>Turn the radio on</strong> and leave it on a channel, not in a menu.",
-    "startRead": "<strong>Start.</strong> Press <strong>Start reading</strong> below, and leave the cable connected until the transfer ends."
+    "startRead": "<strong>Start.</strong> Press <strong>Start reading</strong> below, and leave the cable connected until the transfer ends.",
+    "startWrite": "<strong>Start.</strong> Press <strong>Start writing</strong> below, and leave the cable connected and the radio on until the transfer ends. The radio then restarts: wait about 30 seconds before reading it again.",
+    "writeWarning": "Writing replaces the radio's whole memory: channels, zones, contacts, lists and settings. First read this radio and save its .bin file, to be able to go back."
   },
   "type": {
     "analog": "Analog",
@@ -64,7 +66,7 @@
     "notImage": "This is not a GD-88 image: a .bin file made of whole pages, with the radio's model in it.",
     "damaged": "The zones and channels of this image do not fit together: the file is damaged or incomplete.",
     "nameCharacter": "only letters without accents, digits, spaces and common symbols",
-    "notRadio": "The radio answered, but not as a GD-88.",
+    "notRadio": "The radio answered, but not as a GD-88. If it was just written, wait until it has restarted and try again.",
     "noAnswer": "The radio did not answer. Check that it is on, not in a menu, and that the cable is pushed all the way in. If a transfer was stopped before, wait a few seconds and try again; it may take two tries.",
     "stopped": "The radio stopped sending ({{received, number}} of {{total, number}} bytes). Check the cable and try again.",
     "checksum": "The memory arrived damaged (wrong checksum). Check the cable and read again.",
@@ -73,8 +75,8 @@
     "noChannel": "choose the channel to transmit on",
     "aprsRange": "must be 136–174 or 400–480 MHz",
     "degrees": "degrees, from 0 to less than {{max}}",
-    "writeRefused": "The radio did not accept the data at {{sent, number}} of {{total, number}} bytes. Its list may be incomplete: write again.",
-    "writeChecksum": "The radio received the list damaged (wrong checksum). Write again.",
+    "writeRefused": "The radio did not accept the data at {{sent, number}} of {{total, number}} bytes. What it holds may be incomplete: write again.",
+    "writeChecksum": "The radio received the data damaged (wrong checksum). Write again.",
     "notAccepted": "The radio did not accept the request to write. Nothing was written.",
     "damagedList": "The list arrived damaged: its IDs are not in order. Check the cable and read again."
   },

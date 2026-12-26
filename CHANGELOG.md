@@ -6,6 +6,10 @@ What changes for the users of WebCPS, newest version first. Versions follow
 
 ## [Unreleased]
 
+### Added
+
+- Radioddity GD-88: write the memory to the radio using the programming cable: channels, zones, contacts, lists and settings. Read the radio and save its .bin file first. After writing, the radio restarts: wait about 30 seconds before reading it again.
+
 ## [0.6.0] - 2026-12-26
 
 ### Added

@@ -1,5 +1,4 @@
-// The GD-88 in the shared editor: its codec, tabs and cable. The page only reads this radio: writing was
-// not checked on one.
+// The GD-88 in the shared editor: its codec, tabs and cable.
 
 import type { ComponentType } from 'react'
 import { tr } from '../../../i18n'
@@ -9,11 +8,11 @@ import { renumbered, restoreZones, zonesChanged } from '../codec/arrange'
 import { isChanged, readChannels, restoreChannel } from '../codec/channel'
 import { contactsChanged, readContacts } from '../codec/contact'
 import { restoreAllContacts } from '../codec/contactOrder'
-import { loadImage, PAGE_SIZE, type Gd88Image } from '../codec/image'
+import { loadImage, MAX_PAGES, PAGE_SIZE, type Gd88Image } from '../codec/image'
 import { listsChanged, restoreLists, RX_GROUPS, SCAN_LISTS } from '../codec/lists'
 import { restoreSettings, SETTINGS_TABS, settingsChanged, type SettingsTab } from '../codec/settings'
 import { readZones } from '../codec/zone'
-import { readRadio } from '../serial/radio'
+import { readRadio, writeRadio } from '../serial/radio'
 import { ChannelDialog, Contacts, Lists, RadioInfo, Settings, Welcome } from './parts'
 import { placeOf, slotLabel, slotOf } from './slots'
 import { viewOf } from './view'
@@ -89,14 +88,17 @@ export const gd88: RadioModel<Gd88Image> = {
   cable: {
     transferSize: USUAL_SIZE,
     read: readRadio,
+    write: (port, image, options) => writeRadio(port, image.bytes, options),
     fromRadio: (bytes) => loadImage(FILE_NAME, bytes),
     readNotice: 'radioddity/gd88:file.read',
-    writeBlocked: () => null,
+    writeBlocked: (image) => (image.bytes.length > MAX_PAGES * PAGE_SIZE ? tr('radioddity/gd88:file.writeBlocked') : null),
     guide: {
       windowsDriver: 'radioddity:windowsDriver',
       connect: 'radioddity/gd88:guide.connect',
       prepare: 'radioddity/gd88:guide.prepare',
       startRead: 'radioddity/gd88:guide.startRead',
+      startWrite: 'radioddity/gd88:guide.startWrite',
+      writeWarning: 'radioddity/gd88:guide.writeWarning',
     },
   },
 }
