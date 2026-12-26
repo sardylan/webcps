@@ -284,6 +284,11 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
               )}
             </div>
           )}
+          {model.links?.map(({ label, title, path }) => (
+            <a key={path} className="button" href={path} target="_blank" title={tr(title)}>
+              {tr(label)}
+            </a>
+          ))}
         </div>
         <LanguageSwitch />
       </header>

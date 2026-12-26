@@ -83,11 +83,6 @@ names and order of the values follow the open-source CHIRP driver.
 
 - *Radio info*: name and DMR ID of the radio; model, firmware and serial number are shown.
 - *Settings*: radio, buttons, APRS, DMR, other and menu settings.
-- *Radio IDs*: the list of all DMR users, which the radio looks up to show who is talking. Open the CSV file
-  of [radioid.net](https://radioid.net), search it, keep only some countries, add, change or remove entries,
-  and save it as CSV. The radio keeps it apart from its other memory, so it is not in the `.bin` file, and the
-  page does not write it to the radio yet. The radio holds 300,000 IDs, or 500,000 with the firmware of
-  February 2025 or later.
 - *Contacts*: name, DMR ID and type of the existing ones.
 - *RX groups & lists*: name and members of RX groups and scan lists, and new ones.
 - *Zones & channels*: zones and channels can be added, removed, renamed and moved, by dragging them or with
@@ -104,7 +99,18 @@ marked in the page.
 **With the cable**
 
 Turn the radio on, leave it on a channel, and use *Radio → Read…*. The same requests were checked on a
-real radio with a script. The page does not write to the radio yet.
+real radio with a script. Only the list of radio IDs can be written.
+
+**The list of all radio IDs**
+
+The radio looks a DMR ID up in this list to show who is talking. It keeps the list apart from its other memory,
+so it has a page of its own, opened with *Radio IDs…*: read it from the radio, search it, keep only some
+countries, add, change or remove entries, export and import it as CSV, and write it back.
+
+- The radio holds 300,000 IDs, or 500,000 with the firmware of February 2025 or later.
+- The radio does not tell how long its list is, so reading takes the whole space: about two and a half hours.
+  Writing takes about half an hour for every 100,000 IDs, and replaces the whole list.
+- **Still to be checked on a radio:** writing the list. Read and export the one of the radio first.
 
 **Files**
 

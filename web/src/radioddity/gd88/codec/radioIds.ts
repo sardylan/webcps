@@ -1,9 +1,14 @@
 // The list of the radio IDs of the DMR users, which the radio looks up to show who is talking. The radio
-// keeps it apart from its other memory, so it is not in the image: here it is a CSV file, as radioid.net
-// gives it.
+// keeps it apart from its other memory, so it is not in the image: it is read and written on its own, and
+// kept in a CSV file.
+//
+// In the radio each entry has 128 bytes, in the order of the IDs: the ID (3 bytes, little-endian), then
+// "callsign,name,city,state,country" filled with zeros. A radio may instead hold entries of 16 bytes, with
+// only the callsign. Nothing tells how many there are: the list ends where the IDs stop growing.
 
 import { fail, message, ok, type Message, type Result } from '../../../codec/result'
 import { MAX_DMR_ID } from './contact'
+import { numberBytes, readNumber } from './image'
 
 /** The IDs the radio holds with the firmware of February 2025 or later, and with an older one. */
 export const MAX_RADIO_IDS = 500_000
@@ -12,8 +17,7 @@ export const OLD_MAX_RADIO_IDS = 300_000
 export interface RadioId {
   dmrId: number
   callsign: string
-  firstName: string
-  lastName: string
+  name: string
   city: string
   state: string
   country: string
@@ -21,10 +25,15 @@ export interface RadioId {
 
 type TextField = Exclude<keyof RadioId, 'dmrId'>
 
-const HEADER = ['RADIO_ID', 'CALLSIGN', 'FIRST_NAME', 'LAST_NAME', 'CITY', 'STATE', 'COUNTRY'] as const
-export const TEXT_FIELDS = ['callsign', 'firstName', 'lastName', 'city', 'state', 'country'] as const satisfies readonly TextField[]
-/** A file without a header, as the radio's manual describes it: the whole name is in one column. */
-const PLAIN_COLUMNS = [0, 1, 2, -1, 3, 4, 5]
+const HEADER = ['RADIO_ID', 'CALLSIGN', 'NAME', 'CITY', 'STATE', 'COUNTRY'] as const
+/** Other files have the name in two columns. */
+const NAME_COLUMNS = ['FIRST_NAME', 'LAST_NAME'] as const
+export const TEXT_FIELDS = ['callsign', 'name', 'city', 'state', 'country'] as const satisfies readonly TextField[]
+
+export const ENTRY_LENGTH = 128
+const SHORT_ENTRY_LENGTH = 16
+const ID_LENGTH = 3
+const COMMA = 0x2c
 
 /** The cells of a line; a quoted cell may hold commas, but not a line break. */
 const cellsOf = (line: string): string[] =>
@@ -38,12 +47,15 @@ const isDmrId = (id: number): boolean => Number.isInteger(id) && id >= 1 && id <
 export const parseRadioIds = (text: string): Result<{ list: RadioId[]; skipped: number }> => {
   const lines = text.replace(/^\uFEFF/, '').split(/\r\n|\n|\r/)
   const first = cellsOf(lines[0] ?? '').map((cell) => cell.trim())
-  const named = HEADER.map((name) => first.findIndex((cell) => cell.toUpperCase() === name))
+  const columnOf = (name: string): number => first.findIndex((cell) => cell.toUpperCase() === name)
+  const named = HEADER.map(columnOf)
+  const names = NAME_COLUMNS.map(columnOf)
   const hasHeader = named[0] !== -1 && named[1] !== -1
   if (!hasHeader && !(first.length >= 2 && isDmrId(Number(first[0])))) {
     return fail('radioddity/gd88:ids.notList')
   }
-  const columns = hasHeader ? named : PLAIN_COLUMNS
+  // A file without a header, as the radio's manual describes it, has the same columns in this order.
+  const columns = hasHeader ? named : HEADER.map((_, i) => i)
   const found = new Map<number, RadioId>()
   let skipped = 0
   for (let i = hasHeader ? 1 : 0; i < lines.length; i++) {
@@ -52,24 +64,61 @@ export const parseRadioIds = (text: string): Result<{ list: RadioId[]; skipped: 
       continue
     }
     const cells = cellsOf(hasHeader ? line : line.replace(/;$/, ''))
-    const cell = (column: number): string => cells[columns[column] ?? -1]?.trim() ?? ''
+    const at = (column = -1): string => cells[column]?.trim() ?? ''
+    const cell = (column: number): string => at(columns[column])
     const dmrId = Number(cell(0))
     if (!isDmrId(dmrId) || found.has(dmrId)) {
       skipped++
       continue
     }
-    found.set(dmrId, { dmrId, callsign: cell(1), firstName: cell(2), lastName: cell(3), city: cell(4), state: cell(5), country: cell(6) })
+    found.set(dmrId, { dmrId, callsign: cell(1), name: cell(2) || names.map(at).join(' ').trim(), city: cell(3), state: cell(4), country: cell(5) })
   }
   return ok({ list: [...found.values()].sort((a, b) => a.dmrId - b.dmrId), skipped })
 }
 
 const quoted = (cell: string): string => (/[",\r\n]/.test(cell) ? `"${cell.replaceAll('"', '""')}"` : cell)
 
-/** Makes a CSV file with the columns of radioid.net. */
+/** Makes a CSV file. */
 export const radioIdsFile = (list: readonly RadioId[]): Uint8Array =>
   new TextEncoder().encode(
     [HEADER.join(','), ...list.map((entry) => [String(entry.dmrId), ...TEXT_FIELDS.map((field) => quoted(entry[field]))].join(',')), ''].join('\n'),
   )
+
+const textOf = (bytes: Uint8Array): string => {
+  const end = bytes.indexOf(0)
+  return String.fromCharCode(...(end < 0 ? bytes : bytes.subarray(0, end)))
+}
+
+/** The entries in the radio's memory, up to the end of the list; what follows is not part of it. */
+export const decodeRadioIds = (bytes: Uint8Array): RadioId[] => {
+  const length = bytes.subarray(0, ENTRY_LENGTH).includes(COMMA, ID_LENGTH) ? ENTRY_LENGTH : SHORT_ENTRY_LENGTH
+  const list: RadioId[] = []
+  let last = 0
+  for (let at = 0; at + length <= bytes.length; at += length) {
+    const dmrId = readNumber(bytes, at, ID_LENGTH)
+    if (dmrId <= last || dmrId === MAX_DMR_ID) {
+      break
+    }
+    last = dmrId
+    const [callsign = '', name = '', city = '', state = '', ...country] = textOf(bytes.subarray(at + ID_LENGTH, at + length)).split(',')
+    list.push({ dmrId, callsign, name, city, state, country: country.join(',') })
+  }
+  return list
+}
+
+/** ASCII only: accents are dropped, and so is what has no such letter. */
+const plain = (text: string): string => text.normalize('NFD').replace(/[^ -~]/g, '')
+
+/** The list as the radio keeps it, entries only. The commas separate the texts, so they become spaces. */
+export const encodeRadioIds = (list: readonly RadioId[]): Uint8Array => {
+  const bytes = new Uint8Array(list.length * ENTRY_LENGTH)
+  list.forEach((entry, i) => {
+    const texts = TEXT_FIELDS.map((field) => (field === 'country' ? plain(entry[field]) : plain(entry[field]).replaceAll(',', ' ')))
+    bytes.set(numberBytes(entry.dmrId, ID_LENGTH), i * ENTRY_LENGTH)
+    bytes.set(new TextEncoder().encode(texts.join(',').slice(0, ENTRY_LENGTH - ID_LENGTH)), i * ENTRY_LENGTH + ID_LENGTH)
+  })
+  return bytes
+}
 
 /** Adds an entry, or puts it in place of the one with the ID `replaced`. The list stays in the order of the IDs. */
 export const putRadioId = (list: readonly RadioId[], entry: RadioId, replaced: number | null): Result<RadioId[]> => {
@@ -96,7 +145,7 @@ export const findRadioIds = (list: readonly RadioId[], search: string, countries
           (countries.size === 0 || countries.has(entry.country)) &&
           (text === '' ||
             String(entry.dmrId).startsWith(text) ||
-            `${entry.callsign}\n${entry.firstName} ${entry.lastName}\n${entry.city}\n${entry.state}`.toLowerCase().includes(text)),
+            `${entry.callsign}\n${entry.name}\n${entry.city}\n${entry.state}`.toLowerCase().includes(text)),
       )
 }
 

@@ -130,6 +130,8 @@ export interface RadioModel<I extends ModelImage> {
   device: Device
   /** File types offered by the file chooser. */
   accept: string
+  /** Pages of their own for other memories of the radio, by their address beside this one; they open in a new tab. */
+  links?: readonly { label: TextKey; title: TextKey; path: string }[]
   load: (fileName: string, bytes: Uint8Array) => Result<I>
   /** Shown once a file was loaded. */
   loadedNotice: (image: I) => string

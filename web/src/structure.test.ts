@@ -14,6 +14,7 @@ const pages: [path: string, script: string, title: string][] = [
     `/src/${devicePath(d)}/index.tsx`,
     `${d.brand.name} ${d.name} editor · WebCPS`,
   ]),
+  ['radioddity/gd88-ids', '/src/radioddity/gd88/ids.tsx', 'Radioddity GD-88 radio IDs · WebCPS'],
 ]
 
 describe('pages', () => {

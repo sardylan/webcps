@@ -18,7 +18,7 @@ import { isGd88, PAGE_SIZE } from '../codec/image'
 
 export const BAUD_RATE = 115_200
 
-const ascii = (text: string): Uint8Array => new TextEncoder().encode(text)
+export const ascii = (text: string): Uint8Array => new TextEncoder().encode(text)
 
 /** "Flash Read ", then 20 bytes: the address (0x003C0000) and the most pages wanted (0xFF). */
 export const READ_REQUEST = Uint8Array.of(...ascii('Flash Read '), 0x00, 0x3c, 0, 0, 0, 0, 0, 0xff, ...new Uint8Array(12))
@@ -32,11 +32,12 @@ const ANSWER_TIMEOUT_MS = 5_000
 /** The answer has no length: it ends when the radio is silent for this long. */
 const ANSWER_IDLE_MS = 500
 const MAX_ANSWER = 512
-const PAGE_TIMEOUT_MS = 5_000
+export const PAGE_TIMEOUT_MS = 5_000
 
-const text = (bytes: Uint8Array): string => String.fromCharCode(...bytes)
+export const text = (bytes: Uint8Array): string => String.fromCharCode(...bytes)
 
-const readAnswer = async (link: Link): Promise<Uint8Array> => {
+/** The text the radio answers a request with, before the pages. */
+export const readAnswer = async (link: Link): Promise<Uint8Array> => {
   const answer = [...(await link.read(1, ANSWER_TIMEOUT_MS))]
   try {
     while (answer.length < MAX_ANSWER) {

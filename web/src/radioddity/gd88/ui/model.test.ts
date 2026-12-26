@@ -16,10 +16,10 @@ describe('the GD-88 in the editor', () => {
     ])
   })
 
-  it('has six tabs, and only the one of a change is changed', () => {
+  it('has five tabs, and only the one of a change is changed', () => {
     expect(gd88.tabs(image)).toEqual([])
     const changedTabs = (next: typeof image) => gd88.panels.filter((p) => p.changed(image, next)).map((p) => p.id)
-    expect(gd88.panels.map((p) => p.id)).toEqual(['radio-info', 'settings', 'radio-ids', 'contacts', 'lists', 'zones'])
+    expect(gd88.panels.map((p) => p.id)).toEqual(['radio-info', 'settings', 'contacts', 'lists', 'zones'])
     expect(changedTabs(image)).toEqual([])
     const moved = moveZone(image, 0, 1)
     expect(changedTabs(moved)).toEqual(['zones'])
