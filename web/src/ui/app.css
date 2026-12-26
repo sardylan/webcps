@@ -648,6 +648,13 @@ dialog.editor::backdrop {
   vertical-align: top;
 }
 
+/* This table has a border, so its text needs room on the left, and lines up with the text of the fields. */
+.settings-panel .channels th,
+.settings-panel .channels td {
+  padding-left: 0.75rem;
+  vertical-align: baseline;
+}
+
 .settings-panel th[scope='row'] {
   font-weight: normal;
 }
