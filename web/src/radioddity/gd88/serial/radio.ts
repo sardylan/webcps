@@ -5,6 +5,7 @@
 
 import type { Result } from '../../../codec/result'
 import { withPort, type TransferOptions } from '../../../serial/port'
+import { encodeRadioIds, type ListKind, type RadioId } from '../codec/radioIds'
 import { BAUD_RATE, receiveImage } from './clone'
 import { receiveRadioIds, sendRadioIds } from './radioIds'
 import { receiveStartupImage, sendStartupImage } from './startupImage'
@@ -19,8 +20,8 @@ export const readRadio = (port: SerialPort, { onProgress, signal }: TransferOpti
 export const readRadioIds = (port: SerialPort, { onProgress, signal }: TransferOptions): Promise<Result<Uint8Array>> =>
   withPort(port, BAUD_RATE, signal, (link) => receiveRadioIds(link, onProgress), LINES)
 
-export const writeRadioIds = (port: SerialPort, entries: Uint8Array, count: number, { onProgress, signal }: TransferOptions): Promise<Result<void>> =>
-  withPort(port, BAUD_RATE, signal, (link) => sendRadioIds(link, entries, count, onProgress), LINES)
+export const writeRadioIds = (port: SerialPort, list: readonly RadioId[], kind: ListKind, { onProgress, signal }: TransferOptions): Promise<Result<void>> =>
+  withPort(port, BAUD_RATE, signal, (link) => sendRadioIds(link, encodeRadioIds(list, kind), list.length, kind, onProgress), LINES)
 
 export const readStartupImage = (port: SerialPort, { onProgress, signal }: TransferOptions): Promise<Result<Uint8Array>> =>
   withPort(port, BAUD_RATE, signal, (link) => receiveStartupImage(link, onProgress), LINES)

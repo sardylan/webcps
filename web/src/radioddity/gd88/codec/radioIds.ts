@@ -2,9 +2,10 @@
 // keeps it apart from its other memory, so it is not in the image: it is read and written on its own, and
 // kept in a CSV file.
 //
-// In the radio each entry has 128 bytes, in the order of the IDs: the ID (3 bytes, little-endian), then
-// "callsign,name,city,state,country" filled with zeros. A radio may instead hold entries of 16 bytes, with
-// only the callsign. Nothing tells how many there are: the list ends where the IDs stop growing.
+// In the radio the entries are in the order of the IDs, and of one of two kinds: a full one has 128 bytes,
+// the ID (3 bytes, little-endian) and "callsign,name,city,state,country"; a simple one has 16, the ID and
+// the callsign. Both are filled with zeros. Nothing tells the kind, seen from the commas, nor how many
+// there are: the list ends where the IDs stop growing.
 
 import { fail, message, ok, type Message, type Result } from '../../../codec/result'
 import { MAX_DMR_ID } from './contact'
@@ -30,10 +31,9 @@ const HEADER = ['RADIO_ID', 'CALLSIGN', 'NAME', 'CITY', 'STATE', 'COUNTRY'] as c
 const NAME_COLUMNS = ['FIRST_NAME', 'LAST_NAME'] as const
 export const TEXT_FIELDS = ['callsign', 'name', 'city', 'state', 'country'] as const satisfies readonly TextField[]
 
-export const ENTRY_LENGTH = 128
-const SHORT_ENTRY_LENGTH = 16
+export type ListKind = 'full' | 'simple'
+export const ENTRY_LENGTHS: Readonly<Record<ListKind, number>> = { full: 128, simple: 16 }
 const ID_LENGTH = 3
-const COMMA = 0x2c
 
 /** The cells of a line; a quoted cell may hold commas, but not a line break. */
 const cellsOf = (line: string): string[] =>
@@ -89,9 +89,13 @@ const textOf = (bytes: Uint8Array): string => {
   return String.fromCharCode(...(end < 0 ? bytes : bytes.subarray(0, end)))
 }
 
-/** The entries in the radio's memory, up to the end of the list; what follows is not part of it. */
-export const decodeRadioIds = (bytes: Uint8Array): RadioId[] => {
-  const length = bytes.subarray(0, ENTRY_LENGTH).includes(COMMA, ID_LENGTH) ? ENTRY_LENGTH : SHORT_ENTRY_LENGTH
+/** The kind of a list, by its first entry. */
+const kindOf = (bytes: Uint8Array): ListKind => (textOf(bytes.subarray(ID_LENGTH, ENTRY_LENGTHS.full)).includes(',') ? 'full' : 'simple')
+
+/** The list in the radio's memory, up to its end; what follows is not part of it. */
+export const decodeRadioIds = (bytes: Uint8Array): { kind: ListKind; list: RadioId[] } => {
+  const kind = kindOf(bytes)
+  const length = ENTRY_LENGTHS[kind]
   const list: RadioId[] = []
   let last = 0
   for (let at = 0; at + length <= bytes.length; at += length) {
@@ -103,19 +107,45 @@ export const decodeRadioIds = (bytes: Uint8Array): RadioId[] => {
     const [callsign = '', name = '', city = '', state = '', ...country] = textOf(bytes.subarray(at + ID_LENGTH, at + length)).split(',')
     list.push({ dmrId, callsign, name, city, state, country: country.join(',') })
   }
-  return list
+  return { kind, list }
+}
+
+/**
+ * Follows a list while its pages arrive, to tell where it ends. The rest of its last page is blank, so an
+ * ID out of order in the middle of a page is an error of the cable.
+ */
+export const followRadioIds = (): ((page: Uint8Array) => 'more' | 'end' | 'damaged') => {
+  let length = 0
+  let last = 0
+  return (page) => {
+    length ||= ENTRY_LENGTHS[kindOf(page)]
+    for (let at = 0; at < page.length; at += length) {
+      const entry = page.subarray(at, at + length)
+      const dmrId = readNumber(entry, 0, ID_LENGTH)
+      if (dmrId <= last || dmrId === MAX_DMR_ID) {
+        return at === 0 || entry.every((byte) => byte === 0) || entry.every((byte) => byte === 0xff) ? 'end' : 'damaged'
+      }
+      last = dmrId
+    }
+    return 'more'
+  }
 }
 
 /** ASCII only: accents are dropped, and so is what has no such letter. */
 const plain = (text: string): string => text.normalize('NFD').replace(/[^ -~]/g, '')
 
 /** The list as the radio keeps it, entries only. The commas separate the texts, so they become spaces. */
-export const encodeRadioIds = (list: readonly RadioId[]): Uint8Array => {
-  const bytes = new Uint8Array(list.length * ENTRY_LENGTH)
+export const encodeRadioIds = (list: readonly RadioId[], kind: ListKind): Uint8Array => {
+  const length = ENTRY_LENGTHS[kind]
+  const bytes = new Uint8Array(list.length * length)
   list.forEach((entry, i) => {
-    const texts = TEXT_FIELDS.map((field) => (field === 'country' ? plain(entry[field]) : plain(entry[field]).replaceAll(',', ' ')))
-    bytes.set(numberBytes(entry.dmrId, ID_LENGTH), i * ENTRY_LENGTH)
-    bytes.set(new TextEncoder().encode(texts.join(',').slice(0, ENTRY_LENGTH - ID_LENGTH)), i * ENTRY_LENGTH + ID_LENGTH)
+    const texts = (kind === 'simple' ? (['callsign'] as const) : TEXT_FIELDS).map((field) =>
+      field === 'country' ? plain(entry[field]) : plain(entry[field]).replaceAll(',', ' '),
+    )
+    bytes.set(numberBytes(entry.dmrId, ID_LENGTH), i * length)
+    // A zero is left after a simple entry, where the next ID could look like text.
+    const room = length - ID_LENGTH - (kind === 'simple' ? 1 : 0)
+    bytes.set(new TextEncoder().encode(texts.join(',').slice(0, room)), i * length + ID_LENGTH)
   })
   return bytes
 }

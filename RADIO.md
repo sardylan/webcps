@@ -110,9 +110,12 @@ so it has a page of its own, opened with *Radio IDs…*: read it from the radio,
 countries, add, change or remove entries, export and import it as CSV, and write it back.
 
 - The radio holds 300,000 IDs, or 500,000 with the firmware of February 2025 or later.
-- The radio does not tell how long its list is, so reading takes the whole space: about two and a half hours.
-  Writing takes about half an hour for every 100,000 IDs, and replaces the whole list.
-- **Still to be checked on a radio:** writing the list. Read and export the one of the radio first.
+- The list is full (callsign, name, city, state and country, 128 bytes for each ID) or simple (callsign only, 16
+  bytes). Reading tells which one the radio has; choose the one to write.
+- Reading stops where the list ends. It takes about half an hour for every 100,000 IDs of a full list, or four minutes
+  of a simple one, and so does writing, which replaces the whole list. The radio's checksum comes only after its whole
+  space, so it is not checked: the page checks that the IDs are in order.
+- **Still to be checked on a radio:** stopping where the list ends, simple lists, and writing the list. Read and export the one of the radio first.
 
 **The startup image**
 

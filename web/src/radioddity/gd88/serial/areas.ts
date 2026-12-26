@@ -22,12 +22,35 @@ const uint32 = (bytes: Uint8Array, at: number): number => new DataView(bytes.buf
 const request = (command: string, address: number, pages: number, more: readonly number[]): Uint8Array =>
   Uint8Array.of(...ascii(command), ...big(address, 4), 0, 0, ...big(pages, 2), ...new Uint8Array(12), ...more)
 
-/** Reads some pages. */
+/**
+ * Ends a transfer left half way. The radio takes the next request as the end of it, and answers only the one
+ * after: this one is there to be lost. Should the radio answer, the page is read to the end.
+ */
+const endTransfer = async (link: Link, address: number): Promise<void> => {
+  try {
+    await link.write(request('Flash Read ', address, 1, []))
+    await readAnswer(link)
+    await link.write(PAGE_REQUEST)
+    await link.read(PAGE_SIZE, PAGE_TIMEOUT_MS)
+    await link.write(PAGE_REQUEST)
+    await link.read(CHECKSUM_LABEL.length + 4, PAGE_TIMEOUT_MS)
+  } catch (e) {
+    if (!(e instanceof LinkError)) {
+      throw e
+    }
+  }
+}
+
+/**
+ * Reads some pages. `follow` sees each one and tells when the rest is not needed: the transfer then stops
+ * there, without the radio's checksum, which comes after the last page.
+ */
 export const receiveArea = async (
   link: Link,
   address: number,
   pages: number,
   onProgress: (received: number, total: number) => void,
+  follow?: (page: Uint8Array) => 'more' | 'end' | 'damaged',
 ): Promise<Result<Uint8Array>> => {
   const total = pages * PAGE_SIZE
   let answered = false
@@ -48,6 +71,13 @@ export const receiveArea = async (
       sum += sumOf(page)
       received += PAGE_SIZE
       onProgress(received, total)
+      const state = follow?.(page)
+      if (state === 'end' || state === 'damaged') {
+        if (received < total) {
+          await endTransfer(link, address)
+        }
+        return state === 'end' ? ok(bytes.slice(0, received)) : fail('radioddity/gd88:error.damagedList')
+      }
     }
     await link.write(PAGE_REQUEST)
     const trailer = await link.read(CHECKSUM_LABEL.length + 4, PAGE_TIMEOUT_MS)

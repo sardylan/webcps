@@ -74,7 +74,8 @@
     "degrees": "gradi, da 0 a meno di {{max}}",
     "writeRefused": "La radio non ha accettato i dati a {{sent, number}} di {{total, number}} byte. La sua lista può essere incompleta: scrivi di nuovo.",
     "writeChecksum": "La radio ha ricevuto la lista danneggiata (checksum errato). Scrivi di nuovo.",
-    "notAccepted": "La radio non ha accettato la richiesta di scrittura. Non è stato scritto nulla."
+    "notAccepted": "La radio non ha accettato la richiesta di scrittura. Non è stato scritto nulla.",
+    "damagedList": "La lista è arrivata danneggiata: i suoi ID non sono in ordine. Controlla il cavo e leggi di nuovo."
   },
   "tab": {
     "info": "Info radio",
@@ -385,19 +386,23 @@
     "linkTitle": "Apri in una nuova scheda la lista di tutti gli ID radio, che la radio tiene separata",
     "heading": "ID radio del GD-88",
     "about": "La radio cerca il DMR ID in questa lista per mostrare chi sta parlando. La tiene separata dal resto della memoria: leggila qui dalla radio, o importa un file CSV.",
-    "slow": "Il cavo è lento: la lettura dura circa due ore e mezza, sempre per tutto lo spazio della lista, e la scrittura circa mezz'ora ogni 100.000 ID.",
+    "slow": "Il cavo è lento: una lista completa richiede circa mezz'ora ogni 100.000 ID, sia in lettura sia in scrittura, e una semplice circa quattro minuti. La lettura si ferma dove finisce la lista.",
     "readTitle": "Leggi dalla radio la lista degli ID radio",
     "writeTitle": "Scrivi questa lista nella radio, al posto di quella che contiene",
     "import": "Importa CSV…",
     "importTitle": "Apri un file CSV con una lista di ID radio",
     "export": "Esporta CSV",
     "exportTitle": "Salva questa lista come file CSV",
-    "read_one": "{{count, number}} ID letto dalla radio. Esportalo per tenerne una copia.",
-    "read_other": "{{count, number}} ID letti dalla radio. Esportali per tenerne una copia.",
+    "read": {
+      "full_one": "Lista completa letta dalla radio: {{count, number}} ID. Esportalo per tenerne una copia.",
+      "full_other": "Lista completa letta dalla radio: {{count, number}} ID. Esportali per tenerne una copia.",
+      "simple_one": "Lista semplice letta dalla radio, con i soli nominativi: {{count, number}} ID. Esportalo per tenerne una copia.",
+      "simple_other": "Lista semplice letta dalla radio, con i soli nominativi: {{count, number}} ID. Esportali per tenerne una copia."
+    },
     "readEmpty": "La radio non contiene una lista di ID radio.",
     "written": "La lista è stata scritta nella radio.",
-    "startRead": "<strong>Avvia.</strong> Premi <strong>Avvia lettura</strong> qui sotto. Lascia il cavo collegato e questa scheda aperta, e il computer senza sospensione, fino alla fine: circa due ore e mezza.",
-    "startWrite": "<strong>Avvia.</strong> Premi <strong>Avvia scrittura</strong> qui sotto. Lascia il cavo collegato e questa scheda aperta, e il computer senza sospensione, fino alla fine: circa mezz'ora ogni 100.000 ID.",
+    "startRead": "<strong>Avvia.</strong> Premi <strong>Avvia lettura</strong> qui sotto. Lascia il cavo collegato e questa scheda aperta, e il computer senza sospensione, fino alla fine: circa mezz'ora ogni 100.000 ID di una lista completa.",
+    "startWrite": "<strong>Avvia.</strong> Premi <strong>Avvia scrittura</strong> qui sotto. Lascia il cavo collegato e questa scheda aperta, e il computer senza sospensione, fino alla fine: ogni 100.000 ID, circa mezz'ora per una lista completa o quattro minuti per una semplice.",
     "writeWarning": "La scrittura sostituisce tutta la lista nella radio. Prima leggi ed esporta quella che contiene. La scrittura non è ancora stata provata su una radio vera.",
     "empty": "Prima leggi o importa una lista",
     "leave": "Le modifiche alla lista vanno perse.",
@@ -430,7 +435,13 @@
     "city": "Città",
     "state": "Stato",
     "country": "Paese",
-    "name": "Nome"
+    "name": "Nome",
+    "kind": "Lista nella radio",
+    "kinds": {
+      "full": "Completa: ID, nominativo, nome, città, stato e Paese ({{bytes}} byte ciascuno)",
+      "simple": "Semplice: solo ID e nominativo ({{bytes}} byte ciascuno)"
+    },
+    "simpleHint": "La radio riceve solo l'ID e il nominativo, e non mostra i nomi. Il file CSV conserva tutto ciò che c'è in questa lista."
   },
   "contacts": {
     "number": "Numero",

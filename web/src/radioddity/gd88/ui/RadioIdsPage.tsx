@@ -10,8 +10,7 @@ import { RadioDialog, type RadioDirection } from '../../../ui/RadioDialog'
 import {
   countriesOf,
   decodeRadioIds,
-  encodeRadioIds,
-  ENTRY_LENGTH,
+  ENTRY_LENGTHS,
   findRadioIds,
   MAX_RADIO_IDS,
   OLD_MAX_RADIO_IDS,
@@ -19,6 +18,7 @@ import {
   putRadioId,
   radioIdsFile,
   TEXT_FIELDS,
+  type ListKind,
   type RadioId,
 } from '../codec/radioIds'
 import { readRadioIds, writeRadioIds } from '../serial/radio'
@@ -27,6 +27,7 @@ import { PartPage, type PartNotice } from './PartPage'
 
 const FILE_NAME = 'GD88-radio-ids.csv'
 const PAGE = 100
+const KINDS: readonly ListKind[] = ['full', 'simple']
 const NEW: RadioId = { dmrId: 0, callsign: '', name: '', city: '', state: '', country: '' }
 
 const GUIDE: CableGuide = {
@@ -122,6 +123,8 @@ interface Asked {
 /** The page of the list of all radio IDs: read from the radio or a CSV file, changed, and written or saved. */
 export function RadioIdsPage() {
   const [list, setList] = useState<readonly RadioId[]>([])
+  /** How the radio keeps the list: as it was read, or as it will be written. */
+  const [kind, setKind] = useState<ListKind>('full')
   /** The list has changes that are neither in a file nor in the radio. */
   const [unsaved, setUnsaved] = useState(false)
   const [radio, setRadio] = useState<RadioDirection | null>(null)
@@ -231,7 +234,18 @@ export function RadioIdsPage() {
             {tr('radioddity/gd88:ids.total', { count: list.length })}
             {unsaved && ` · ${tr('radioddity/gd88:ids.unsaved')}`}
           </p>
+          <label>
+            {tr('radioddity/gd88:ids.kind')}
+            <select value={kind} onChange={(e) => setKind(e.target.value as ListKind)}>
+              {KINDS.map((k) => (
+                <option key={k} value={k}>
+                  {tr(`radioddity/gd88:ids.kinds.${k}`, { bytes: ENTRY_LENGTHS[k] })}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
+        {kind === 'simple' && <p className="hint note">{tr('radioddity/gd88:ids.simpleHint')}</p>}
 
         {list.length > OLD_MAX_RADIO_IDS && (
           <p className="hint note">
@@ -344,10 +358,14 @@ export function RadioIdsPage() {
       {radio === 'read' && (
         <RadioDialog
           direction="read"
-          transfer={{ guide: GUIDE, transferSize: LIST_SPACE, read: readRadioIds, write: () => Promise.reject(new Error('not writing')) }}
+          transfer={{ guide: GUIDE, transferSize: LIST_SPACE, endsEarly: true, read: readRadioIds, write: () => Promise.reject(new Error('not writing')) }}
           onRead={(bytes) => {
             const read = decodeRadioIds(bytes)
-            show(read, read.length === 0 ? message('radioddity/gd88:ids.readEmpty') : message('radioddity/gd88:ids.read', { count: read.length }))
+            const count = read.list.length
+            if (count > 0) {
+              setKind(read.kind)
+            }
+            show(read.list, count === 0 ? message('radioddity/gd88:ids.readEmpty') : message(`radioddity/gd88:ids.read.${read.kind}`, { count }))
             setRadio(null)
           }}
           onClose={() => setRadio(null)}
@@ -358,9 +376,9 @@ export function RadioIdsPage() {
           direction="write"
           transfer={{
             guide: GUIDE,
-            transferSize: list.length * ENTRY_LENGTH,
+            transferSize: list.length * ENTRY_LENGTHS[kind],
             read: () => Promise.reject(new Error('not reading')),
-            write: (port, options) => writeRadioIds(port, encodeRadioIds(list), list.length, options),
+            write: (port, options) => writeRadioIds(port, list, kind, options),
           }}
           onWritten={() => {
             setUnsaved(false)

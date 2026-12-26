@@ -14,6 +14,8 @@ export type RadioDirection = 'read' | 'write'
 interface Transfer {
   guide: CableGuide
   transferSize: number
+  /** The transfer may end well before its size, which is then the most it can take. */
+  endsEarly?: boolean
   read: (port: SerialPort, options: TransferOptions) => Promise<Result<Uint8Array>>
   /** Writes the image this dialog was opened for. */
   write: (port: SerialPort, options: TransferOptions) => Promise<Result<void>>
@@ -131,7 +133,7 @@ export function RadioDialog(props: Props) {
     const left = timeLeft(phase.start, { at: phase.at, done: phase.done }, phase.total)
     return left === null
       ? t('cable.elapsed', { elapsed })
-      : t('cable.timeLeft', { elapsed, left: durationText(left, i18n.language), end: clockText(phase.at + left, phase.at, i18n.language) })
+      : t(transfer.endsEarly ? 'cable.timeAtMost' : 'cable.timeLeft', { elapsed, left: durationText(left, i18n.language), end: clockText(phase.at + left, phase.at, i18n.language) })
   }
 
   const portStep = (
@@ -218,8 +220,8 @@ export function RadioDialog(props: Props) {
 
         {phase.kind === 'running' && (
           <div className="transfer" role="status">
-            <progress max={phase.total} value={phase.done} />
-            <span>{t('cable.progress', { done: phase.done, total: phase.total })}</span>
+            <progress max={phase.total} value={transfer.endsEarly ? undefined : phase.done} />
+            <span>{transfer.endsEarly ? t('cable.received', { done: phase.done }) : t('cable.progress', { done: phase.done, total: phase.total })}</span>
           </div>
         )}
         {phase.kind === 'running' && <p className="hint">{timeText()}</p>}

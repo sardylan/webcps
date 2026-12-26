@@ -74,7 +74,8 @@
     "degrees": "degrees, from 0 to less than {{max}}",
     "writeRefused": "The radio did not accept the data at {{sent, number}} of {{total, number}} bytes. Its list may be incomplete: write again.",
     "writeChecksum": "The radio received the list damaged (wrong checksum). Write again.",
-    "notAccepted": "The radio did not accept the request to write. Nothing was written."
+    "notAccepted": "The radio did not accept the request to write. Nothing was written.",
+    "damagedList": "The list arrived damaged: its IDs are not in order. Check the cable and read again."
   },
   "tab": {
     "info": "Radio info",
@@ -385,19 +386,23 @@
     "linkTitle": "Open the list of all radio IDs, which the radio keeps apart, in a new tab",
     "heading": "GD-88 radio IDs",
     "about": "The radio looks a DMR ID up in this list to show who is talking. It keeps the list apart from its other memory: read it from the radio here, or import a CSV file.",
-    "slow": "The cable is slow: reading takes about two and a half hours, always for the whole space of the list, and writing about half an hour for every 100,000 IDs.",
+    "slow": "The cable is slow: a full list takes about half an hour for every 100,000 IDs, to read or to write, and a simple one about four minutes. Reading stops where the list ends.",
     "readTitle": "Read the list of radio IDs from the radio",
     "writeTitle": "Write this list to the radio, in place of the one it has",
     "import": "Import CSV…",
     "importTitle": "Open a CSV file with a list of radio IDs",
     "export": "Export CSV",
     "exportTitle": "Save this list as a CSV file",
-    "read_one": "{{count, number}} ID read from the radio. Export it to keep a copy.",
-    "read_other": "{{count, number}} IDs read from the radio. Export them to keep a copy.",
+    "read": {
+      "full_one": "Full list read from the radio: {{count, number}} ID. Export it to keep a copy.",
+      "full_other": "Full list read from the radio: {{count, number}} IDs. Export them to keep a copy.",
+      "simple_one": "Simple list read from the radio, with callsigns only: {{count, number}} ID. Export it to keep a copy.",
+      "simple_other": "Simple list read from the radio, with callsigns only: {{count, number}} IDs. Export them to keep a copy."
+    },
     "readEmpty": "The radio holds no list of radio IDs.",
     "written": "The list was written to the radio.",
-    "startRead": "<strong>Start.</strong> Press <strong>Start reading</strong> below. Leave the cable connected and this tab open, and keep the computer from sleeping, until it ends: about two and a half hours.",
-    "startWrite": "<strong>Start.</strong> Press <strong>Start writing</strong> below. Leave the cable connected and this tab open, and keep the computer from sleeping, until it ends: about half an hour for every 100,000 IDs.",
+    "startRead": "<strong>Start.</strong> Press <strong>Start reading</strong> below. Leave the cable connected and this tab open, and keep the computer from sleeping, until it ends: about half an hour for every 100,000 IDs of a full list.",
+    "startWrite": "<strong>Start.</strong> Press <strong>Start writing</strong> below. Leave the cable connected and this tab open, and keep the computer from sleeping, until it ends: for every 100,000 IDs, about half an hour for a full list, or four minutes for a simple one.",
     "writeWarning": "Writing replaces the whole list in the radio. Read and export the one it has first. Writing has not been tried on a real radio yet.",
     "empty": "Read or import a list first",
     "leave": "The changes to the list are lost.",
@@ -430,7 +435,13 @@
     "city": "City",
     "state": "State",
     "country": "Country",
-    "name": "Name"
+    "name": "Name",
+    "kind": "List in the radio",
+    "kinds": {
+      "full": "Full: ID, callsign, name, city, state and country ({{bytes}} bytes each)",
+      "simple": "Simple: ID and callsign only ({{bytes}} bytes each)"
+    },
+    "simpleHint": "The radio gets only the ID and the callsign, and shows no names. The CSV file keeps everything that is in this list."
   },
   "contacts": {
     "number": "Number",
