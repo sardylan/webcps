@@ -386,6 +386,83 @@ table.channels {
   image-rendering: pixelated;
 }
 
+/* The APRS symbols: 16 on each line of a sheet of 6 lines, some of them black. */
+.aprs-symbol {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  background-color: #ffffff;
+  background-size: 1600% 600%;
+  border-radius: 4px;
+  color: #ffffff;
+  font-weight: 700;
+  text-shadow: 0 0 3px #000000, 0 0 3px #000000;
+}
+
+.aprs-chosen {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+dialog.editor.aprs {
+  width: min(52rem, 95vw);
+}
+
+.aprs fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.aprs legend {
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+}
+
+.editor.aprs label.choice {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* Only the pictures scroll. */
+.aprs-symbols {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: 0.4rem;
+  max-height: 50vh;
+  padding: 0.2rem;
+  overflow-y: auto;
+}
+
+.aprs-symbols button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.4rem 0.25rem;
+  font-size: 0.75rem;
+}
+
+.aprs-symbols button code {
+  margin-top: auto;
+  color: var(--muted);
+}
+
+.aprs-symbols button[aria-pressed='true'] {
+  outline: 2px solid var(--accent);
+}
+
+.aprs footer .hint {
+  margin-right: auto;
+}
+
 /* The countries of the radio IDs. */
 .countries {
   columns: 14rem;
