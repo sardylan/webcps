@@ -2,19 +2,21 @@
   "welcome": {
     "title": "Apri un'immagine della memoria di un GD-88",
     "cable": "Collega la radio con il suo cavo di programmazione e usa <strong>Radio → Leggi…</strong>.",
-    "file": "Oppure usa <strong>File → Apri…</strong>, o trascina qui il file: un'immagine <code>.bin</code> della memoria della radio.",
-    "readOnly": "Questa pagina non scrive ancora sul GD-88: le modifiche si salvano in un file."
+    "file": "Oppure usa <strong>File → Apri…</strong>, o trascina qui il file: un'immagine <code>.bin</code> della memoria della radio."
   },
   "file": {
     "loaded": "{{file}} caricato.",
     "binTitle": "La memoria della radio, come la invia la radio",
     "saved": "{{file}} salvato con {{changes}}.",
-    "read": "Memoria della radio letta. Salvala come file .bin per tenerne una copia."
+    "read": "Memoria della radio letta. Salvala come file .bin per tenerne una copia.",
+    "writeBlocked": "Questa memoria è troppo lunga perché la radio la riceva."
   },
   "guide": {
     "connect": "<strong>Collega il cavo.</strong> Inserisci lo spinotto fino in fondo nella radio e collega l'altro capo a questo computer.",
     "prepare": "<strong>Accendi la radio</strong> e lasciala su un canale, non in un menu.",
-    "startRead": "<strong>Avvia.</strong> Premi <strong>Avvia lettura</strong> qui sotto e lascia il cavo collegato fino alla fine del trasferimento."
+    "startRead": "<strong>Avvia.</strong> Premi <strong>Avvia lettura</strong> qui sotto e lascia il cavo collegato fino alla fine del trasferimento.",
+    "startWrite": "<strong>Avvia.</strong> Premi <strong>Avvia scrittura</strong> qui sotto, e lascia il cavo collegato e la radio accesa fino alla fine del trasferimento.",
+    "writeWarning": "La scrittura sostituisce tutta la memoria della radio: canali, zone, contatti, liste e impostazioni. Prima leggi questa radio e salva il suo file .bin, per poter tornare indietro. La scrittura non è ancora stata provata su una radio vera."
   },
   "type": {
     "analog": "Analogico",
@@ -73,8 +75,8 @@
     "noChannel": "scegli il canale su cui trasmettere",
     "aprsRange": "deve essere 136–174 o 400–480 MHz",
     "degrees": "gradi, da 0 a meno di {{max}}",
-    "writeRefused": "La radio non ha accettato i dati a {{sent, number}} di {{total, number}} byte. La sua lista può essere incompleta: scrivi di nuovo.",
-    "writeChecksum": "La radio ha ricevuto la lista danneggiata (checksum errato). Scrivi di nuovo.",
+    "writeRefused": "La radio non ha accettato i dati a {{sent, number}} di {{total, number}} byte. Il suo contenuto può essere incompleto: scrivi di nuovo.",
+    "writeChecksum": "La radio ha ricevuto i dati danneggiati (checksum errato). Scrivi di nuovo.",
     "notAccepted": "La radio non ha accettato la richiesta di scrittura. Non è stato scritto nulla.",
     "damagedList": "La lista è arrivata danneggiata: i suoi ID non sono in ordine. Controlla il cavo e leggi di nuovo."
   },

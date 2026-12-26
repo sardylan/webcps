@@ -8,6 +8,8 @@ import { fail, ok, type Result } from '../../../codec/result'
 
 /** The image is a whole number of pages: the radio sends and receives nothing smaller. */
 export const PAGE_SIZE = 2_048
+/** The most pages the known programs write at once. */
+export const MAX_PAGES = 255
 /** Zones, channels and most lists are made of records of this length. */
 export const RECORD_LENGTH = 32
 export const CONTACT_LENGTH = 16

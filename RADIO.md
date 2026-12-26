@@ -4,7 +4,7 @@
 |-------|-------|------|-------|-------|------|
 | Yaesu | [FTM-100D](#yaesu-ftm-100d) | mobile, dual band, C4FM | read and write | `.dat` (SD-card backup) | `/yaesu/ftm100d` |
 | Yaesu | [FT-70D](#yaesu-ft-70d) | handheld, dual band, C4FM | read and write | `.img`, `.ft70d` | `/yaesu/ft70d` |
-| Radioddity | [GD-88](#radioddity-gd-88) (beta) | handheld, dual band, DMR | read only | `.bin` | `/radioddity/gd88` |
+| Radioddity | [GD-88](#radioddity-gd-88) (beta) | handheld, dual band, DMR | read and write | `.bin` | `/radioddity/gd88` |
 
 The transfers of the Yaesu radios were checked on a real radio, reading and writing. The cable needs
 Chrome, Edge, Opera or Firefox on a computer; files work in any modern browser.
@@ -101,9 +101,12 @@ marked in the page.
 
 **With the cable**
 
-Turn the radio on, leave it on a channel, and use *Radio → Read…*. The same requests were checked on a
-real radio with a script. Only the list of radio IDs and the startup image can be written. After
-a transfer stopped in the middle, the radio may not answer the next request: wait a few seconds and try again.
+Turn the radio on, leave it on a channel, and use *Radio → Read…* or *Radio → Write…*. After a transfer stopped
+in the middle, the radio may not answer the next request: wait a few seconds and try again.
+
+Writing replaces the whole memory with the one in the page, so read the radio first and save its `.bin` file, to
+be able to go back. **Still to be checked on a radio:** writing. The page follows what the
+programs for this radio and its family do; reading was checked on a real one.
 
 **The list of all radio IDs**
 
