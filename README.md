@@ -51,4 +51,5 @@ code.
 The licence covers this project's own work only. The names of the brands and radios belong
 to their owners. The pictures of the APRS symbols are the
 [aprs.fi symbol set](https://github.com/hessu/aprs-symbols) by Heikki Hannikainen, OH7LZB, whose
-[copyright file](https://github.com/hessu/aprs-symbols/blob/master/COPYRIGHT.md) tells what is known of the source and licence of each.
+[copyright file](https://github.com/hessu/aprs-symbols/blob/master/COPYRIGHT.md) tells what is known
+of the source and licence of each.

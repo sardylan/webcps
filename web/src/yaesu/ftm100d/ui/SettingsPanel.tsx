@@ -3,6 +3,7 @@ import type { RadioImage } from '../codec/image'
 import { MENU_SETTINGS } from '../codec/menuSettings'
 import type { Message } from '../../../codec/result'
 import { textOf, tr } from '../../../i18n'
+import { AprsSymbolField } from '../../../ui/aprs/AprsSymbolField'
 import { MenuSections } from '../../../ui/MenuSections'
 import {
   APRS_CALLSIGN_LENGTH,
@@ -84,6 +85,8 @@ export function SettingsPanel({ image, changed, onSave, onTyped, onRevert }: Pro
     setSaveError(null)
   }
 
+  const setSymbol = (i: number, value: string) => update((f) => ({ ...f, symbols: f.symbols.map((s, j) => (j === i ? value : s)) }))
+
   const save = () => {
     const edit = editOfForm(form)
     const found = validateSettings(edit, readSettingsEdit(image))
@@ -163,21 +166,28 @@ export function SettingsPanel({ image, changed, onSave, onTyped, onRevert }: Pro
           <h3>{tr('yaesu/ftm100d:settings.symbols')}</h3>
           <div className="fields symbols">
             {form.symbols.map((symbol, i) => (
-              <label key={i}>
-                {symbolName(i)}
-                <input
-                  className="mono"
-                  value={symbol}
-                  maxLength={2}
-                  spellCheck={false}
-                  autoComplete="off"
-                  onChange={(e) => {
-                    const value = [...e.target.value].filter((c) => c >= '!' && c <= '~').join('').slice(0, 2)
-                    update((f) => ({ ...f, symbols: f.symbols.map((s, j) => (j === i ? value : s)) }))
-                  }}
+              <div key={i} role="group" aria-label={symbolName(i)}>
+                <label>
+                  {symbolName(i)}
+                  <input
+                    className="mono"
+                    value={symbol}
+                    maxLength={2}
+                    spellCheck={false}
+                    autoComplete="off"
+                    onChange={(e) => {
+                      const value = [...e.target.value].filter((c) => c >= '!' && c <= '~').join('').slice(0, 2)
+                      setSymbol(i, value)
+                    }}
+                  />
+                  {error(`symbols.${i}`)}
+                </label>
+                <AprsSymbolField
+                  character={symbol.charAt(0)}
+                  symbol={symbol.charAt(1)}
+                  onChoose={(character, chosen) => setSymbol(i, character + chosen)}
                 />
-                {error(`symbols.${i}`)}
-              </label>
+              </div>
             ))}
           </div>
           <p className="hint">

@@ -1,14 +1,10 @@
 // The symbols of APRS (aprs.org/symbols/symbolsX.txt): a table and a character. The alternate table has a
 // letter or a digit instead of its own character when that is drawn over the symbol.
 //
-// The pictures are the ones of aprs.fi, by OH7LZB (github.com/hessu/aprs-symbols): 16 on each line, 48 pixels
-// each, in the order of the characters from "!".
+// The pictures are the ones of aprs.fi, by OH7LZB (github.com/hessu/aprs-symbols): one file for each symbol,
+// named after the code of its character, since "a" and "A" are the same name on some computers.
 
-import alternate from './aprs-alternate.png'
-import primary from './aprs-primary.png'
-
-export const SHEETS = { primary, alternate }
-export type SymbolTable = keyof typeof SHEETS
+export type SymbolTable = 'primary' | 'alternate'
 export const TABLE_CHARACTERS: Readonly<Record<SymbolTable, string>> = { primary: '/', alternate: '\\' }
 
 /** The ones with a picture; the others have no meaning yet. */
@@ -18,12 +14,10 @@ export const SYMBOLS: Readonly<Record<SymbolTable, readonly string[]>> = {
 }
 export const OVERLAYS = [...'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ']
 
+/** The addresses of the pictures, by file. */
+export const PICTURES = import.meta.glob<string>('./*/*.png', { eager: true, import: 'default' })
+export const pictureOf = (table: SymbolTable, symbol: string): string | undefined => PICTURES[`./${table}/${symbol.charCodeAt(0)}.png`]
+
 /** The table a character stands for, or null for none. */
 export const tableOf = (character: string): SymbolTable | null =>
   character === TABLE_CHARACTERS.primary ? 'primary' : character === TABLE_CHARACTERS.alternate || OVERLAYS.includes(character) ? 'alternate' : null
-
-/** The column and line of a symbol in its sheet, from 0. */
-export const placeOf = (symbol: string): [column: number, line: number] => {
-  const index = symbol.charCodeAt(0) - 0x21
-  return [index % 16, Math.floor(index / 16)]
-}
