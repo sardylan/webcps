@@ -105,8 +105,9 @@ Turn the radio on, leave it on a channel, and use *Radio → Read…* or *Radio 
 in the middle, the radio may not answer the next request: wait a few seconds and try again.
 
 Writing replaces the whole memory with the one in the page, so read the radio first and save its `.bin` file, to
-be able to go back. **Still to be checked on a radio:** writing. The page follows what the
-programs for this radio and its family do; reading was checked on a real one.
+be able to go back. After writing, the radio restarts by itself: wait about
+30 seconds before reading it again. Writing the memory and reading it back was checked on a real radio, with a contact
+renamed. **Still to be checked on a radio:** writing zones and channels added, removed or moved.
 
 **The list of all radio IDs**
 

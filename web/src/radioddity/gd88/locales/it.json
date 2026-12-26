@@ -15,8 +15,8 @@
     "connect": "<strong>Collega il cavo.</strong> Inserisci lo spinotto fino in fondo nella radio e collega l'altro capo a questo computer.",
     "prepare": "<strong>Accendi la radio</strong> e lasciala su un canale, non in un menu.",
     "startRead": "<strong>Avvia.</strong> Premi <strong>Avvia lettura</strong> qui sotto e lascia il cavo collegato fino alla fine del trasferimento.",
-    "startWrite": "<strong>Avvia.</strong> Premi <strong>Avvia scrittura</strong> qui sotto, e lascia il cavo collegato e la radio accesa fino alla fine del trasferimento.",
-    "writeWarning": "La scrittura sostituisce tutta la memoria della radio: canali, zone, contatti, liste e impostazioni. Prima leggi questa radio e salva il suo file .bin, per poter tornare indietro. La scrittura non è ancora stata provata su una radio vera."
+    "startWrite": "<strong>Avvia.</strong> Premi <strong>Avvia scrittura</strong> qui sotto, e lascia il cavo collegato e la radio accesa fino alla fine del trasferimento. Poi la radio si riavvia: attendi circa 30 secondi prima di leggerla di nuovo.",
+    "writeWarning": "La scrittura sostituisce tutta la memoria della radio: canali, zone, contatti, liste e impostazioni. Prima leggi questa radio e salva il suo file .bin, per poter tornare indietro."
   },
   "type": {
     "analog": "Analogico",
@@ -66,7 +66,7 @@
     "notImage": "Questa non è un'immagine di un GD-88: un file .bin fatto di pagine intere, con dentro il modello della radio.",
     "damaged": "Le zone e i canali di questa immagine non sono coerenti: il file è danneggiato o incompleto.",
     "nameCharacter": "solo lettere senza accenti, cifre, spazi e simboli comuni",
-    "notRadio": "La radio ha risposto, ma non come un GD-88.",
+    "notRadio": "La radio ha risposto, ma non come un GD-88. Se è appena stata scritta, attendi che si sia riavviata e riprova.",
     "noAnswer": "La radio non ha risposto. Controlla che sia accesa, non in un menu, e che il cavo sia inserito fino in fondo. Se prima hai interrotto un trasferimento, attendi qualche secondo e riprova; possono servire due tentativi.",
     "stopped": "La radio ha smesso di inviare ({{received, number}} di {{total, number}} byte). Controlla il cavo e riprova.",
     "checksum": "La memoria è arrivata danneggiata (checksum errato). Controlla il cavo e leggi di nuovo.",
