@@ -6,6 +6,8 @@ What changes for the users of WebCPS, newest version first. Versions follow
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-26
+
 ### Added
 
 - FTM-100D: the APRS symbols can be chosen by their picture, besides typing their two characters.
