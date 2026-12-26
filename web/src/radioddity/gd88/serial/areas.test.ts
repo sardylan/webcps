@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { LinkError, type Link } from '../../../serial/link'
 import { PAGE_SIZE } from '../codec/image'
+import { sampleBytes } from '../codec/sample.test-helper'
 import { encodeRadioIds, ENTRY_LENGTHS, type ListKind } from '../codec/radioIds'
+import { sendImage } from './image'
 import { LIST_SPACE, receiveRadioIds, sendRadioIds } from './radioIds'
 import { receiveStartupImage, sendStartupImage } from './startupImage'
 
@@ -137,6 +139,37 @@ describe('the list of radio IDs through the cable', () => {
     expect(keyOf(await receiveRadioIds(simulatedRadio({ stopAfter: 0 }).link, nothing))).toBe('radioddity/gd88:error.stopped')
     expect(keyOf(await receiveStartupImage(simulatedRadio({ sumError: 1 }).link, nothing))).toBe('radioddity/gd88:error.checksum')
     expect(keyOf(await receiveRadioIds(simulatedRadio({ model: '+DRS-300UV+' }).link, nothing))).toBe('radioddity/gd88:error.notRadio')
+  })
+})
+
+describe('the image through the cable', () => {
+  const image = sampleBytes()
+
+  it('is written whole, byte for byte', async () => {
+    for (const writeTwice of [false, true]) {
+      const { link, memory, requests } = simulatedRadio({ writeTwice })
+      const progress: number[][] = []
+      expect((await sendImage(link, image, (...step) => progress.push(step))).ok).toBe(true)
+      expect(memory.slice(0, image.length)).toEqual(image)
+      expect(memory[image.length]).toBe(0xff)
+      expect(progress.at(-1)).toEqual([image.length, image.length])
+      expect(requests.map((bytes) => Buffer.from(bytes).toString('hex'))).toEqual([
+        `${Buffer.from('Flash Write').toString('hex')}003c000000000038${'00'.repeat(12)}`,
+      ])
+    }
+  })
+
+  it('is not written to a radio that does not accept it, and tells when it is not complete', async () => {
+    for (const [faults, key] of [[{ model: '+DRS-300UV+' }, 'notRadio'], [{ refuse: true }, 'notAccepted']] as const) {
+      const { link, memory } = simulatedRadio(faults)
+      expect(keyOf(await sendImage(link, image, nothing))).toBe(`radioddity/gd88:error.${key}`)
+      expect(memory.every((byte) => byte === 0xff)).toBe(true)
+    }
+    expect(keyOf(await sendImage(simulatedRadio({ stopAfter: 3 }).link, image, nothing))).toBe('radioddity/gd88:error.writeRefused')
+    expect(keyOf(await sendImage(simulatedRadio({ sumError: 1 }).link, image, nothing))).toBe('radioddity/gd88:error.writeChecksum')
+    for (const length of [0, 100, 256 * PAGE_SIZE]) {
+      await expect(sendImage(simulatedRadio().link, new Uint8Array(length), nothing)).rejects.toThrow(RangeError)
+    }
   })
 })
 

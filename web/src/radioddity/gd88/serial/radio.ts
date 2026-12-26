@@ -1,12 +1,11 @@
-// Reading the GD-88's memory, and reading and writing its list of radio IDs
-// and its startup image, through a serial port (Web Serial). The protocol itself is in clone.ts
-// and areas.ts;
-// port.ts opens the port.
+// Reading and writing the GD-88's memory, its list of radio IDs and its startup image, through a serial
+// port (Web Serial). The protocol itself is in clone.ts and areas.ts; port.ts opens the port.
 
 import type { Result } from '../../../codec/result'
 import { withPort, type TransferOptions } from '../../../serial/port'
 import { encodeRadioIds, type ListKind, type RadioId } from '../codec/radioIds'
 import { BAUD_RATE, receiveImage } from './clone'
+import { sendImage } from './image'
 import { receiveRadioIds, sendRadioIds } from './radioIds'
 import { receiveStartupImage, sendStartupImage } from './startupImage'
 
@@ -16,6 +15,10 @@ const LINES = true
 /** Reads the whole memory of the radio from the chosen port (not open yet). */
 export const readRadio = (port: SerialPort, { onProgress, signal }: TransferOptions): Promise<Result<Uint8Array>> =>
   withPort(port, BAUD_RATE, signal, (link) => receiveImage(link, onProgress), LINES)
+
+/** Writes an image in place of the radio's whole memory. */
+export const writeRadio = (port: SerialPort, bytes: Uint8Array, { onProgress, signal }: TransferOptions): Promise<Result<void>> =>
+  withPort(port, BAUD_RATE, signal, (link) => sendImage(link, bytes, onProgress), LINES)
 
 export const readRadioIds = (port: SerialPort, { onProgress, signal }: TransferOptions): Promise<Result<Uint8Array>> =>
   withPort(port, BAUD_RATE, signal, (link) => receiveRadioIds(link, onProgress), LINES)

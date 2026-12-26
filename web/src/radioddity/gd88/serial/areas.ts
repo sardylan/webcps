@@ -1,11 +1,12 @@
-// Reading and writing a part of the GD-88's memory other than the image, with the same requests (clone.ts)
-// at the address of that part.
+// Reading and writing a part of the GD-88's memory, with the same requests (clone.ts) at the address of that
+// part. The image is only written from here: clone.ts reads it, because the radio tells how long it is.
 //
 // Read: the pages asked for are all sent, whatever they hold. It was checked on a radio (firmware
 // EOPSAB.021). A radio stopped in the middle does not answer the next request, which ends that transfer.
 //
 // Write: the radio answers each page with "Write", and the end with "Checksum", a letter and the sum of
-// every byte. RT73-utils (M0DMP) writes the same way; it was not tried on a radio from here.
+// every byte. RT73-utils (M0DMP) writes the same way. It was checked on a radio with the image, not with the
+// other parts. The radio then restarts, and for some seconds its answers are wrong.
 //
 // Pure: the serial port is reached through a `Link`, so the protocol is tested with a simulated radio.
 

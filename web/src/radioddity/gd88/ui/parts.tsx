@@ -50,7 +50,6 @@ export function Welcome({ serial }: { serial: SerialSupport }) {
       <p>
         <Rich id="radioddity/gd88:welcome.file" />
       </p>
-      <p>{tr('radioddity/gd88:welcome.readOnly')}</p>
       <p>{tr('site.private')}</p>
     </main>
   )
