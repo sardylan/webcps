@@ -6,6 +6,7 @@ import type { TransferOptions } from '../serial/port'
 import { portLabel } from '../serial/support'
 import type { CableGuide } from './model'
 import { Rich } from './Rich'
+import { clockText, durationText, timeLeft, type Mark } from './transferTime'
 
 export type RadioDirection = 'read' | 'write'
 
@@ -36,14 +37,15 @@ type Props = { transfer: Transfer } & (
 
 type Phase =
   | { kind: 'idle' }
-  | { kind: 'running'; done: number; total: number }
+  /** `start` is when the first bytes came: before, the radio may be waiting for the user. */
+  | { kind: 'running'; done: number; total: number; start?: Mark; at?: number }
   | { kind: 'failed'; message: Message }
 
 /** Reads or writes the radio's memory through the cable, guiding the user through each step. */
 export function RadioDialog(props: Props) {
   const { direction, onClose, transfer } = props
   const { guide } = transfer
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const dialog = useRef<HTMLDialogElement>(null)
   const abort = useRef<AbortController | null>(null)
   const [port, setPort] = useState<SerialPort | null>(null)
@@ -88,9 +90,14 @@ export function RadioDialog(props: Props) {
     const controller = new AbortController()
     abort.current = controller
     setPhase({ kind: 'running', done: 0, total: transfer.transferSize })
+    let first: Mark | undefined
     const options = {
       signal: controller.signal,
-      onProgress: (done: number, total: number) => setPhase({ kind: 'running', done, total }),
+      onProgress: (done: number, total: number) => {
+        const at = Date.now()
+        first ??= { at, done }
+        setPhase({ kind: 'running', done, total, start: first, at })
+      },
     }
     const result = props.direction === 'read' ? await transfer.read(port, options) : await transfer.write(port, options)
     abort.current = null
@@ -113,6 +120,18 @@ export function RadioDialog(props: Props) {
     } else {
       dialog.current?.close()
     }
+  }
+
+  /** The time passed and, once the speed is known, the time left and when the transfer ends. */
+  const timeText = (): string => {
+    if (phase.kind !== 'running' || !phase.start || phase.at === undefined) {
+      return ''
+    }
+    const elapsed = durationText(phase.at - phase.start.at, i18n.language)
+    const left = timeLeft(phase.start, { at: phase.at, done: phase.done }, phase.total)
+    return left === null
+      ? t('cable.elapsed', { elapsed })
+      : t('cable.timeLeft', { elapsed, left: durationText(left, i18n.language), end: clockText(phase.at + left, phase.at, i18n.language) })
   }
 
   const portStep = (
@@ -203,6 +222,7 @@ export function RadioDialog(props: Props) {
             <span>{t('cable.progress', { done: phase.done, total: phase.total })}</span>
           </div>
         )}
+        {phase.kind === 'running' && <p className="hint">{timeText()}</p>}
         {phase.kind === 'failed' && (
           <p className="field-error" role="alert">
             {textOf(phase.message)}

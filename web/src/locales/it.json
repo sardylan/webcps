@@ -173,6 +173,8 @@
     "closeOthers": "Chiudi gli altri programmi che potrebbero usare la porta, come quelli di programmazione o APRS.",
     "linux": "<strong>Linux:</strong> il tuo utente deve poter accedere alle porte seriali, di solito facendo parte del gruppo <code>dialout</code> (dopo averlo aggiunto, esci e rientra nella sessione).",
     "progress": "{{done, number}} di {{total, number}} byte",
+    "elapsed": "Tempo trascorso: {{elapsed}}",
+    "timeLeft": "Tempo trascorso: {{elapsed}} · tempo rimanente: circa {{left}} · fine prevista: {{end}}",
     "writeHint": "Un'interruzione a metà può lasciare la radio con la memoria incompleta: in quel caso ripeti la scrittura.",
     "stop": "Interrompi",
     "cancel": "Annulla",

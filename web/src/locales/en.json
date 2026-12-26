@@ -173,6 +173,8 @@
     "closeOthers": "Close any other program that may be using the port, such as a programming or APRS application.",
     "linux": "<strong>Linux:</strong> your user needs access to serial ports, usually by being in the <code>dialout</code> group (log out and in again after adding it).",
     "progress": "{{done, number}} of {{total, number}} bytes",
+    "elapsed": "Time passed: {{elapsed}}",
+    "timeLeft": "Time passed: {{elapsed}} · time left: about {{left}} · expected end: {{end}}",
     "writeHint": "Stopping in the middle may leave the radio with an incomplete memory: then write again.",
     "stop": "Stop",
     "cancel": "Cancel",
