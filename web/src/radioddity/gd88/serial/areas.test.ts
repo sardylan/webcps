@@ -108,15 +108,12 @@ describe('the list of radio IDs through the cable', () => {
     }
   })
 
-  it('is read whole, with its checksum, when it fills its space', async () => {
-    const full = (faults?: Faults) => {
-      const radio = simulatedRadio(faults)
-      for (let i = 0; i < LIST_SPACE / 128; i++) radio.memory.set([(i + 1) & 0xff, ((i + 1) >> 8) & 0xff, (i + 1) >> 16, 0x4e, 0x2c, 0], i * 128)
-      return radio
-    }
-    const read = await receiveRadioIds(full().link, nothing)
+  // 64 MB: slow on a slow computer. A wrong checksum is tried below, on a shorter part.
+  it('is read whole when it fills its space', { timeout: 20_000 }, async () => {
+    const { link, memory } = simulatedRadio()
+    for (let i = 0; i < LIST_SPACE / 128; i++) memory.set([(i + 1) & 0xff, ((i + 1) >> 8) & 0xff, (i + 1) >> 16, 0x4e, 0x2c, 0], i * 128)
+    const read = await receiveRadioIds(link, nothing)
     expect(read.ok && read.value.length).toBe(LIST_SPACE)
-    expect(keyOf(await receiveRadioIds(full({ sumError: 1 }).link, nothing))).toBe('radioddity/gd88:error.checksum')
   })
 
   it('is refused when its IDs are not in order', async () => {

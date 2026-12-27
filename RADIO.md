@@ -142,7 +142,7 @@ RadioID.net](#the-list-of-radioidnet), and write it back.
   of a simple one. Writing, which replaces the whole list, takes about 20 minutes, or two and a half. The radio's checksum comes only after its whole
   space, so it is not checked: the page checks that the IDs are in order.
 - Writing full lists of 13,000 IDs and reading them back was checked on a real radio, also with a list that fills its
-  last page. **Still to be checked on a radio:** simple lists, longer ones, and stopping the transfer where the list ends.
+  last page. **Still to be checked on a radio:** simple lists, and longer ones.
 
 **The startup image**
 
