@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
-import { tr } from '../../../i18n'
+import { tr } from '../i18n'
 
 interface Props {
   /** True when something is typed and not saved yet. */

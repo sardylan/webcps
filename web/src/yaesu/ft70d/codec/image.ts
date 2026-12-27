@@ -239,3 +239,13 @@ export const patchImage = (image: Ft70Image, patches: readonly { offset: number;
   patches.forEach((p) => bytes.set(p.bytes, p.offset))
   return { ...image, bytes }
 }
+
+/** Makes the sums of the summed blocks again, after a change in them. */
+export const resumBlocks = (image: Ft70Image): Ft70Image =>
+  patchImage(
+    image,
+    SUMMED_BLOCKS.map(({ offset, length }) => ({
+      offset: offset + length - 1,
+      bytes: Uint8Array.of(sum(image.bytes.subarray(offset, offset + length - 1))),
+    })),
+  )

@@ -23,6 +23,8 @@ export interface ChannelView {
   used: boolean
   /** True when the channel cannot be switched off (home channels). */
   fixed?: boolean
+  /** True for a place that holds no channel, not even one switched off. */
+  empty?: boolean
   name: string
   rxHz: number
   /** Short texts, empty when there is nothing to show. */
@@ -72,6 +74,18 @@ export interface PanelTab<I extends ModelImage> {
   changed: (a: I, b: I) => boolean
   restore: (image: I, source: I) => I
   Panel: ComponentType<SettingsPanelProps<I>>
+}
+
+/** What can be done with the channels of a tab as a whole. Slots given together are always of one tab. */
+export interface ChannelArrange<I extends ModelImage> {
+  /** Channels trade places only within a group; null for one that stays where it is and cannot be removed. */
+  groupOf: (slot: number) => string | null
+  /** Puts in each of `slots` the channel that is in the same place of `from`: the same slots in another order. */
+  order: (image: I, slots: readonly number[], from: readonly number[]) => I
+  /** Leaves the slots as ones never used. */
+  remove: (image: I, slots: readonly number[]) => I
+  /** Puts back every channel of a tab, and what refers to them. */
+  restore: (image: I, source: I, slots: readonly number[]) => I
 }
 
 /** The texts of the cable dialog, which may hold formatting (Rich.tsx); each radio is started in its own way. */
@@ -149,6 +163,8 @@ export interface RadioModel<I extends ModelImage> {
   isChanged: (a: I, b: I, slot: number) => boolean
   setEnabled: (image: I, slot: number, enabled: boolean) => I
   restoreChannel: (image: I, source: I, slot: number) => I
+  /** For a radio with channel tabs: each one is a table of items (doc/guidelines/radio.md). */
+  arrange?: ChannelArrange<I>
   ChannelDialog: ComponentType<ChannelDialogProps<I>>
 
   /** The tabs that are not lists of channels: the radio's settings. */

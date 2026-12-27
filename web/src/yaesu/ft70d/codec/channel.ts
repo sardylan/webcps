@@ -361,6 +361,21 @@ export const setEnabled = (image: Ft70Image, slot: number, enabled: boolean): Ft
   return patchImage(image, patches)
 }
 
+/** What puts the channel of a slot in another slot of its list: every byte goes with it. */
+export const slotPatches = (image: Ft70Image, from: number, to: number): { offset: number; bytes: Uint8Array }[] => {
+  const [source, target] = [directoryOffset(from), directoryOffset(to)]
+  return [
+    { offset: recordOffset(to), bytes: recordOf(image, from).slice() },
+    ...(source === null || target === null ? [] : [{ offset: target, bytes: Uint8Array.of(at(image.bytes, source)) }]),
+  ]
+}
+
+/** What makes a slot one never used, as the radio has them. */
+export const emptySlot = (slot: number): { offset: number; bytes: Uint8Array }[] => {
+  const offset = directoryOffset(slot)
+  return offset === null ? [] : [{ offset: recordOffset(slot), bytes: new Uint8Array(RECORD_LENGTH).fill(0xff) }, { offset, bytes: Uint8Array.of(0) }]
+}
+
 /** Puts back the record and directory byte of a slot as they are in `source`. */
 export const restoreChannel = (image: Ft70Image, source: Ft70Image, slot: number): Ft70Image => {
   const patches = [{ offset: recordOffset(slot), bytes: recordOf(source, slot).slice() }]

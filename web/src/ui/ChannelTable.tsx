@@ -1,6 +1,6 @@
-import type { HTMLAttributes, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatMhz } from '../codec/frequency'
+import type { Items } from './items'
 import type { ChannelView } from './model'
 
 interface Props {
@@ -10,17 +10,17 @@ interface Props {
   onEdit: (slot: number) => void
   /** Missing for a radio whose channels cannot be switched off. */
   onToggle?: (slot: number, enabled: boolean) => void
-  /** What else can be done with a channel, at the end of its row. */
-  actions?: (slot: number) => ReactNode
-  rowProps?: (slot: number) => HTMLAttributes<HTMLTableRowElement>
+  /** The controls of the rows (items.tsx), by their places. */
+  items?: Items
 }
 
-export function ChannelTable({ rows, changed, slotLabel, onEdit, onToggle, actions, rowProps }: Props) {
+export function ChannelTable({ rows, changed, slotLabel, onEdit, onToggle, items }: Props) {
   const { t } = useTranslation()
   return (
     <table className="channels">
       <thead>
         <tr>
+          {items?.heading}
           {onToggle && <th scope="col">{t('channels.on')}</th>}
           <th scope="col">{t('channels.channel')}</th>
           <th scope="col">{t('channels.name')}</th>
@@ -33,12 +33,13 @@ export function ChannelTable({ rows, changed, slotLabel, onEdit, onToggle, actio
           <th scope="col">{t('channels.skip')}</th>
           <th scope="col">{t('channels.step')}</th>
           <th scope="col">{t('channels.mode')}</th>
-          {actions && <th scope="col">{t('channels.actions')}</th>}
+          {items && <th scope="col">{t('channels.actions')}</th>}
         </tr>
       </thead>
       <tbody>
-        {rows.map((c) => (
-          <tr key={c.slot} {...rowProps?.(c.slot)} className={[c.used ? '' : 'disabled', changed.has(c.slot) ? 'changed' : ''].join(' ')}>
+        {rows.map((c, i) => (
+          <tr key={c.slot} {...items?.row(i)} className={[c.used ? '' : 'disabled', changed.has(c.slot) ? 'changed' : ''].join(' ')}>
+            {items?.pick(i)}
             {onToggle && (
               <td>
                 <input
@@ -64,7 +65,7 @@ export function ChannelTable({ rows, changed, slotLabel, onEdit, onToggle, actio
             <td>{c.skip}</td>
             <td>{c.step}</td>
             <td>{c.mode}</td>
-            {actions && <td>{actions(c.slot)}</td>}
+            {items && <td>{items.actions(i)}</td>}
           </tr>
         ))}
       </tbody>

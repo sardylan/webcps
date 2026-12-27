@@ -3,10 +3,10 @@ import { textOf, tr } from '../../../i18n'
 import { AprsSymbolField } from '../../../ui/aprs/AprsSymbolField'
 import { filteredInput, fitText } from '../../../ui/fields'
 import { MenuSections } from '../../../ui/MenuSections'
+import { PanelForm } from '../../../ui/PanelForm'
 import type { SettingsPanelProps } from '../../../ui/model'
 import type { Gd88Image } from '../codec/image'
 import { DEVICE_INFO, readSettings, saveSettings, settingsOf, TEXT_SETTINGS, type SettingsErrors, type SettingsForm, type SettingsTab } from '../codec/settings'
-import { PanelForm } from './PanelForm'
 
 const readAll = (image: Gd88Image, tabs: readonly SettingsTab[]): SettingsForm => Object.assign({}, ...tabs.map((tab) => readSettings(image, tab)))
 
