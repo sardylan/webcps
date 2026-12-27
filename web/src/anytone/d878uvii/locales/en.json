@@ -156,7 +156,7 @@
   },
   "ids": {
     "heading": "AT-D878UVII Plus radio IDs",
-    "about": "The radio looks a DMR ID up in this list to show who is talking. It is large, so it is read apart from the rest of the memory: read it from the radio here, or import a CSV file. Writing it to the radio is not available yet.",
+    "about": "The radio looks a DMR ID up in this list to show who is talking. It is large, so it is read apart from the rest of the memory: read it from the radio here, import a CSV file, or make it from the list of RadioID.net. Writing it to the radio is not available yet.",
     "slow": "Only the entries in use are read, about a minute for every 150,000 IDs.",
     "startRead": "<strong>Start.</strong> Press <strong>Start reading</strong> below, and leave the cable connected and this tab open until it ends: about a minute for every 150,000 IDs. The radio then restarts."
   },

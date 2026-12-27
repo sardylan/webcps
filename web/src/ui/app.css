@@ -150,6 +150,7 @@ a.button {
 /* The file buttons and the radio buttons, each in a box of its own. */
 .actions .group {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem;
   padding: 0.25rem 0.4rem 0.25rem 0.6rem;
@@ -373,16 +374,28 @@ table.channels {
   image-rendering: pixelated;
 }
 
+/* The choices for a list made from the one of RadioID.net. */
+.radio [role='radiogroup'] label {
+  display: block;
+}
+
+.radio .steps input:is([type='file'], [type='search']) {
+  display: block;
+  width: 100%;
+  margin-top: 0.4rem;
+}
+
+.radio .steps .hint {
+  margin: 0.4rem 0 0;
+}
+
 /* The countries of the radio IDs. */
 .countries {
-  columns: 14rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
   max-height: 20rem;
   overflow-y: auto;
   margin: 0.5rem 0;
-}
-
-.countries label {
-  display: block;
 }
 
 .count-line {

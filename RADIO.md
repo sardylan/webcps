@@ -16,6 +16,20 @@ switched off keeps its data and comes back unchanged when switched on again; one
 Every table of items has the same controls: add, remove, checkboxes for several items at once, moving with buttons or
 by dragging, revert all changes and delete all ([`doc/guidelines/radio.md`](doc/guidelines/radio.md)).
 
+## The list of RadioID.net
+
+On the *Radio IDs…* page of every DMR radio, *From RadioID.net…* makes the list of all radio IDs from the one of
+[RadioID.net](https://radioid.net):
+
+1. Download `user.csv` with the link in the dialog. The page cannot do it by itself, because RadioID.net does not let
+   other sites read its files.
+2. Open the file in the dialog. It stays in the browser.
+3. Choose all the records or only some countries and, where the radio has two kinds of list, all the fields or only the
+   callsigns. The dialog tells how many IDs there are and whether the radio holds them.
+
+The list can then be changed, exported as CSV and, where the page can write to the radio, written. The data belongs to
+RadioID.net: use it for your own radios, as its [rules](https://radioid.net/api_use_policy) say.
+
 ## Yaesu FTM-100D
 
 **What can be edited**
@@ -118,7 +132,8 @@ added, removed or moved.
 
 The radio looks a DMR ID up in this list to show who is talking. It keeps the list apart from its other memory,
 so it has a page of its own, opened with *Radio IDs…*: read it from the radio, search it, keep only some
-countries, add, change or remove entries, export and import it as CSV, and write it back.
+countries, add, change or remove entries, export and import it as CSV, [make it from the one of
+RadioID.net](#the-list-of-radioidnet), and write it back.
 
 - The radio holds 300,000 IDs, or 500,000 with the firmware of February 2025 or later.
 - The list is full (callsign, name, city, state and country, 128 bytes for each ID) or simple (callsign only, 16
@@ -193,7 +208,7 @@ available yet.
 
 The radio looks a DMR ID up in this list, of up to 500,000, to show who is talking. It is large, so it has a page of
 its own, opened with *Radio IDs…*: read it from the radio, search it, keep only some countries, add, change or remove
-entries, and export and import it as CSV. Only the entries in use are read, about a minute and a half for
+entries, export and import it as CSV, and [make it from the one of RadioID.net](#the-list-of-radioidnet). Only the entries in use are read, about a minute and a half for
 270,000. When the list was loaded from a file with first and last name in two columns, the radio has every other text
 one place off: the page puts them back.
 

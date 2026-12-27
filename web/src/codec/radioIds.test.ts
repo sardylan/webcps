@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countriesOf, findRadioIds, parseRadioIds, putRadioId, radioIdsFile, type RadioId } from './radioIds'
+import { countriesOf, findRadioIds, inCountries, limitNote, parseRadioIds, putRadioId, radioIdsFile, type RadioId } from './radioIds'
 
 const HEADER = 'RADIO_ID,CALLSIGN,FIRST_NAME,LAST_NAME,CITY,STATE,COUNTRY\n'
 const FILE = `${HEADER}2000002,N0CALL,Ann,Example,"Town, North",,Italy\n1000001,N0CALL,Bob,,"The ""Hill""",West,France\n`
@@ -53,5 +53,19 @@ describe('the list of radio IDs', () => {
     expect(find(' ann exa')).toEqual([2000002])
     expect(find('n0call', 'France')).toEqual([1000001])
     expect(countriesOf(list)).toEqual([['France', 1], ['Italy', 1]])
+  })
+
+  it('is made of some countries only', () => {
+    expect(ids(inCountries(list, new Set(['Italy'])))).toEqual([2000002])
+    expect(ids(inCountries(list, new Set(['Italy', 'France'])))).toEqual([1000001, 2000002])
+    expect(inCountries(list, new Set())).toEqual([])
+  })
+
+  it('is compared with what the radio holds', () => {
+    expect(limitNote(5, 5)).toBeNull()
+    expect(limitNote(6, 5)?.key).toBe('ids.tooMany')
+    expect(limitNote(3, 5, 3)).toBeNull()
+    expect(limitNote(4, 5, 3)?.key).toBe('ids.newFirmware')
+    expect(limitNote(6, 5, 3)?.key).toBe('ids.tooMany')
   })
 })

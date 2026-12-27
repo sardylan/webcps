@@ -27,6 +27,8 @@ interface Props {
     import: string
     importTitle: string
     onImport: (file: File) => void
+    /** Another way to get one, beside the import. */
+    more?: ReactNode
     export: string
     exportTitle: string
     /** Null while there is nothing to export. */
@@ -86,6 +88,7 @@ export function PartPage({ device, heading, busy, notice, serial, file, readTitl
                 }}
               />
             </label>
+            {file.more}
             <button type="button" className="primary" disabled={!file.onExport} title={file.exportTitle} onClick={() => file.onExport?.()}>
               <SaveFileIcon />
               {file.export}

@@ -102,6 +102,13 @@ export const findRadioIds = (list: readonly RadioId[], search: string, countries
       )
 }
 
+/** The entries of the countries; of none, when none is given. */
+export const inCountries = (list: readonly RadioId[], countries: ReadonlySet<string>): RadioId[] => list.filter(({ country }) => countries.has(country))
+
+/** Why a list may not fit in the radio, or null; `oldMax` is what an older firmware holds. */
+export const limitNote = (count: number, max: number, oldMax = max): Message | null =>
+  count > max ? message('ids.tooMany', { max }) : count > oldMax ? message('ids.newFirmware', { max: oldMax, more: max }) : null
+
 /** The countries of the list with the number of their entries, by name. */
 export const countriesOf = (list: readonly RadioId[]): [country: string, count: number][] => {
   const counts = new Map<string, number>()

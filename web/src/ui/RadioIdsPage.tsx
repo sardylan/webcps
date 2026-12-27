@@ -4,15 +4,18 @@ import { textOf, tr } from '../i18n'
 import { browserSerialSupport } from '../serial/support'
 import { ConfirmDialog } from './ConfirmDialog'
 import { downloadFile } from './download'
+import { Countries } from './Countries'
 import { filteredInput, fitText } from './fields'
 import { useItems } from './items'
 import type { Device } from '../devices'
 import type { TransferOptions } from '../serial/port'
 import type { CableGuide, TextKey } from './model'
+import { RadioIdNetDialog, type MadeList } from './RadioIdNetDialog'
 import { RadioDialog, type RadioDirection } from './RadioDialog'
 import {
   countriesOf,
   findRadioIds,
+  limitNote,
   parseRadioIds,
   putRadioId,
   radioIdsFile,
@@ -148,6 +151,7 @@ export function RadioIdsPage({ model }: { model: RadioIdsModel }) {
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set())
   const [page, setPage] = useState(0)
   const [editing, setEditing] = useState<RadioId | 'new' | null>(null)
+  const [making, setMaking] = useState(false)
   const [asked, setAsked] = useState<Asked | null>(null)
   const [notice, setNotice] = useState<PartNotice | null>(null)
 
@@ -167,11 +171,11 @@ export function RadioIdsPage({ model }: { model: RadioIdsModel }) {
     setNotice(null)
   }
 
-  /** Shows another list, from a file or from the radio. */
-  const show = (next: readonly RadioId[], text: Message) => {
+  /** Shows another list, from a file or from the radio; `copied` tells whether that holds just this list. */
+  const show = (next: readonly RadioId[], text: Message, copied = true) => {
     setList(next)
     setLoaded(next)
-    setSaved(next)
+    setSaved(copied ? next : [])
     clearFilter()
     setNotice({ error: false, text })
   }
@@ -189,6 +193,19 @@ export function RadioIdsPage({ model }: { model: RadioIdsModel }) {
       show(result.value.list, message('ids.opened', { file: file.name, skipped: result.value.skipped }))
     } else {
       setNotice({ error: true, text: result.error })
+    }
+  }
+  /** Shows the list made from the one of RadioID.net, once the user confirms when there is another. */
+  const takeMade = ({ list: made, whole, kind: madeKind, text }: MadeList) => {
+    const go = () => {
+      setKind(madeKind)
+      show(made, text, whole)
+      setMaking(false)
+    }
+    if (list.length > 0) {
+      setAsked({ title: tr('ids.replaceTitle'), text: tr('ids.replaceText'), confirm: tr('ids.replace'), go })
+    } else {
+      go()
     }
   }
   const exportFile = () => {
@@ -210,6 +227,7 @@ export function RadioIdsPage({ model }: { model: RadioIdsModel }) {
     })
   }
 
+  const note = limitNote(list.length, max, oldMax)
   const rows = found.slice(current * PAGE, (current + 1) * PAGE)
   // The radio needs the list sorted by ID, so its order is not free.
   const items = useItems({
@@ -251,6 +269,11 @@ export function RadioIdsPage({ model }: { model: RadioIdsModel }) {
         accept: '.csv',
         import: tr('ids.import'),
         importTitle: tr('ids.importTitle'),
+        more: (
+          <button type="button" title={tr('ids.net.buttonTitle')} onClick={() => setMaking(true)}>
+            {tr('ids.net.button')}
+          </button>
+        ),
         onImport: (file) => discarding(() => void importFile(file)),
         export: tr('ids.export'),
         exportTitle: tr('ids.exportTitle'),
@@ -291,9 +314,7 @@ export function RadioIdsPage({ model }: { model: RadioIdsModel }) {
         </div>
         {writing && kind === 'simple' && <p className="hint note">{tr('ids.simpleHint')}</p>}
 
-        {list.length > (oldMax ?? max) && (
-          <p className="hint note">{list.length > max ? tr('ids.tooMany', { max }) : tr('ids.newFirmware', { max: oldMax ?? max, more: max })}</p>
-        )}
+        {note && <p className="hint note">{textOf(note)}</p>}
 
         {items.bar}
         {list.length > 0 && (
@@ -320,27 +341,14 @@ export function RadioIdsPage({ model }: { model: RadioIdsModel }) {
             </div>
             <details>
               <summary>{tr('ids.countries', { chosen: chosen.size, total: countries.length })}</summary>
-              <div className="countries">
-                {countries.map(([country, count]) => (
-                  <label key={country}>
-                    <input
-                      type="checkbox"
-                      checked={chosen.has(country)}
-                      onChange={(e) => {
-                        const next = new Set(chosen)
-                        if (e.target.checked) {
-                          next.add(country)
-                        } else {
-                          next.delete(country)
-                        }
-                        setChosen(next)
-                        setPage(0)
-                      }}
-                    />
-                    {country || tr('ids.noCountry')} <span className="muted">{tr('ids.number', { count })}</span>
-                  </label>
-                ))}
-              </div>
+              <Countries
+                countries={countries}
+                chosen={chosen}
+                onChange={(next) => {
+                  setChosen(next)
+                  setPage(0)
+                }}
+              />
             </details>
 
             <table className="channels">
@@ -421,6 +429,10 @@ export function RadioIdsPage({ model }: { model: RadioIdsModel }) {
           }}
           onClose={() => setRadio(null)}
         />
+      )}
+
+      {making && (
+        <RadioIdNetDialog max={max} oldMax={oldMax} kinds={writing?.lengths} slow={model.slow} onMade={takeMade} onClose={() => setMaking(false)} />
       )}
 
       {editing !== null && (

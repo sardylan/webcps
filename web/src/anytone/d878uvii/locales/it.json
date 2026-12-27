@@ -156,7 +156,7 @@
   },
   "ids": {
     "heading": "ID radio dell'AT-D878UVII Plus",
-    "about": "La radio cerca il DMR ID in questa lista per mostrare chi sta parlando. È grande, quindi si legge separata dal resto della memoria: leggila qui dalla radio, o importa un file CSV. La scrittura nella radio non è ancora disponibile.",
+    "about": "La radio cerca il DMR ID in questa lista per mostrare chi sta parlando. È grande, quindi si legge separata dal resto della memoria: leggila qui dalla radio, importa un file CSV, o creala dalla lista di RadioID.net. La scrittura nella radio non è ancora disponibile.",
     "slow": "Si leggono solo le voci in uso, circa un minuto ogni 150.000 ID.",
     "startRead": "<strong>Avvia.</strong> Premi <strong>Avvia lettura</strong> qui sotto, e lascia il cavo collegato e questa scheda aperta fino alla fine: circa un minuto ogni 150.000 ID. Poi la radio si riavvia."
   },
