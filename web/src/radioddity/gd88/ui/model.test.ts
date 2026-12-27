@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { moveZone } from '../codec/arrange'
+import { arrangeZones } from '../codec/arrange'
 import { sampleBytes } from '../codec/sample.test-helper'
 import { gd88 } from './model'
 
@@ -21,7 +21,7 @@ describe('the GD-88 in the editor', () => {
     const changedTabs = (next: typeof image) => gd88.panels.filter((p) => p.changed(image, next)).map((p) => p.id)
     expect(gd88.panels.map((p) => p.id)).toEqual(['radio-info', 'settings', 'contacts', 'lists', 'zones'])
     expect(changedTabs(image)).toEqual([])
-    const moved = moveZone(image, 0, 1)
+    const moved = arrangeZones(image, [1, 0])
     expect(changedTabs(moved)).toEqual(['zones'])
     expect(gd88.panels.at(-1)?.restore(moved, image).bytes).toEqual(image.bytes)
   })

@@ -14,9 +14,12 @@ export interface ListKind {
   members: number
   memberLength: number
   max: number
+  /** Where a channel holds the place of its list. */
+  inChannel: number
+  origins: 'rxGroupOrigins' | 'scanListOrigins'
 }
-export const RX_GROUPS: ListKind = { offset: 0xe6bf, length: 210, members: 0x0a, memberLength: 2, max: 100 }
-export const SCAN_LISTS: ListKind = { offset: 0x13cf, length: 216, members: 0x10, memberLength: 4, max: 50 }
+export const RX_GROUPS: ListKind = { offset: 0xe6bf, length: 210, members: 0x0a, memberLength: 2, max: 100, inChannel: 0x17, origins: 'rxGroupOrigins' }
+export const SCAN_LISTS: ListKind = { offset: 0x13cf, length: 216, members: 0x10, memberLength: 4, max: 50, inChannel: 0x18, origins: 'scanListOrigins' }
 
 /** Instead of a channel: the one the radio is on. */
 export const CURRENT_CHANNEL = 0xffffffff
@@ -54,7 +57,7 @@ export interface List {
   scan?: ScanOptions
 }
 
-const offsetOf = (kind: ListKind, place: number): number => {
+export const listOffset = (kind: ListKind, place: number): number => {
   if (!(place >= 1 && place <= LIST_COUNT)) {
     throw new RangeError(`no list ${place}`)
   }
@@ -62,7 +65,7 @@ const offsetOf = (kind: ListKind, place: number): number => {
 }
 
 export const readList = (image: Gd88Image, kind: ListKind, place: number): List => {
-  const offset = offsetOf(kind, place)
+  const offset = listOffset(kind, place)
   const record = image.bytes.subarray(offset, offset + kind.length)
   return {
     name: decodeName(record.subarray(0, NAME_LENGTH)),
@@ -77,7 +80,7 @@ export const readList = (image: Gd88Image, kind: ListKind, place: number): List 
 export const readListNames = (image: Gd88Image, kind: ListKind): Map<number, string> =>
   new Map(
     Array.from({ length: LIST_COUNT }, (_, i): [number, string] => {
-      const offset = offsetOf(kind, i + 1)
+      const offset = listOffset(kind, i + 1)
       return [i + 1, decodeName(image.bytes.subarray(offset, offset + NAME_LENGTH))]
     }).filter(([, name]) => name !== ''),
   )
@@ -106,7 +109,7 @@ export const writeList = (image: Gd88Image, kind: ListKind, place: number, list:
   if (wrong) {
     return fail(wrong)
   }
-  const offset = offsetOf(kind, place)
+  const offset = listOffset(kind, place)
   const record = stored.name === '' ? new Uint8Array(kind.length) : image.bytes.slice(offset, offset + kind.length)
   if (list.name !== stored.name) {
     record.set(encodeName(list.name), 0)
@@ -122,12 +125,9 @@ export const writeList = (image: Gd88Image, kind: ListKind, place: number, list:
   return ok(patchImage(image, offset, record))
 }
 
-const regionOf = (image: Gd88Image, kind: ListKind): Uint8Array => image.bytes.subarray(kind.offset, kind.offset + LIST_COUNT * kind.length)
+export const regionOf = (image: Gd88Image, kind: ListKind): Uint8Array => image.bytes.subarray(kind.offset, kind.offset + LIST_COUNT * kind.length)
 
 export const listsChanged = (a: Gd88Image, b: Gd88Image, kind: ListKind): boolean => {
   const other = regionOf(b, kind)
   return regionOf(a, kind).some((byte, i) => byte !== other[i])
 }
-
-export const restoreLists = (image: Gd88Image, source: Gd88Image, kind: ListKind): Gd88Image =>
-  patchImage(image, kind.offset, regionOf(source, kind))

@@ -1,9 +1,14 @@
 // The FTM-100D in the shared editor: its codec, channel dialog, settings panel and cable.
 
 import {
+  groupOf,
   isChanged,
+  isEmpty,
+  orderChannels,
   readChannels,
+  removeChannels,
   restoreChannel,
+  restoreChannels,
   setEnabled,
   slotId,
   slotLabel,
@@ -61,6 +66,7 @@ const squelchText = (c: Channel): string => {
 export const viewOf = (c: Channel): ChannelView => ({
   slot: c.slot,
   used: c.used,
+  empty: isEmpty(c),
   name: c.name,
   rxHz: c.rxHz,
   shift: shiftText(c),
@@ -98,6 +104,7 @@ export const ftm100d: RadioModel<RadioImage> = {
   isChanged,
   setEnabled,
   restoreChannel,
+  arrange: { groupOf, order: orderChannels, remove: removeChannels, restore: restoreChannels },
   ChannelDialog,
 
   panels: [

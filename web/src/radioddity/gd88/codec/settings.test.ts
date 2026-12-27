@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { loadImage, type Gd88Image } from './image'
-import { channelRefs, CURRENT_CHANNEL, listsChanged, readList, readListNames, restoreLists, RX_GROUPS, SCAN_LISTS, writeList } from './lists'
+import { restoreLists } from './listOrder'
+import { channelRefs, CURRENT_CHANNEL, listsChanged, readList, readListNames, RX_GROUPS, SCAN_LISTS, writeList } from './lists'
 import { sampleBytes } from './sample.test-helper'
 import { MENU_SETTINGS, readSettings, restoreSettings, saveSettings, settingsChanged, settingsOf, TEXT_SETTINGS, type SettingsTab } from './settings'
 

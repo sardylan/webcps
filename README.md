@@ -35,6 +35,7 @@ it at your own risk.
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | how to contribute: branches, commits, versions |
 | [`SECURITY.md`](SECURITY.md) | how to report a security problem |
 | [`AGENTS.md`](AGENTS.md) | instructions for AI coding agents, with the code layout and rules |
+| [`doc/`](doc/) | more documents: [`doc/guidelines/radio.md`](doc/guidelines/radio.md) has the rules that every radio follows |
 
 ## License
 

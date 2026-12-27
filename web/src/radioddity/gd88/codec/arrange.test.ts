@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addChannel, addZone, MAX_CHANNELS, moveChannel, moveZone, removeChannel, removeZone, renumbered, restoreZones, zonesChanged } from './arrange'
+import { addChannel, addZone, arrangeChannels, arrangeZones, channelsChanged, clearChannels, clearZones, MAX_CHANNELS, renumbered, restoreZoneChannels, restoreZones, zonesChanged } from './arrange'
 import { isChanged, readChannel, readChannels, restoreChannel, writeChannel } from './channel'
 import { loadImage, type Gd88Image } from './image'
 import { CURRENT_CHANNEL, listsChanged, readList, SCAN_LISTS, writeList } from './lists'
@@ -32,7 +32,7 @@ const checked = (image: Gd88Image): Gd88Image => {
 
 describe('arranging the zones and channels', () => {
   it('moves a channel, and what refers to it follows', () => {
-    const image = checked(moveChannel(loaded, 0, 1, 0))
+    const image = checked(arrangeChannels(loaded, 0, [1, 0]))
     expect(names(image)).toEqual([['Home', 'Digital', 'Analog'], ['Away', 'Full name!']])
     expect(refs(image)).toEqual([[0x20001, 0x10001, 0x10002], 8, 0x10001, 0x10001, 0x10001])
     expect([isChanged(loaded, image, 0, 0), isChanged(loaded, image, 0, 1)]).toEqual([false, false])
@@ -42,33 +42,35 @@ describe('arranging the zones and channels', () => {
   })
 
   it('is as loaded once moved back', () => {
-    const image = moveChannel(moveChannel(loaded, 0, 1, 0), 0, 0, 1)
+    const image = arrangeChannels(arrangeChannels(loaded, 0, [1, 0]), 0, [1, 0])
     expect(image.bytes).toEqual(loaded.bytes)
     expect(zonesChanged(loaded, image)).toBe(false)
   })
 
   it('moves a zone with its channels', () => {
-    const image = checked(moveZone(loaded, 0, 1))
+    const image = checked(arrangeZones(loaded, [1, 0]))
     expect(names(image)).toEqual([['Away', 'Full name!'], ['Home', 'Analog', 'Digital']])
     expect(refs(image)).toEqual([[0x10002, 0x20002, 0x10001], 8, 0x20002, 0x20002, 0x20002])
   })
 
   it('removes a channel, and what refers to it', () => {
-    const image = checked(removeChannel(loaded, 0, 1))
+    const image = checked(arrangeChannels(loaded, 0, [0]))
     expect(names(image)).toEqual([['Home', 'Analog'], ['Away', 'Full name!']])
     expect(refs(image)).toEqual([[0x10001, 0x10002], 0, 0, 0, CURRENT_CHANNEL])
     expect(readList(image, SCAN_LISTS, 1).scan?.talkBack).toBe(true)
   })
 
   it('removes a zone with its channels', () => {
-    const image = checked(removeZone(loaded, 0))
+    const image = checked(arrangeZones(loaded, [1]))
     expect(names(image)).toEqual([['Away', 'Full name!']])
     expect(refs(image)).toEqual([[0x10001], 0, 0, 0, CURRENT_CHANNEL])
   })
 
   it('keeps a zone, and a channel in each', () => {
-    expect(() => removeChannel(loaded, 1, 0)).toThrow(RangeError)
-    expect(() => removeZone(removeZone(loaded, 0), 0)).toThrow(RangeError)
+    expect(() => arrangeChannels(loaded, 1, [])).toThrow(RangeError)
+    expect(() => arrangeZones(loaded, [])).toThrow(RangeError)
+    expect(() => arrangeZones(loaded, [0, 0])).toThrow(RangeError)
+    expect(() => arrangeZones(loaded, [0, 2])).toThrow(RangeError)
   })
 
   it('adds a channel as the last one of the zone', () => {
@@ -98,19 +100,37 @@ describe('arranging the zones and channels', () => {
   })
 
   it('restores a channel where it is now', () => {
-    const image = moveChannel(loaded, 0, 1, 0)
+    const image = arrangeChannels(loaded, 0, [1, 0])
     const edited = value(writeChannel(image, 0, 0, { ...readChannel(image, 0, 0), name: 'Other' }))
     expect(isChanged(loaded, edited, 0, 0)).toBe(true)
     expect(restoreChannel(edited, loaded, 0, 0).bytes).toEqual(image.bytes)
   })
 
   it('puts back all the zones, with what still refers to them', () => {
-    const image = restoreZones(addZone(moveZone(moveChannel(loaded, 0, 1, 0), 0, 1)), loaded)
+    const image = restoreZones(addZone(arrangeZones(arrangeChannels(loaded, 0, [1, 0]), [1, 0])), loaded)
     expect(image.bytes).toEqual(loaded.bytes)
     expect(zonesChanged(loaded, image)).toBe(false)
-    const shorter = restoreZones(removeChannel(loaded, 0, 1), loaded)
+    const shorter = restoreZones(arrangeChannels(loaded, 0, [0]), loaded)
     expect(names(shorter)).toEqual(names(loaded))
     // The list lost a channel: that is a change of the list, which can be reverted.
     expect(listsChanged(renumbered(loaded, shorter), shorter, SCAN_LISTS)).toBe(true)
+  })
+
+  it('deletes all, and leaves a new zone or a new channel', () => {
+    const none = checked(clearZones(loaded))
+    expect(names(none)).toEqual([['Zone 1', 'CH 1']])
+    expect(refs(none)).toEqual([[], 0, 0, 0, CURRENT_CHANNEL])
+    expect(names(checked(clearChannels(loaded, 0)))).toEqual([['Home', 'CH 1'], ['Away', 'Full name!']])
+    expect(names(restoreZones(none, loaded))).toEqual(names(loaded))
+  })
+
+  it('puts back the channels of one zone, where it is now', () => {
+    const swapped = arrangeZones(loaded, [1, 0])
+    expect([channelsChanged(loaded, swapped, 0), channelsChanged(loaded, swapped, 1)]).toEqual([false, false])
+    const image = arrangeChannels(addChannel(swapped, 1), 1, [2, 1, 0])
+    const edited = value(writeChannel(image, 1, 1, { ...readChannel(image, 1, 1), name: 'Other' }))
+    expect(channelsChanged(loaded, edited, 1)).toBe(true)
+    expect(restoreZoneChannels(edited, loaded, 1).bytes).toEqual(swapped.bytes)
+    expect(channelsChanged(loaded, addZone(loaded), 2)).toBe(false)
   })
 })

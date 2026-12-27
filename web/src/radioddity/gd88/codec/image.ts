@@ -19,7 +19,7 @@ const KIB = 1_024
 const MODEL = { offset: 0x20, end: 0x4f }
 export const ZONE_COUNT = 0x138f
 export const CHANNEL_COUNT = 0x1391
-const CONTACT_COUNT = 0x1393
+export const CONTACT_COUNT = 0x1393
 
 export interface Gd88Image {
   fileName: string
@@ -29,8 +29,13 @@ export interface Gd88Image {
    * loaded from (zone + channel x 0x10000, from 0), or null for a new one. Missing while all are in place.
    */
   origins?: readonly (readonly (number | null)[])[]
-  /** Once contacts were moved: for each one, the number it was loaded with. */
-  contactOrigins?: readonly number[]
+  /** The same for the zones: the place each was loaded from. */
+  zoneOrigins?: readonly (number | null)[]
+  /** Once contacts were added, removed or moved: for each one, the number it was loaded with, or null for a new one. */
+  contactOrigins?: readonly (number | null)[]
+  /** Once RX groups or scan lists were moved: for each place, from the first, the one its list was loaded from. */
+  rxGroupOrigins?: readonly number[]
+  scanListOrigins?: readonly number[]
 }
 
 /** One of these is in the model or firmware of a GD-88; radios of the same family have others. */
@@ -49,10 +54,11 @@ export const contactCount = (image: Gd88Image): number => readNumber(image.bytes
 export const zoneCount = (image: Gd88Image): number => readNumber(image.bytes, ZONE_COUNT, 2)
 
 /** Where the zones start: after the contacts, at the start of a page. */
-export const zonesOffset = (image: Gd88Image): number => {
-  const kib = Math.ceil((contactCount(image) * CONTACT_LENGTH) / KIB)
+export const zonesOffsetAfter = (contacts: number): number => {
+  const kib = Math.ceil((contacts * CONTACT_LENGTH) / KIB)
   return CONTACTS + (kib % 2 === 0 ? kib + 1 : kib) * KIB
 }
+export const zonesOffset = (image: Gd88Image): number => zonesOffsetAfter(contactCount(image))
 
 /** A zone's channels: the place of the first record, counted from 1 at the start of the zones, and how many. */
 export const zoneChannels = (image: Gd88Image, zone: number): { offset: number; count: number } => {

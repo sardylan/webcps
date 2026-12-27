@@ -10,7 +10,10 @@ The transfers of the Yaesu radios were checked on a real radio, reading and writ
 Chrome, Edge, Opera or Firefox on a computer; files work in any modern browser.
 
 Only the fields whose meaning is known are edited; every other byte is kept as read. A channel
-switched off keeps its data and comes back unchanged when switched on again.
+switched off keeps its data and comes back unchanged when switched on again; one that is removed does not.
+
+Every table of items has the same controls: add, remove, checkboxes for several items at once, moving with buttons or
+by dragging, revert all changes and delete all ([`doc/guidelines/radio.md`](doc/guidelines/radio.md)).
 
 ## Yaesu FTM-100D
 
@@ -42,7 +45,8 @@ data, so the image is not a complete SD-card backup. Writing leaves that data as
 **What can be edited**
 
 - The 900 memories, the 50 PMS pairs, the 99 skip-search memories and the 12 home channels, with
-  the digital mode of each (analog, DN, VW, AMS).
+  the digital mode of each (analog, DN, VW, AMS). All but the home channels can be moved and removed; the banks and
+  the priority channel follow a memory that is moved.
 - Names, also of banks, and the opening message have up to 6 characters, all the radio shows; a
   longer one already stored is kept until it is changed.
 - The digital callsign, the opening message, the password, the 10 DTMF memories, the names of the 24
@@ -85,14 +89,13 @@ This radio is in **beta**: it is not stable yet. Keep a copy of the memory read 
 
 - *Radio info*: name and DMR ID of the radio; model, firmware and serial number are shown.
 - *Settings*: radio, buttons, APRS, DMR, other and menu settings.
-- *Contacts*: name, DMR ID, type and order of the existing ones. Channels and RX groups follow a contact that is
-  moved.
-- *RX groups & lists*: name and members of RX groups and scan lists, and new ones.
-- *Zones & channels*: zones and channels can be added, removed, renamed and moved, by dragging them or with
-  buttons. Scan lists, GPS and APRS keep referring to the same channels. A zone has at least one channel, and
+- *Contacts*: up to 2,000, with name, DMR ID and type. Channels and RX groups follow a contact that is moved, and
+  lose one that is removed.
+- *RX groups & lists*: RX groups and scan lists, with their members. Channels follow a list that is moved.
+- *Zones & channels*: zones, and the channels of each. Scan lists, GPS and APRS keep referring to the same channels. A zone has at least one channel, and
   the radio holds 4,000; its specifications give 16 zones of 250 channels, and the page warns past them.
 
-**Not there yet:** adding or removing contacts, removing lists, moving a channel to another zone, and
+**Not there yet:** moving a channel to another zone, and
 the encryption keys. A few settings are left out because how the radio stores them is not certain:
 the tone of the analog APRS, the two roaming prompts and the "scan running" menu entry.
 
@@ -107,7 +110,8 @@ in the middle, the radio may not answer the next request: wait a few seconds and
 Writing replaces the whole memory with the one in the page, so read the radio first and save its `.bin` file, to
 be able to go back. After writing, the radio restarts by itself: wait about
 30 seconds before reading it again. Writing the memory and reading it back was checked on a real radio, with a contact
-renamed. **Still to be checked on a radio:** writing zones and channels added, removed or moved.
+renamed. **Still to be checked on a radio:** writing zones, channels, contacts and lists
+added, removed or moved.
 
 **The list of all radio IDs**
 
