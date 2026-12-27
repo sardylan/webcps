@@ -15,6 +15,14 @@ What changes for the users of WebCPS, newest version first. Versions follow
 - Radioddity GD-88 and AnyTone AT-D878UVII Plus: the page of the radio IDs can make the list from the one of RadioID.net, with all the countries or only the ones you choose, and tells whether it fits in the radio. For the GD-88 it also asks whether to keep every field or only the callsigns. You download the file from RadioID.net and open it in the page, because that site does not let other pages read its files.
 - The countries of the list of radio IDs can be searched by name.
 
+### Changed
+
+- Radioddity GD-88: writing the list of all radio IDs was checked on a real radio, with a full list, and so was adding and removing contacts. The page now gives the right times for writing the list.
+
+### Fixed
+
+- Radioddity GD-88: writing the startup image now works. It needs the radio in update mode, and the page says how to turn it on. Before, the radio stopped after the first page and kept its picture.
+
 ## [0.8.0] - 2026-12-27
 
 ### Added

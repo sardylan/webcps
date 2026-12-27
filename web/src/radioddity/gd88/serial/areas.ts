@@ -5,8 +5,11 @@
 // EOPSAB.021). A radio stopped in the middle does not answer the next request, which ends that transfer.
 //
 // Write: the radio answers each page with "Write", and the end with "Checksum", a letter and the sum of
-// every byte. RT73-utils (M0DMP) writes the same way. It was checked on a radio with the image, not with the
-// other parts. The radio then restarts, and for some seconds its answers are wrong.
+// every byte. RT73-utils (M0DMP) writes the same way. It was checked on a radio with the image, the startup
+// image and a full list of radio IDs. After the image the radio restarts, and for some seconds its answers are wrong.
+//
+// In update mode another program of the radio answers, the loader. It reads the same way, but does not name the
+// model, and its request to write is shorter.
 //
 // Pure: the serial port is reached through a `Link`, so the protocol is tested with a simulated radio.
 
@@ -20,8 +23,12 @@ export const big = (value: number, length: number): number[] => Array.from({ len
 const sumOf = (page: Uint8Array): number => page.reduce((a, b) => a + b, 0)
 const uint32 = (bytes: Uint8Array, at: number): number => new DataView(bytes.buffer, bytes.byteOffset).getUint32(at)
 
-const request = (command: string, address: number, pages: number, more: readonly number[]): Uint8Array =>
-  Uint8Array.of(...ascii(command), ...big(address, 4), 0, 0, ...big(pages, 2), ...new Uint8Array(12), ...more)
+/** The loader of a GD-88, "Write_2M_V1.08BZSR" on the radio checked; others of the family may have the same. */
+export const isLoader = (answer: string): boolean => /_2M_V[\d.]+BZSR/.test(answer)
+
+const NO_MORE = new Uint8Array(12)
+const request = (command: string, address: number, pages: number, end: Iterable<number> = NO_MORE): Uint8Array =>
+  Uint8Array.of(...ascii(command), ...big(address, 4), 0, 0, ...big(pages, 2), ...end)
 
 /**
  * Ends a transfer left half way. The radio takes the next request as the end of it, and answers only the one
@@ -29,7 +36,7 @@ const request = (command: string, address: number, pages: number, more: readonly
  */
 const endTransfer = async (link: Link, address: number): Promise<void> => {
   try {
-    await link.write(request('Flash Read ', address, 1, []))
+    await link.write(request('Flash Read ', address, 1))
     await readAnswer(link)
     await link.write(PAGE_REQUEST)
     await link.read(PAGE_SIZE, PAGE_TIMEOUT_MS)
@@ -52,15 +59,16 @@ export const receiveArea = async (
   pages: number,
   onProgress: (received: number, total: number) => void,
   follow?: (page: Uint8Array) => 'more' | 'end' | 'damaged',
+  isRadio: (answer: string) => boolean = isGd88,
 ): Promise<Result<Uint8Array>> => {
   const total = pages * PAGE_SIZE
   let answered = false
   let received = 0
   try {
-    await link.write(request('Flash Read ', address, pages, []))
+    await link.write(request('Flash Read ', address, pages))
     const answer = text(await readAnswer(link))
     answered = true
-    if (!answer.includes('Read') || !isGd88(answer)) {
+    if (!answer.includes('Read') || !isRadio(answer)) {
       return fail('radioddity/gd88:error.notRadio')
     }
     const bytes = new Uint8Array(total)
@@ -98,12 +106,15 @@ export const receiveArea = async (
   }
 }
 
-/** Writes bytes, filling the last page with zeros. `more` ends the request of the parts that tell more than their pages. */
+/**
+ * Writes bytes, filling the last page with zeros. `more` ends the request of the parts that tell more than their
+ * pages; it is null for the loader.
+ */
 export const sendArea = async (
   link: Link,
   address: number,
   bytes: Uint8Array,
-  more: readonly number[],
+  more: readonly number[] | null,
   onProgress: (sent: number, total: number) => void,
 ): Promise<Result<void>> => {
   if (bytes.length === 0) {
@@ -114,10 +125,10 @@ export const sendArea = async (
   let answered = false
   let sent = 0
   try {
-    await link.write(request('Flash Write', address, pages, more))
+    await link.write(request('Flash Write', address, pages, more ? [...NO_MORE, ...more] : []))
     const answer = text(await readAnswer(link))
     answered = true
-    if (!isGd88(answer)) {
+    if (!(more ? isGd88 : isLoader)(answer)) {
       return fail('radioddity/gd88:error.notRadio')
     }
     if (!answer.includes('Write')) {

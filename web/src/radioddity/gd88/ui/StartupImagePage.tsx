@@ -9,6 +9,11 @@ const GUIDE: CableGuide = {
   connect: 'radioddity/gd88:guide.connect',
   prepare: 'radioddity/gd88:guide.prepare',
   startRead: 'radioddity/gd88:guide.startRead',
+}
+
+const WRITE_GUIDE: CableGuide = {
+  ...GUIDE,
+  prepare: 'radioddity/gd88:startup.prepareWrite',
   startWrite: 'radioddity/gd88:startup.startWrite',
   writeWarning: 'radioddity/gd88:startup.writeWarning',
 }
@@ -21,6 +26,7 @@ const model: PictureModel = {
   readTitle: 'radioddity/gd88:startup.readTitle',
   writeTitle: 'radioddity/gd88:startup.writeTitle',
   guide: GUIDE,
+  writeGuide: WRITE_GUIDE,
   space: SPACE,
   read: readFromRadio,
   decode: readStartupImage,

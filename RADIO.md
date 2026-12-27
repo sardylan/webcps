@@ -125,8 +125,8 @@ in the middle, the radio may not answer the next request: wait a few seconds and
 Writing replaces the whole memory with the one in the page, so read the radio first and save its `.bin` file, to
 be able to go back. After writing, the radio restarts by itself: wait about
 30 seconds before reading it again. Writing the memory and reading it back was checked on a real radio, with a contact
-renamed. **Still to be checked on a radio:** writing zones, channels, contacts and lists
-added, removed or moved.
+renamed, and with 100 contacts added and then removed, which moves the zones and channels in the memory.
+**Still to be checked on a radio:** writing zones, channels and lists added, removed or moved.
 
 **The list of all radio IDs**
 
@@ -139,16 +139,21 @@ RadioID.net](#the-list-of-radioidnet), and write it back.
 - The list is full (callsign, name, city, state and country, 128 bytes for each ID) or simple (callsign only, 16
   bytes). Reading tells which one the radio has; choose the one to write.
 - Reading stops where the list ends. It takes about half an hour for every 100,000 IDs of a full list, or four minutes
-  of a simple one, and so does writing, which replaces the whole list. The radio's checksum comes only after its whole
+  of a simple one. Writing, which replaces the whole list, takes about 20 minutes, or two and a half. The radio's checksum comes only after its whole
   space, so it is not checked: the page checks that the IDs are in order.
-- **Still to be checked on a radio:** stopping where the list ends, simple lists, and writing the list. Read and export the one of the radio first.
+- Writing full lists of 13,000 IDs and reading them back was checked on a real radio, also with a list that fills its
+  last page. **Still to be checked on a radio:** simple lists, longer ones, and stopping the transfer where the list ends.
 
 **The startup image**
 
 The picture shown when the radio is turned on has a page of its own too, opened with *Startup image…*. Read it from
-the radio, in its normal mode; export it as PNG to keep a copy; import another picture, which is made to fit; and
-write it. The new picture has the size of the one in the radio (160 x 48 pixels on the one checked), because other
-data follows it in the memory. **Still to be checked on a radio:** writing it.
+the radio; export it as PNG to keep a copy; import another picture, which is made to fit; and write it. The new
+picture has the size of the one in the radio (160 x 48 pixels on the one checked), because other data follows it in the
+memory.
+
+Writing it needs the radio in update mode, the one used to update its firmware: turn it off, hold P2 (the upper side
+key) while turning it on, and check that the screen shows *IAP_A*. Turn the radio off and on afterwards. In its normal
+mode the radio stops after the first page. Checked on a real radio with loader V1.08BZSR.
 
 **Files**
 
