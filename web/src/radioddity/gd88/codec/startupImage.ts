@@ -8,7 +8,7 @@ import { fail, ok, type Result } from '../../../codec/result'
 import { pixelBytes, readPixel } from '../../../codec/rgb565'
 import { byteAt, PAGE_SIZE } from './image'
 
-const HEADER = 8
+export const HEADER = 8
 /** What is read: enough for 160 x 128 pixels, the largest picture known for these radios. */
 export const SPACE = 21 * PAGE_SIZE
 

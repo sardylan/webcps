@@ -367,9 +367,12 @@
     "about": "The picture the radio shows when it is turned on. Read it from the radio, export it to keep a copy, then import another picture and write it. The radio fills the rest of the screen with the colour of the pixel at the upper left.",
     "readTitle": "Read the startup image from the radio",
     "writeTitle": "Write this picture to the radio, in place of the one it has",
-    "startWrite": "<strong>Start.</strong> Press <strong>Start writing</strong> below, and leave the cable connected and the radio on until the transfer ends.",
-    "writeWarning": "Writing replaces the radio's startup image. Export the original first. Writing has not been tried on a real radio yet.",
-    "unknown": "The radio's memory does not hold a startup image of a known kind."
+    "startWrite": "<strong>Start.</strong> Press <strong>Start writing</strong> below, and leave the cable connected and the radio on until the transfer ends. Then turn the radio off and on normally to see the picture.",
+    "prepareWrite": "<strong>Turn the radio on in update mode:</strong> turn it off, then hold P2, the upper side key, while you turn it on. The screen must show <strong>IAP_A</strong> at the top; hold P2 again to change between IAP_A and IAP_B.",
+    "writeWarning": "Writing replaces the radio's startup image. Export the original first. It works only with the radio in update mode, the same used to update its firmware.",
+    "notUpdateMode": "The radio is not in update mode. Nothing was written: turn it off, then hold P2 while you turn it on, and try again.",
+    "otherPicture": "The radio has no picture of this size and kind there. Nothing was written: check that its screen shows IAP_A, not IAP_B. If it does, read the picture from this radio, then import yours again.",
+    "unknown": "The radio's memory does not hold a startup image of a known kind. In update mode, its screen must show IAP_A."
   },
   "ids": {
     "heading": "GD-88 radio IDs",

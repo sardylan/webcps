@@ -23,10 +23,12 @@ interface Faults {
   refuse?: boolean
   /** Answers the last page as the others, before the checksum. */
   writeTwice?: boolean
+  /** In update mode: it does not name its model, and takes the shorter request to write. */
+  loader?: boolean
 }
 
 /** A radio with its list, which answers only what it is asked. A request in the middle of a transfer only ends it. */
-const simulatedRadio = ({ model = 'EOPSAB.000', stopAfter = Infinity, sumError = 0, refuse = false, writeTwice = false }: Faults = {}) => {
+const simulatedRadio = ({ model = 'EOPSAB.000', stopAfter = Infinity, sumError = 0, refuse = false, writeTwice = false, loader = false }: Faults = {}) => {
   const memory = new Uint8Array(LIST_SPACE).fill(0xff)
   let output: Uint8Array[] = []
   let page = 0
@@ -52,7 +54,7 @@ const simulatedRadio = ({ model = 'EOPSAB.000', stopAfter = Infinity, sumError =
         const pages = (bytes[17] ?? 0) * 256 + (bytes[18] ?? 0)
         writing = request === 'Flash Write' ? pages : 0
         end = pages * PAGE_SIZE
-        output.push(ascii(`  ${refuse ? 'Error' : writing ? 'Write' : 'Read'}_2M_${model}`))
+        output.push(ascii(`  ${refuse ? 'Error' : writing ? 'Write' : 'Read'}_2M_${loader ? 'V1.08BZSRJun  3 2020' : model}`))
       } else if (page < stopAfter) {
         if (writing) {
           memory.set(bytes, page++ * PAGE_SIZE)
@@ -175,15 +177,46 @@ describe('the image through the cable', () => {
 })
 
 describe('the startup image through the cable', () => {
-  it('is written only in its own pages, then read back', async () => {
-    const { link, memory, requests } = simulatedRadio({ writeTwice: true })
-    expect((await sendStartupImage(link, entries.subarray(0, 2048), nothing)).ok).toBe(true)
-    expect(memory[2048]).toBe(0xff)
+  const HEADER = [0x10, 0x10, 0, 160, 0, 48, 1, 0x1b]
+  const picture = new Uint8Array(2 * PAGE_SIZE).fill(7)
+  picture.set(HEADER)
+  const withPicture = (faults: Faults) => {
+    const radio = simulatedRadio({ writeTwice: true, ...faults })
+    radio.memory.set(HEADER)
+    return radio
+  }
+
+  it('is written only in its own pages, in update mode, then read back in any mode', async () => {
+    const { link, memory, requests } = withPicture({ loader: true })
+    expect((await sendStartupImage(link, picture, nothing)).ok).toBe(true)
+    expect(memory[picture.length]).toBe(0xff)
     const read = await receiveStartupImage(link, nothing)
     expect(read.ok && read.value).toEqual(memory.slice(0, 21 * PAGE_SIZE))
-    expect(requests.map((bytes) => Buffer.from(bytes.subarray(11)).toString('hex'))).toEqual([
-      `800400000000${'0001'}${'00'.repeat(12)}`,
-      `800400000000${'0015'}${'00'.repeat(12)}`,
+    expect(requests.map((bytes) => Buffer.from(bytes).toString('latin1').slice(0, 11) + Buffer.from(bytes.subarray(11)).toString('hex'))).toEqual([
+      `Flash Read 8004000000000001${'00'.repeat(12)}`,
+      'Flash Write8004000000000002',
+      `Flash Read 8004000000000015${'00'.repeat(12)}`,
     ])
+    expect((await receiveStartupImage(withPicture({}).link, nothing)).ok).toBe(true)
+  })
+
+  it('is not written in normal mode, nor over another kind of picture', async () => {
+    const normal = withPicture({})
+    expect(keyOf(await sendStartupImage(normal.link, picture, nothing))).toBe('radioddity/gd88:startup.notUpdateMode')
+    const other = withPicture({ loader: true })
+    other.memory[5] = 128
+    expect(keyOf(await sendStartupImage(other.link, picture, nothing))).toBe('radioddity/gd88:startup.otherPicture')
+    // The other half of the radio, blank there.
+    expect(keyOf(await sendStartupImage(simulatedRadio({ loader: true }).link, picture, nothing))).toBe('radioddity/gd88:startup.otherPicture')
+    for (const { memory, requests } of [normal, other]) {
+      expect(memory[HEADER.length]).toBe(0xff)
+      expect(requests.length).toBe(1)
+    }
+  })
+
+  it('is the only part written in update mode', async () => {
+    const { link, memory } = simulatedRadio({ loader: true })
+    expect(keyOf(await sendImage(link, sampleBytes(), nothing))).toBe('radioddity/gd88:error.notRadio')
+    expect(memory[0]).toBe(0xff)
   })
 })
