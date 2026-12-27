@@ -12,6 +12,7 @@ import {
   POWERS,
   readChannel,
   setChannelUsed,
+  usesTxColorCodes,
   SQUELCH_MODES,
   TONE_KINDS,
   TONES_HZ,
@@ -40,7 +41,7 @@ const POLICY_LABELS = labels(TX_POLICIES.length, (code) => message(`anytone/d878
 const CTCSS_LABELS = labels(TONES_HZ.length, (code) => toneLabel(code, 0))
 const DCS_LABELS: Labels = new Map(DCS.map((code) => [code, dcsLabel(code)]))
 
-type NumberKey = 'powerCode' | 'squelchCode' | 'txPolicyCode' | 'colorCode' | 'timeSlot' | 'talkGroup' | 'radioId'
+type NumberKey = 'powerCode' | 'squelchCode' | 'txPolicyCode' | 'colorCode' | 'txColorCode' | 'timeSlot' | 'talkGroup' | 'radioId'
 
 /** The channel dialog of the AT-D878UVII Plus. Saving a channel switched off switches it on. */
 export function ChannelEditor({ image, slot, changed, onSave, onRevert, onClose }: ChannelDialogProps<D878Image>) {
@@ -50,6 +51,7 @@ export function ChannelEditor({ image, slot, changed, onSave, onRevert, onClose 
   const [form, setForm] = useState(() => ({ ...stored, rx: formatMhz(stored.rxHz), tx: formatMhz(stored.txHz) }))
   const analog = form.type !== 'digital'
   const digital = form.type !== 'analog'
+  const [ownTxCode] = useState(() => usesTxColorCodes(image))
   const more = { menu: useMemo(() => channelSettings(base, slot, analog, digital), [base, slot, analog, digital]), texts: [] }
   /** What was chosen among the less used settings, by their id. */
   const [chosen, setChosen] = useState<Record<string, string>>({})
@@ -112,10 +114,14 @@ export function ChannelEditor({ image, slot, changed, onSave, onRevert, onClose 
       </option>
     ))
 
+  /** The color code for transmitting follows the other one while they are the same. */
+  const choose = (key: NumberKey, value: number) =>
+    set({ [key]: value, ...(key === 'colorCode' && ownTxCode && form.txColorCode === form.colorCode && { txColorCode: value }) })
+
   const numberSelect = (key: NumberKey, label: string, known: Labels) => (
     <label>
       {label}
-      <select value={form[key]} onChange={(e) => set({ [key]: Number(e.target.value) })}>
+      <select value={form[key]} onChange={(e) => choose(key, Number(e.target.value))}>
         {options(known, form[key])}
       </select>
       {fieldError(key)}
@@ -241,6 +247,7 @@ export function ChannelEditor({ image, slot, changed, onSave, onRevert, onClose 
               {listSelect('rxGroup', tr('anytone/d878uvii:channel.rxGroup'), RX_GROUPS)}
               {numberSelect('radioId', tr('anytone/d878uvii:channel.radioId'), readNames(base, RADIO_IDS))}
               {numberSelect('colorCode', tr('anytone/d878uvii:channel.colorCode'), COLOR_CODES)}
+              {ownTxCode && numberSelect('txColorCode', tr('anytone/d878uvii:channel.txColorCode'), COLOR_CODES)}
               {numberSelect('timeSlot', tr('anytone/d878uvii:channel.timeSlot'), TIME_SLOTS)}
             </>
           )}

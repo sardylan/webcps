@@ -106,7 +106,7 @@ export function RadioDialog(props: Props) {
     if (controller.signal.aborted && reading) {
       setPhase({ kind: 'idle' })
     } else if (controller.signal.aborted) {
-      setPhase({ kind: 'failed', message: message('error.stoppedWriting') })
+      setPhase({ kind: 'failed', message: message(guide.writeStopped ?? 'error.stoppedWriting') })
     } else if (!result.ok) {
       setPhase({ kind: 'failed', message: result.error })
     } else if (props.direction === 'read') {
@@ -231,7 +231,7 @@ export function RadioDialog(props: Props) {
           </p>
         )}
 
-        {!reading && <p className="hint">{t('cable.writeHint')}</p>}
+        {!reading && <p className="hint">{tr(guide.writeStopped ?? 'cable.writeHint')}</p>}
 
         <footer>
           <button type="button" onClick={cancel}>

@@ -31,7 +31,7 @@ export const readMessage = (image: D878Image, place: number): string => decodeTe
 export const listMessages = (image: D878Image): D878Image => {
   const used = usedMessages(image)
   const order = new Uint8Array(ORDER[1]).fill(0xff)
-  used.forEach((place, i) => order.set([used[i + 1] ?? END, place], i * 16 + 2))
+  used.forEach((place, i) => order.set([0, 0, used[i + 1] ?? END, place, ...new Uint8Array(12)], i * 16))
   return patchImage(image, [[ORDER[0], order]])
 }
 

@@ -2,19 +2,23 @@
   "welcome": {
     "title": "Open an AT-D878UVII Plus memory",
     "cable": "Connect the radio with its USB cable and use <strong>Radio → Read…</strong>.",
-    "file": "Or use <strong>File → Open…</strong>, or drop the file here: a <code>.bin</code> file saved by this page. The files of the radio's own program (<code>.rdt</code>) cannot be opened."
+    "file": "Or use <strong>File → Open…</strong>, or drop the file here: a <code>.bin</code> file saved by this page, or a <code>.rdt</code> file saved by version 4.00 of the radio's own program."
   },
   "file": {
     "loaded": "{{file}} loaded.",
     "binTitle": "The radio's memory, in this page's own format",
+    "rdtTitle": "A file for version 4.00 of the radio's own program. It has no list of digital contacts, even when the file opened had one",
     "saved": "{{file}} saved with {{changes}}.",
-    "read": "Radio memory read. Save it as a .bin file to keep a copy. This page cannot write to this radio yet."
+    "read": "Radio memory read. Save it as a .bin file to keep a copy."
   },
   "guide": {
     "connect": "<strong>Connect the cable.</strong> Plug the radio's USB cable into the radio and into this computer.",
     "prepare": "<strong>Turn the radio on</strong> and leave it on a channel, not in a menu.",
     "startRead": "<strong>Start.</strong> Press <strong>Start reading</strong> below, and leave the cable connected until the transfer ends: a few seconds. The radio then restarts.",
-    "readNote": "To read again, wait until the radio has restarted, and choose the port again if it is no longer there."
+    "readNote": "To read again, wait until the radio has restarted, and choose the port again if it is no longer there.",
+    "startWrite": "<strong>Start.</strong> Press <strong>Start writing</strong> below, and leave the cable connected and the radio on until it ends. Only what differs from the radio is written. The radio then restarts: wait for it, and read it to check.",
+    "writeWarning": "So far only small changes have been written to a real radio. Writing replaces what the radio has with this memory: channels, zones, talk groups, lists and settings. First read the radio and save its .bin file, to be able to go back. If the radio has encryption keys, check that they are in this memory: some firmware may not let them be read, and they would be lost.",
+    "writeStopped": "If writing stops before its end, turn the radio off and on: it should still have its old memory. Read it to check before writing again."
   },
   "tab": {
     "radioIds": "My radio IDs",
@@ -82,6 +86,7 @@
     "radioId": "Radio ID",
     "scanList": "Scan list",
     "colorCode": "Color code",
+    "txColorCode": "Color code for transmitting",
     "timeSlot": "Time slot",
     "shiftHint": "Or a shift from RX in MHz: -0.6 or +7.6.",
     "zones": "In the zones: {{zones}}. A channel in a zone or a scan list, or used by the digital APRS or an alarm, cannot be switched off.",
@@ -138,8 +143,9 @@
     "priority2TalkBack": "Priority channel 2, talk back"
   },
   "error": {
-    "notImage": "This is not a memory of an AT-D878UVII Plus saved by this page.",
-    "damaged": "This file has the wrong length: it is damaged or incomplete.",
+    "notImage": "This is not a memory of an AT-D878UVII Plus.",
+    "damaged": "This file is damaged or incomplete.",
+    "rdtVersion": "This .rdt file is from a version of the radio's program that this page does not know. Open it with version 4.00 of the program and save it again.",
     "noName": "a name is needed",
     "frequency": "must be 136–174 or 400–480 MHz, in steps of 10 Hz",
     "notRadio": "The radio answered, but not as an AT-D878UVII Plus. Nothing was read.",
@@ -152,7 +158,11 @@
     "offset": "must be more than 0 and less than 100 MHz, in steps of 10 Hz",
     "fm": "must be 76–108 MHz, in steps of 10 kHz",
     "keyLength": "{{digits}} hexadecimal digits are needed",
-    "keyLengths": "{{short}} or {{long}} hexadecimal digits are needed"
+    "keyLengths": "{{short}} or {{long}} hexadecimal digits are needed",
+    "otherRadio": "This memory is of a radio with another identification. Nothing was written.",
+    "checksumBeforeWriting": "The radio's memory arrived damaged (wrong checksum) while preparing to write. Nothing was written: check the cable and try again.",
+    "unknownMemory": "This radio does not store its memory in the way this page knows. Nothing was written.",
+    "notConfirmed": "Everything was sent, but the radio did not confirm that it kept it. When it has restarted, read it to check."
   },
   "ids": {
     "heading": "AT-D878UVII Plus radio IDs",
@@ -853,5 +863,10 @@
     "fiveToneCodes": "The channels, the quick calls and the alarm that send a removed code are left with no signalling.",
     "oneLeft": "{{text}} The radio needs at least one, so a new one is left.",
     "nothing": "Nothing else in the radio refers to them."
+  },
+  "blocked": {
+    "noVfo": "This file was saved before the page kept the two VFOs, so it cannot be written. Read the radio again.",
+    "none": "The radio needs at least one channel, zone, talk group and radio ID.",
+    "emptyZone": "The zone {{zone}} has no channels: add one, or remove the zone."
   }
 }

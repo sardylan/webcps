@@ -5,7 +5,7 @@
 | Yaesu | [FTM-100D](#yaesu-ftm-100d) | mobile, dual band, C4FM | read and write | `.dat` (SD-card backup) | `/yaesu/ftm100d` |
 | Yaesu | [FT-70D](#yaesu-ft-70d) | handheld, dual band, C4FM | read and write | `.img`, `.ft70d` | `/yaesu/ft70d` |
 | Radioddity | [GD-88](#radioddity-gd-88) (beta) | handheld, dual band, DMR | read and write | `.bin` | `/radioddity/gd88` |
-| AnyTone | [AT-D878UVII Plus](#anytone-at-d878uvii-plus) (beta) | handheld, dual band, DMR | read only | `.bin` | `/anytone/d878uvii` |
+| AnyTone | [AT-D878UVII Plus](#anytone-at-d878uvii-plus) (beta) | handheld, dual band, DMR | read and write | `.bin`, `.rdt` | `/anytone/d878uvii` |
 
 The transfers of the Yaesu radios were checked on a real radio, reading and writing. The cable needs
 Chrome, Edge, Opera or Firefox on a computer; files work in any modern browser.
@@ -157,7 +157,8 @@ lack a part of it, so keep one read from the radio as your copy.
 
 ## AnyTone AT-D878UVII Plus
 
-Writing to this radio is **not available yet**: the page reads it, and keeps the changes in a file.
+Writing was checked on a real radio **with small changes only**, a setting and the name of a channel: read the radio
+and save its `.bin` file first. The list of all radio IDs and the pictures can only be read.
 
 **What can be edited**
 
@@ -186,15 +187,25 @@ before removing. One zone, one talk group and one radio ID always stay.
 The AES and ARC4 keys cannot be moved, because the other radios find a key by its number. The hot keys, the analog quick
 calls and the 5-tone codes of this radio are fixed places: they are only changed and put back.
 
-Not shown: the date format, because the descriptions of this radio do not agree on where it is stored. A separate color
-code for transmitting, which some firmware has, the frequency correction and the tone of a 2-tone decoder are kept as
-read.
+Not shown: the date format, because the descriptions of this radio do not agree on where it is stored. The frequency
+correction and the tone of a 2-tone decoder are kept as read.
+
+Newer firmware has a color code of its own for transmitting: it is in the dialog of a channel when the memory has it. A
+memory from an older firmware, saved as `.rdt` or written to a radio that has it, takes the color code it receives.
 
 **With the cable**
 
 1. Connect the radio's USB cable, turn the radio on, and leave it on a channel.
 2. Use *Radio → Read…* and choose the port. Only what is in use is read, so it takes a few seconds; the radio then
    restarts by itself.
+
+3. Use *Radio → Write…* to write. The page first reads the radio, then writes only the parts of the memory (128 KB
+   each) with something different, whole, and the radio restarts. Read it again to check.
+
+A radio keeps its old memory until the end of a writing: when one stops before, the page does not close the session,
+so turning the radio off and on should bring the old memory back. A memory without channels, talk groups or radio IDs,
+with a zone without channels, or from a file saved before the page kept the two VFOs, is not written. Some firmware may
+not let the encryption keys be read: check that the page shows them before writing, or they would be lost.
 
 The AT-D878UV, the first model, is recognised and refused.
 
@@ -216,12 +227,18 @@ one place off: the page puts them back.
 
 *Save .bin*: a format of this page, with only the parts of the memory that can be edited. It is not a full backup of
 the radio, and a channel switched off on the radio is not in it. **It holds the encryption keys and the startup password,
-readable by anyone who opens it: keep it private.** The files of the radio's own program (`.rdt`) cannot
-be opened.
+readable by anyone who opens it: keep it private.**
+
+*Save .rdt*: a file for version 4.00 of the radio's own program, with everything above, the keys and the password
+included. The files of that version can be opened too; the ones of other versions are refused: open them with version
+4.00 and save them again. The list of digital contacts is not read, and is not in a file saved here. Checked on a
+real radio: a memory of 869 channels and 42 zones, read here with firmware 3.03, saved as `.rdt` and written by the
+original program to the same radio with firmware 4.00, came back the same, except for two characters of a name that are
+not in ASCII.
 
 **Checked on a real radio:** reading, the list of all radio IDs, and the place and meaning of channels, zones,
-talk groups and radio IDs. **Still to be checked on a radio:** scan lists and receive groups, the meaning of the
-choices of *Transmit when*, the quick messages, and the settings: the page shows a value that makes sense for each one
+talk groups and radio IDs. **Still to be checked on a radio:** larger and interrupted
+writings, scan lists and receive groups, the meaning of the choices of *Transmit when*, the quick messages, and the settings: the page shows a value that makes sense for each one
 of a real radio, but they were not compared one by one with its menu. The ones marked *not certain* need it most.
 The encryption keys, the pictures and the signalling codes come from descriptions of the memory only: the radio used for
 the checks had none.

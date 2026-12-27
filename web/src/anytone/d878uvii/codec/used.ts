@@ -1,8 +1,10 @@
 // What of the memory a reading asks the radio for: first the bits that tell what is in use, then only that.
 
-import { AREAS, type Area, type D878Image } from './image'
+import { AREAS, bytesAt, type Area, type D878Image } from './image'
+import { message, type Message } from '../../../codec/result'
+import { readMembers, ZONE_KIND } from './members'
 import { messageAt, usedMessages } from './messages'
-import { CHANNELS, RADIO_IDS, ROAMING_CHANNELS, ROAMING_ZONES, RX_GROUPS, SCAN_LISTS, TALK_GROUPS, usedPlaces, ZONES } from './tables'
+import { CHANNELS, RADIO_IDS, ROAMING_CHANNELS, ROAMING_ZONES, readName, RX_GROUPS, SCAN_LISTS, TALK_GROUPS, usedPlaces, ZONES } from './tables'
 
 /** What tells the items in use of every table, and the settings and the small tables, which are always read. */
 export const FIRST_AREAS: readonly Area[] = [
@@ -69,3 +71,16 @@ export const areasInUse = (image: D878Image): Area[] => {
 
 /** The most a reading asks for, before the radio tells what is in use. */
 export const MOST_BYTES = AREAS.reduce((sum, [, length]) => sum + length, 0)
+
+/** Why this image cannot be written, or null. How the radio takes these is not known, so none is ever sent. */
+export const notWritable = (image: D878Image): Message | null => {
+  // Files saved before the VFOs were read: writing one would leave the radio without them.
+  if ([4_000, 4_001].some((place) => bytesAt(image, CHANNELS.record(place), CHANNELS.length).every((byte) => byte === 0xff))) {
+    return message('anytone/d878uvii:blocked.noVfo')
+  }
+  for (const table of [CHANNELS, ZONES, TALK_GROUPS, RADIO_IDS]) {
+    if (usedPlaces(image, table).length === 0) return message('anytone/d878uvii:blocked.none')
+  }
+  const empty = usedPlaces(image, ZONES).find((place) => readMembers(image, ZONE_KIND, place).length === 0)
+  return empty === undefined ? null : message('anytone/d878uvii:blocked.emptyZone', { zone: readName(image, ZONES, empty) })
+}
