@@ -8,15 +8,32 @@ What changes for the users of WebCPS, newest version first. Versions follow
 
 ### Added
 
-- AnyTone AT-D878UVII Plus, in beta: read the radio using its USB cable, save the memory as a .bin file and open it again, and change its channels, zones, talk groups, receive groups, scan lists, radio IDs, settings, melodies, APRS, quick messages, startup text and password, roaming, encryption keys, hot keys, signalling codes and FM radio stations. The saved file holds the encryption keys and the startup password: keep it private. Only what is in use is read, so it takes a few seconds.
 - AnyTone AT-D878UVII Plus: write the memory to the radio using its USB cable. Only the parts that differ are written, and a writing that stops before its end should leave the radio with its old memory once it is turned off and on. So far only small changes were written to a real radio: read the radio and save its .bin file first. The list of all radio IDs and the pictures cannot be written yet.
 - AnyTone AT-D878UVII Plus: open the .rdt files of version 4.00 of the radio's own program, and save the memory as one. The list of digital contacts is not read, and is not in the saved file.
 - AnyTone AT-D878UVII Plus: the color code for transmitting of each channel, on a radio whose firmware has it.
+
+### Fixed
+
+- AnyTone AT-D878UVII Plus: an AES key with fewer than 64 digits, and the 5-tone codes sent at the start and the end of a call, are now stored as the radio does. Check the ones you saved in a file with version 0.9.0: they must be typed again.
+
+## [0.9.0] - 2026-12-27
+
+### Added
+
+- AnyTone AT-D878UVII Plus, in beta: read the radio using its USB cable, save the memory as a .bin file and open it again, and change its channels, zones, talk groups, receive groups, scan lists, radio IDs, settings, melodies, APRS, quick messages, startup text and password, roaming, encryption keys, hot keys, signalling codes and FM radio stations. The saved file holds the encryption keys and the startup password: keep it private. Only what is in use is read, so it takes a few seconds. Writing to the radio is not available yet.
 - AnyTone AT-D878UVII Plus: its tables have the same controls as the ones of the other radios: add, remove, checkboxes, moving with buttons or by dragging, revert all changes and delete all. Whatever refers to a moved item, such as a zone, a channel or a setting, follows it. AES and ARC4 keys cannot be moved, because other radios find a key by its number.
 - AnyTone AT-D878UVII Plus: a page for the list of all radio IDs, to read it from the radio, search and change it, and export and import it as CSV. Writing is not available yet.
 - AnyTone AT-D878UVII Plus: a page for the startup image and the standby backgrounds, to read them from the radio, fit a picture to their size and export it as PNG. It was not checked with a picture of a real radio, and writing is not available yet.
 - Radioddity GD-88 and AnyTone AT-D878UVII Plus: the page of the radio IDs can make the list from the one of RadioID.net, with all the countries or only the ones you choose, and tells whether it fits in the radio. For the GD-88 it also asks whether to keep every field or only the callsigns. You download the file from RadioID.net and open it in the page, because that site does not let other pages read its files.
 - The countries of the list of radio IDs can be searched by name.
+
+### Changed
+
+- Radioddity GD-88: writing the list of all radio IDs was checked on a real radio, with a full list, and so was adding and removing contacts. The page now gives the right times for writing the list.
+
+### Fixed
+
+- Radioddity GD-88: writing the startup image now works. It needs the radio in update mode, and the page says how to turn it on. Before, the radio stopped after the first page and kept its picture.
 
 ## [0.8.0] - 2026-12-27
 

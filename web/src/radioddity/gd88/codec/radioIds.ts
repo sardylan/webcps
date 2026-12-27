@@ -5,7 +5,8 @@
 // In the radio the entries are in the order of the IDs, and of one of two kinds: a full one has 128 bytes,
 // the ID (3 bytes, little-endian) and "callsign,name,city,state,country"; a simple one has 16, the ID and
 // the callsign. Both are filled with zeros. Nothing tells the kind, seen from the commas, nor how many
-// there are: the list ends where the IDs stop growing.
+// there are: the list ends where the IDs stop growing. A radio (firmware EOPSAB.021) left at least one blank page after
+// each list written, also when the list filled its last page, so older entries never followed it directly.
 
 import { MAX_DMR_ID, TEXT_FIELDS, type ListKind, type RadioId } from '../../../codec/radioIds'
 import { numberBytes, readNumber } from './image'

@@ -25,6 +25,8 @@ export interface PictureModel {
   about: TextKey
   readTitle: TextKey
   guide: CableGuide
+  /** When writing needs other steps than reading. */
+  writeGuide?: CableGuide
   /** The most bytes that reading asks for. */
   space: number
   /** The picture to start from when none was read; missing when reading tells its size. */
@@ -167,7 +169,7 @@ export function PicturePage({ model }: { model: PictureModel }) {
         <RadioDialog
           direction="write"
           transfer={{
-            guide,
+            guide: model.writeGuide ?? guide,
             transferSize: image.bytes.length,
             read: () => Promise.reject(new Error('not reading')),
             write: (port, options) => write(port, image.bytes, options),

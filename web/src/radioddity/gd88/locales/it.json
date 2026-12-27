@@ -367,17 +367,20 @@
     "about": "L'immagine che la radio mostra all'accensione. Leggila dalla radio, esportala per tenerne una copia, poi importa un'altra immagine e scrivila. La radio riempie il resto dello schermo con il colore del pixel in alto a sinistra.",
     "readTitle": "Leggi dalla radio l'immagine di avvio",
     "writeTitle": "Scrivi questa immagine nella radio, al posto di quella che contiene",
-    "startWrite": "<strong>Avvia.</strong> Premi <strong>Avvia scrittura</strong> qui sotto, e lascia il cavo collegato e la radio accesa fino alla fine del trasferimento.",
-    "writeWarning": "La scrittura sostituisce l'immagine di avvio della radio. Prima esporta l'originale. La scrittura non è ancora stata provata su una radio vera.",
-    "unknown": "La memoria della radio non contiene un'immagine di avvio di un tipo conosciuto."
+    "startWrite": "<strong>Avvia.</strong> Premi <strong>Avvia scrittura</strong> qui sotto, e lascia il cavo collegato e la radio accesa fino alla fine del trasferimento. Poi spegni e riaccendi normalmente la radio per vedere l'immagine.",
+    "prepareWrite": "<strong>Accendi la radio in modalità aggiornamento:</strong> spegnila, poi tieni premuto P2, il tasto laterale superiore, mentre la accendi. Lo schermo deve mostrare <strong>IAP_A</strong> in alto; tieni di nuovo premuto P2 per passare da IAP_A a IAP_B.",
+    "writeWarning": "La scrittura sostituisce l'immagine di avvio della radio. Prima esporta l'originale. Funziona solo con la radio in modalità aggiornamento, la stessa usata per aggiornare il firmware.",
+    "notUpdateMode": "La radio non è in modalità aggiornamento. Non è stato scritto nulla: spegnila, poi tieni premuto P2 mentre la accendi, e riprova.",
+    "otherPicture": "La radio non ha lì un'immagine di questa dimensione e di questo tipo. Non è stato scritto nulla: controlla che lo schermo mostri IAP_A, non IAP_B. Se è così, leggi l'immagine da questa radio, poi importa di nuovo la tua.",
+    "unknown": "La memoria della radio non contiene un'immagine di avvio di un tipo conosciuto. In modalità aggiornamento, lo schermo deve mostrare IAP_A."
   },
   "ids": {
     "heading": "ID radio del GD-88",
     "about": "La radio cerca il DMR ID in questa lista per mostrare chi sta parlando. La tiene separata dal resto della memoria: leggila qui dalla radio, importa un file CSV, o creala dalla lista di RadioID.net.",
-    "slow": "Il cavo è lento: una lista completa richiede circa mezz'ora ogni 100.000 ID, sia in lettura sia in scrittura, e una semplice circa quattro minuti. La lettura si ferma dove finisce la lista.",
+    "slow": "Il cavo è lento: ogni 100.000 ID, una lista completa richiede circa mezz'ora in lettura e 20 minuti in scrittura, una semplice quattro minuti e due e mezzo. La lettura si ferma dove finisce la lista.",
     "startRead": "<strong>Avvia.</strong> Premi <strong>Avvia lettura</strong> qui sotto. Lascia il cavo collegato e questa scheda aperta, e il computer senza sospensione, fino alla fine: circa mezz'ora ogni 100.000 ID di una lista completa.",
-    "startWrite": "<strong>Avvia.</strong> Premi <strong>Avvia scrittura</strong> qui sotto. Lascia il cavo collegato e questa scheda aperta, e il computer senza sospensione, fino alla fine: ogni 100.000 ID, circa mezz'ora per una lista completa o quattro minuti per una semplice.",
-    "writeWarning": "La scrittura sostituisce tutta la lista nella radio. Prima leggi ed esporta quella che contiene. La scrittura non è ancora stata provata su una radio vera."
+    "startWrite": "<strong>Avvia.</strong> Premi <strong>Avvia scrittura</strong> qui sotto. Lascia il cavo collegato e questa scheda aperta, e il computer senza sospensione, fino alla fine: ogni 100.000 ID, circa 20 minuti per una lista completa o due e mezzo per una semplice. Poi attendi circa 30 secondi prima di leggere di nuovo la radio.",
+    "writeWarning": "La scrittura sostituisce tutta la lista nella radio. Prima leggi ed esporta quella che contiene. Una lista semplice non è ancora stata provata su una radio vera."
   },
   "contacts": {
     "number": "Numero",
