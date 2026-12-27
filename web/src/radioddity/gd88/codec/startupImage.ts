@@ -5,9 +5,10 @@
 // Other things follow it in the memory, so a new picture has the size of the one that is there.
 
 import { fail, ok, type Result } from '../../../codec/result'
+import { pixelBytes, readPixel } from '../../../codec/rgb565'
 import { byteAt, PAGE_SIZE } from './image'
 
-const HEADER = 8
+export const HEADER = 8
 /** What is read: enough for 160 x 128 pixels, the largest picture known for these radios. */
 export const SPACE = 21 * PAGE_SIZE
 
@@ -33,8 +34,7 @@ export const readStartupImage = (memory: Uint8Array): Result<StartupImage> => {
 export const pixelsOf = ({ width, height, bytes }: StartupImage): Uint8ClampedArray<ArrayBuffer> => {
   const pixels = new Uint8ClampedArray(width * height * 4)
   for (let i = 0; i < width * height; i++) {
-    const value = byteAt(bytes, HEADER + i * 2) * 256 + byteAt(bytes, HEADER + i * 2 + 1)
-    pixels.set([((value >> 11) * 255) / 31, (((value >> 5) & 63) * 255) / 63, ((value & 31) * 255) / 31, 255], i * 4)
+    pixels.set(readPixel(bytes, HEADER + i * 2), i * 4)
   }
   return pixels
 }
@@ -47,8 +47,7 @@ export const withPixels = (image: StartupImage, pixels: Uint8ClampedArray): Star
   const bytes = image.bytes.slice()
   for (let i = 0; i < pixels.length / 4; i++) {
     const [red = 0, green = 0, blue = 0] = pixels.subarray(i * 4)
-    const value = ((red >> 3) << 11) | ((green >> 2) << 5) | (blue >> 3)
-    bytes.set([value >> 8, value & 0xff], HEADER + i * 2)
+    bytes.set(pixelBytes(red, green, blue), HEADER + i * 2)
   }
   return { ...image, bytes }
 }

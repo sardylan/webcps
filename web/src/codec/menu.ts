@@ -37,6 +37,18 @@ export const indexed = (labels: readonly Label[]): MenuValues => ({
   options: labels.map((label, code) => ({ code, label })),
 })
 
+/** Options with codes of their own. */
+export const options = (list: readonly (readonly [number, Label])[]): MenuValues => ({
+  kind: 'options',
+  options: list.map(([code, label]) => ({ code, label })),
+})
+
+/** Consecutive codes, from `first`, each a step more than the one before. */
+export const steps = (first: number, last: number, unit: string, step = 1, start = first * step): [number, string][] =>
+  Array.from({ length: last - first + 1 }, (_, i) => [first + i, `${start + i * step}${unit}`])
+/** Options after OFF, which is code 0. */
+export const orOff = (list: [number, string][]): MenuValues => options([[0, 'OFF'], ...list])
+
 export const ON_OFF = indexed(['OFF', 'ON'])
 
 export interface Place {

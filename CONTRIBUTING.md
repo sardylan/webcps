@@ -25,6 +25,9 @@ Branches follow Gitflow, and changes arrive through pull requests:
 | `release/<version>` | `develop` | `main`, then back to `develop` |
 | `hotfix/<version>` | `main` | `main`, then back to `develop` |
 
+Work on a radio has a branch of its own, `feature/radio-<brand>-<name>`: the rules are in
+[`doc/guidelines/radio.md`](doc/guidelines/radio.md).
+
 `main` holds the released code and `develop` the next release. Neither is pushed to directly, unless
 the owner decides so.
 

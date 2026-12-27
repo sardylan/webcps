@@ -10,8 +10,8 @@ import { lastReleases } from './src/changelog.ts'
 import { BRANDS, brandPath, devicePath, OPEN_DEVICES } from './src/devices.ts'
 
 // One HTML file, with its own script, for the home page, each brand and each radio, and for the radio IDs
-// and the startup image of the GD-88. The build fails when one is missing.
-const PAGES = ['index', ...BRANDS.map(brandPath), ...OPEN_DEVICES.map(devicePath), 'radioddity/gd88-ids', 'radioddity/gd88-startup'].map(
+// of the GD-88 and the AT-D878UVII Plus and the startup image of the GD-88. The build fails when one is missing.
+const PAGES = ['index', ...BRANDS.map(brandPath), ...OPEN_DEVICES.map(devicePath), 'radioddity/gd88-ids', 'radioddity/gd88-startup', 'anytone/d878uvii-ids', 'anytone/d878uvii-pictures'].map(
   (path) => `${path}.html`,
 )
 

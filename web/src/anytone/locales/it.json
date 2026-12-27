@@ -1,0 +1,7 @@
+{
+  "d878uvii": {
+    "kind": "Portatile, bibanda, DMR",
+    "summary": "Canali, zone, talk group, gruppi di ricezione, liste di scansione e ID radio, tramite cavo di programmazione o file (.bin)."
+  },
+  "windowsDriver": "<strong>Windows:</strong> la radio dovrebbe comparire come porta COM in Gestione dispositivi; se non compare, installa il driver USB dal sito di AnyTone."
+}

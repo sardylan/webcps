@@ -84,6 +84,9 @@ export interface ChannelArrange<I extends ModelImage> {
   order: (image: I, slots: readonly number[], from: readonly number[]) => I
   /** Leaves the slots as ones never used. */
   remove: (image: I, slots: readonly number[]) => I
+  /** What else goes with removed channels: asked before removing some, and before deleting all in place of the usual text. */
+  removeText?: TextKey
+  clearText?: TextKey
   /** Puts back every channel of a tab, and what refers to them. */
   restore: (image: I, source: I, slots: readonly number[]) => I
 }
@@ -157,6 +160,8 @@ export interface RadioModel<I extends ModelImage> {
 
   /** Empty for a radio that shows its channels in a panel of its own. */
   tabs: (image: I) => readonly ChannelTab[]
+  /** How many panels have their tab before the ones of the channels; none when missing. */
+  panelsBefore?: number
   tabOf: (slot: number) => string
   slotLabel: (slot: number) => string
   channels: (image: I) => ChannelView[]

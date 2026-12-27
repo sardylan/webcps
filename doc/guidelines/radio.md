@@ -3,6 +3,14 @@
 Generic rules that every radio of WebCPS follows, whatever its brand. The key words MUST, MUST NOT, SHOULD
 and MAY are used as in RFC 2119. A radio that cannot follow a rule says why in the code.
 
+## Branches
+
+- Work on a radio MUST be done on a branch of its own, `feature/radio-<brand>-<name>`, with the names of the
+  radio's folder in `web/src/`: `feature/radio-anytone-d878uvii`.
+- The branch MUST stay until the job on that radio is done, also after some of its pull requests are merged.
+- The branch MUST be kept aligned with `develop`, by merging `develop` into it, and its pull requests MUST go to
+  `develop`.
+
 ## Tables of items
 
 A table that lists items of the radio, whatever they are (channels, zones, contacts, lists, members of a
