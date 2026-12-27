@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { textOf } from '../i18n'
+import { textOf, tr } from '../i18n'
 import { ChannelTable } from './ChannelTable'
 import { useItems } from './items'
 import { filterChannels } from './listing'
@@ -57,7 +57,8 @@ export function ChannelList<I extends ModelImage>({ model, image, loaded, channe
     onRemove: (indexes) => arrange && onImage(arrange.remove(image, indexes.map(slotAt))),
     kept: (i) => (shown[i]?.empty ? t('channels.empty') : null),
     add: { label: t('channels.add'), onAdd: free === undefined ? null : () => onEdit(free) },
-    clear: { text: t('channels.clearText'), onClear: arrange && removable.length > 0 ? () => onImage(arrange.remove(image, removable)) : null },
+    removeText: arrange?.removeText === undefined ? undefined : () => tr(arrange.removeText ?? ''),
+    clear: { text: tr(arrange?.clearText ?? 'channels.clearText'), onClear: arrange && removable.length > 0 ? () => onImage(arrange.remove(image, removable)) : null },
     onRevert:
       arrange && loaded && ofTab.some((c) => changed.has(c.slot))
         ? () => onImage(arrange.restore(image, loaded, ofTab.map((c) => c.slot)))

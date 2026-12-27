@@ -27,8 +27,8 @@ export interface ItemsOptions {
   removeText?: (indexes: number[]) => string
   /** Missing where items are added in another way, below the table. */
   add?: { label: string; onAdd: (() => void) | null; /** The new one is the last row, whose name is typed next. */ typed?: boolean }
-  /** The question says what else goes, and what stays. Null when there is nothing to delete. */
-  clear: { text: string; onClear: (() => void) | null }
+  /** The question says what else goes, and what stays; `onClear` is null when there is nothing to delete. Missing for places that always exist. */
+  clear?: { text: string; onClear: (() => void) | null }
   /** Null when nothing was changed. */
   onRevert: (() => void) | null
   revertText?: string
@@ -159,23 +159,25 @@ export function useItems({
           >
             {tr('items.revert')}
           </button>
-          <button
-            type="button"
-            disabled={!clear.onClear}
-            onClick={() =>
-              setAsked({
-                title: tr('items.clearTitle'),
-                text: clear.text,
-                confirm: tr('items.clearConfirm'),
-                go: () => {
-                  tick(NONE)
-                  clear.onClear?.()
-                },
-              })
-            }
-          >
-            {tr('items.clear')}
-          </button>
+          {clear && (
+            <button
+              type="button"
+              disabled={!clear.onClear}
+              onClick={() =>
+                setAsked({
+                  title: tr('items.clearTitle'),
+                  text: clear.text,
+                  confirm: tr('items.clearConfirm'),
+                  go: () => {
+                    tick(NONE)
+                    clear.onClear?.()
+                  },
+                })
+              }
+            >
+              {tr('items.clear')}
+            </button>
+          )}
           {places.length > 0 && (
             <div className="picked" role="group" aria-label={tr('items.selected')}>
               <span role="status">{tr('items.picked', { count: places.length })}</span>

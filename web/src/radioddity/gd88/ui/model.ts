@@ -43,7 +43,7 @@ export const gd88: RadioModel<Gd88Image> = {
   accept: '.bin',
   // They are not in the image.
   links: [
-    { label: 'radioddity/gd88:ids.link', title: 'radioddity/gd88:ids.linkTitle', path: 'gd88-ids' },
+    { label: 'ids.link', title: 'ids.linkTitle', path: 'gd88-ids' },
     { label: 'radioddity/gd88:startup.link', title: 'radioddity/gd88:startup.linkTitle', path: 'gd88-startup' },
   ],
   load: loadImage,

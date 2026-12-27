@@ -1,0 +1,7 @@
+{
+  "d878uvii": {
+    "kind": "Handheld, dual band, DMR",
+    "summary": "Channels, zones, talk groups, receive groups, scan lists and radio IDs, using programming cable or file (.bin)."
+  },
+  "windowsDriver": "<strong>Windows:</strong> the radio should appear as a COM port in the Device Manager; if it does not, install the USB driver from AnyTone's website."
+}

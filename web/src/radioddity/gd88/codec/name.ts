@@ -21,7 +21,7 @@ export const checkName = (name: string, stored?: string): Message | null =>
       ? message('error.nameLength', { max: NAME_LENGTH })
       : /^[ -~]*$/.test(name)
         ? null
-        : message('radioddity/gd88:error.nameCharacter')
+        : message('error.nameCharacter')
 
 /** "Zone 3": the first number, from the next place on, that no other one has. */
 export const freeName = (prefix: string, names: readonly string[]): string => {

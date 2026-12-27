@@ -150,6 +150,7 @@ a.button {
 /* The file buttons and the radio buttons, each in a box of its own. */
 .actions .group {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem;
   padding: 0.25rem 0.4rem 0.25rem 0.6rem;
@@ -373,16 +374,28 @@ table.channels {
   image-rendering: pixelated;
 }
 
+/* The choices for a list made from the one of RadioID.net. */
+.radio [role='radiogroup'] label {
+  display: block;
+}
+
+.radio .steps input:is([type='file'], [type='search']) {
+  display: block;
+  width: 100%;
+  margin-top: 0.4rem;
+}
+
+.radio .steps .hint {
+  margin: 0.4rem 0 0;
+}
+
 /* The countries of the radio IDs. */
 .countries {
-  columns: 14rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
   max-height: 20rem;
   overflow-y: auto;
   margin: 0.5rem 0;
-}
-
-.countries label {
-  display: block;
 }
 
 .count-line {
@@ -407,6 +420,15 @@ table.channels {
   font-size: 0.8rem;
   color: var(--muted);
   border-top: 1px solid var(--border);
+}
+
+dialog.editor details {
+  margin-top: 0.75rem;
+}
+
+dialog.editor summary {
+  cursor: pointer;
+  margin-bottom: 0.5rem;
 }
 
 dialog.editor {
@@ -728,6 +750,25 @@ dialog.editor.aprs {
 .settings-panel .channels td {
   padding-left: 0.75rem;
   vertical-align: baseline;
+}
+
+/* A wide table scrolls by itself on a phone, not with the page. */
+.settings-panel .wide {
+  overflow-x: auto;
+}
+
+/* A key is read as a whole. */
+.settings-panel .rows-aesKeys input {
+  width: 66ch;
+  font-family: ui-monospace, monospace;
+}
+
+.settings-panel .messages td:nth-child(2) {
+  width: 100%;
+}
+.settings-panel .messages input {
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .settings-panel th[scope='row'] {

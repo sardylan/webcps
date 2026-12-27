@@ -5,6 +5,7 @@
 | Yaesu | [FTM-100D](#yaesu-ftm-100d) | mobile, dual band, C4FM | read and write | `.dat` (SD-card backup) | `/yaesu/ftm100d` |
 | Yaesu | [FT-70D](#yaesu-ft-70d) | handheld, dual band, C4FM | read and write | `.img`, `.ft70d` | `/yaesu/ft70d` |
 | Radioddity | [GD-88](#radioddity-gd-88) (beta) | handheld, dual band, DMR | read and write | `.bin` | `/radioddity/gd88` |
+| AnyTone | [AT-D878UVII Plus](#anytone-at-d878uvii-plus) (beta) | handheld, dual band, DMR | read only | `.bin` | `/anytone/d878uvii` |
 
 The transfers of the Yaesu radios were checked on a real radio, reading and writing. The cable needs
 Chrome, Edge, Opera or Firefox on a computer; files work in any modern browser.
@@ -14,6 +15,20 @@ switched off keeps its data and comes back unchanged when switched on again; one
 
 Every table of items has the same controls: add, remove, checkboxes for several items at once, moving with buttons or
 by dragging, revert all changes and delete all ([`doc/guidelines/radio.md`](doc/guidelines/radio.md)).
+
+## The list of RadioID.net
+
+On the *Radio IDs…* page of every DMR radio, *From RadioID.net…* makes the list of all radio IDs from the one of
+[RadioID.net](https://radioid.net):
+
+1. Download `user.csv` with the link in the dialog. The page cannot do it by itself, because RadioID.net does not let
+   other sites read its files.
+2. Open the file in the dialog. It stays in the browser.
+3. Choose all the records or only some countries and, where the radio has two kinds of list, all the fields or only the
+   callsigns. The dialog tells how many IDs there are and whether the radio holds them.
+
+The list can then be changed, exported as CSV and, where the page can write to the radio, written. The data belongs to
+RadioID.net: use it for your own radios, as its [rules](https://radioid.net/api_use_policy) say.
 
 ## Yaesu FTM-100D
 
@@ -117,7 +132,8 @@ added, removed or moved.
 
 The radio looks a DMR ID up in this list to show who is talking. It keeps the list apart from its other memory,
 so it has a page of its own, opened with *Radio IDs…*: read it from the radio, search it, keep only some
-countries, add, change or remove entries, export and import it as CSV, and write it back.
+countries, add, change or remove entries, export and import it as CSV, [make it from the one of
+RadioID.net](#the-list-of-radioidnet), and write it back.
 
 - The radio holds 300,000 IDs, or 500,000 with the firmware of February 2025 or later.
 - The list is full (callsign, name, city, state and country, 128 bytes for each ID) or simple (callsign only, 16
@@ -138,3 +154,74 @@ data follows it in the memory. **Still to be checked on a radio:** writing it.
 
 *Save .bin*: the radio's memory as it sends it. A `.bin` file made by another program may
 lack a part of it, so keep one read from the radio as your copy.
+
+## AnyTone AT-D878UVII Plus
+
+Writing to this radio is **not available yet**: the page reads it, and keeps the changes in a file.
+
+**What can be edited**
+
+- The 4,000 channels: name, frequencies, analog or digital, power, bandwidth, CTCSS and DCS, squelch, talk group,
+  receive group, radio ID, color code, time slot, scan list, and when to transmit.
+- The 250 zones, 250 scan lists and 250 receive groups, with their members.
+- The 10,000 talk groups and the 250 radio IDs.
+- About 300 settings: startup, display, sound and melodies, buttons, DMR, GPS, Bluetooth, repeaters, signalling, alarm,
+  and both kinds of APRS, with its frequencies, texts and 8 fixed positions.
+- The two lines of the startup text, the startup password, and the 100 quick messages.
+- The 250 roaming channels, the 64 roaming zones, the 32 positions that choose one, and the 250 shifts of the repeaters.
+- The encryption keys: 32 basic, 255 AES and 255 ARC4, and the ones each channel uses.
+- The 18 hot keys, the 32 status messages, the 32 APRS filters, and the 100 FM radio stations.
+- DTMF, 2-tone and 5-tone codes, and the 128 analog contacts.
+
+The list of channels shows the ones that hold something and the next free place: switch it on to add a channel. A
+channel in a zone, in a scan list, or used by the digital APRS or an alarm cannot be switched off.
+
+**Order and removal**
+
+All these items can be added, removed and put in another order, one or several at a time. What refers to a moved item
+follows it, the two VFOs included. What refers to a removed one takes the first one left (radio ID, talk group, zone of
+a setting) or none; a channel whose encryption key is removed transmits without encryption, and the page says so
+before removing. One zone, one talk group and one radio ID always stay.
+
+The AES and ARC4 keys cannot be moved, because the other radios find a key by its number. The hot keys, the analog quick
+calls and the 5-tone codes of this radio are fixed places: they are only changed and put back.
+
+Not shown: the date format, because the descriptions of this radio do not agree on where it is stored. A separate color
+code for transmitting, which some firmware has, the frequency correction and the tone of a 2-tone decoder are kept as
+read.
+
+**With the cable**
+
+1. Connect the radio's USB cable, turn the radio on, and leave it on a channel.
+2. Use *Radio → Read…* and choose the port. Only what is in use is read, so it takes a few seconds; the radio then
+   restarts by itself.
+
+The AT-D878UV, the first model, is recognised and refused.
+
+**The pictures**
+
+*Pictures…* opens a page of its own for the startup image and the two standby backgrounds, of 160 × 128 pixels: read one
+from the radio, or import a picture to fit it to that size, and export it as PNG. Writing it to the radio is not
+available yet.
+
+**The list of all radio IDs**
+
+The radio looks a DMR ID up in this list, of up to 500,000, to show who is talking. It is large, so it has a page of
+its own, opened with *Radio IDs…*: read it from the radio, search it, keep only some countries, add, change or remove
+entries, export and import it as CSV, and [make it from the one of RadioID.net](#the-list-of-radioidnet). Only the entries in use are read, about a minute and a half for
+270,000. When the list was loaded from a file with first and last name in two columns, the radio has every other text
+one place off: the page puts them back.
+
+**Files**
+
+*Save .bin*: a format of this page, with only the parts of the memory that can be edited. It is not a full backup of
+the radio, and a channel switched off on the radio is not in it. **It holds the encryption keys and the startup password,
+readable by anyone who opens it: keep it private.** The files of the radio's own program (`.rdt`) cannot
+be opened.
+
+**Checked on a real radio:** reading, the list of all radio IDs, and the place and meaning of channels, zones,
+talk groups and radio IDs. **Still to be checked on a radio:** scan lists and receive groups, the meaning of the
+choices of *Transmit when*, the quick messages, and the settings: the page shows a value that makes sense for each one
+of a real radio, but they were not compared one by one with its menu. The ones marked *not certain* need it most.
+The encryption keys, the pictures and the signalling codes come from descriptions of the memory only: the radio used for
+the checks had none.
