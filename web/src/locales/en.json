@@ -77,6 +77,7 @@
     "pageTitle": "{{brand}} {{radio}} editor · WebCPS",
     "heading": "{{radio}} editor",
     "back": "Back to the {{brand}} radios",
+    "backToEditor": "Back to the {{radio}} editor",
     "file": "File",
     "fileGroup": "File on this computer",
     "open": "Open…",
@@ -156,10 +157,21 @@
     "cancel": "Cancel",
     "save": "Save"
   },
+  "clear": {
+    "button": "Clear all…",
+    "confirm": "Clear all",
+    "channels": "Clear all channels?"
+  },
+  "move": {
+    "up": "Move {{item}} up",
+    "down": "Move {{item}} down"
+  },
   "settings": {
     "revert": "Revert settings to loaded",
     "discard": "Discard edits",
-    "save": "Save settings"
+    "save": "Save settings",
+    "textHint": "Up to {{max}} characters, without accents.",
+    "parts": "Parts of the settings"
   },
   "cable": {
     "readTitle": "Read from radio",
@@ -209,7 +221,8 @@
     "tone": "not a known tone",
     "dcs": "not a known DCS code",
     "power": "not a known power level",
-    "skip": "not a known skip setting"
+    "skip": "not a known skip setting",
+    "nameCharacter": "only letters without accents, digits, spaces and common symbols"
   },
   "aprs": {
     "choose": "Choose symbol…",
@@ -387,5 +400,76 @@
         "c123": "Fog"
       }
     }
+  },
+  "ids": {
+    "link": "Radio IDs…",
+    "linkTitle": "Open the list of all radio IDs, which the radio keeps apart, in a new tab",
+    "readTitle": "Read the list of radio IDs from the radio",
+    "writeTitle": "Write this list to the radio, in place of the one it has",
+    "import": "Import CSV…",
+    "importTitle": "Open a CSV file with a list of radio IDs",
+    "export": "Export CSV",
+    "exportTitle": "Save this list as a CSV file",
+    "read": {
+      "full_one": "Full list read from the radio: {{count, number}} ID. Export it to keep a copy.",
+      "full_other": "Full list read from the radio: {{count, number}} IDs. Export them to keep a copy.",
+      "simple_one": "Simple list read from the radio, with callsigns only: {{count, number}} ID. Export it to keep a copy.",
+      "simple_other": "Simple list read from the radio, with callsigns only: {{count, number}} IDs. Export them to keep a copy."
+    },
+    "readEmpty": "The radio holds no list of radio IDs.",
+    "written": "The list was written to the radio.",
+    "empty": "Read or import a list first",
+    "leave": "The changes to the list are lost.",
+    "add": "Add ID…",
+    "addTitle": "New radio ID",
+    "edit": "Edit {{id}}",
+    "removeOne": "Remove {{id}}",
+    "total_one": "{{count, number}} ID",
+    "total_other": "{{count, number}} IDs",
+    "unsaved": "changes not saved",
+    "number": "{{count, number}}",
+    "opened": "{{file}} opened. Lines left out, with a wrong or repeated ID: {{skipped, number}}.",
+    "notList": "This is not a list of radio IDs: a CSV file with the columns RADIO_ID and CALLSIGN.",
+    "tooMany": "The radio holds at most {{max, number}} IDs: keep only the countries you need.",
+    "newFirmware": "The radio holds more than {{max, number}} IDs, up to {{more, number}}, only with the firmware of February 2025 or later.",
+    "searchHint": "ID, callsign, name, city or state",
+    "countries": "Countries: {{chosen}} of {{total}} chosen",
+    "noCountry": "No country",
+    "keepFound": "Keep only these…",
+    "removeFound": "Remove these…",
+    "keep": "Keep only these",
+    "keepTitle": "Keep only the {{count, number}} IDs found?",
+    "removeTitle": "Remove the {{count, number}} IDs found?",
+    "bulkText": "{{removed, number}} IDs are removed from the list, and {{left, number}} are left. The file you opened does not change.",
+    "previous": "← Previous",
+    "next": "Next →",
+    "page": "Page {{page, number}} of {{pages, number}} · {{found, number}} IDs found",
+    "taken": "already in the list",
+    "callsign": "Callsign",
+    "city": "City",
+    "state": "State",
+    "country": "Country",
+    "name": "Name",
+    "kind": "List in the radio",
+    "kinds": {
+      "full": "Full: ID, callsign, name, city, state and country ({{bytes}} bytes each)",
+      "simple": "Simple: ID and callsign only ({{bytes}} bytes each)"
+    },
+    "simpleHint": "The radio gets only the ID and the callsign, and shows no names. The CSV file keeps everything that is in this list.",
+    "dmrId": "DMR ID",
+    "remove": "Remove"
+  },
+  "picture": {
+    "import": "Import picture…",
+    "importTitle": "Open a picture; it is made to fit in the size of the radio's one",
+    "export": "Export PNG",
+    "exportTitle": "Save this picture as a PNG file",
+    "read": "Picture read from the radio. Export it to keep a copy.",
+    "written": "The startup image was written. Turn the radio off and on to see it.",
+    "size": "{{width}} × {{height}} pixels",
+    "unsaved": "not saved",
+    "leave": "The picture that you imported is lost.",
+    "notPicture": "{{file}} is not a picture this browser can open.",
+    "readFirst": "Read the radio's picture first: it gives the size, and you can keep a copy of it"
   }
 }

@@ -51,6 +51,8 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
   /** Settings typed in the panel but not saved into the image yet. */
   const [settingsTyped, setSettingsTyped] = useState(false)
   const [pending, setPending] = useState<Pending | null>(null)
+  /** The question before every channel is taken out. */
+  const [clearing, setClearing] = useState(false)
   /** True once the user confirmed leaving, so that the browser does not ask again. */
   const leaving = useRef(false)
   const serial = useMemo(() => browserSerialSupport(), [])
@@ -59,7 +61,8 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
 
   const tabs = useMemo(() => (image ? model.tabs(image) : []), [model, image])
   // A tab stored for another radio falls back to this radio's first one.
-  const ids = [...tabs, ...model.panels].map(({ id }) => id)
+  const before = model.panelsBefore ?? 0
+  const ids = [...model.panels.slice(0, before), ...tabs, ...model.panels.slice(before)].map(({ id }) => id)
   const tab = ids.includes(settings.tab) ? settings.tab : (ids[0] ?? '')
   const panel: PanelTab<I> | undefined = model.panels.find((p) => p.id === tab)
 
@@ -73,14 +76,16 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
   const { language } = i18n
   const channels = useMemo(() => (image && language ? model.channels(image) : []), [model, image, language])
 
+  /** Some of these may be listed no more. */
+  const loadedSlots = useMemo(() => (loaded ? model.channels(loaded).map((c) => c.slot) : []), [model, loaded])
   const changed = useMemo(
     () =>
       new Set(
         loaded && image
-          ? channels.map((c) => c.slot).filter((slot) => model.isChanged(loaded, image, slot))
+          ? [...channels.map((c) => c.slot), ...loadedSlots].filter((slot) => model.isChanged(loaded, image, slot))
           : [],
       ),
-    [model, loaded, image, channels],
+    [model, loaded, image, channels, loadedSlots],
   )
 
   // Changes are saved by exporting the file or by writing it to the radio.
@@ -202,6 +207,37 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
   const { write } = model.cable
   const settingsMissing = image && panel ? (panel.missing?.(image) ?? null) : null
 
+  const panelTabs = model.panels.map(({ id, label }) => (
+    <button
+      key={id}
+      type="button"
+      role="tab"
+      id={`tab-${id}`}
+      aria-selected={tab === id}
+      aria-controls="settings-panel"
+      className={tab === id ? 'active' : ''}
+      onClick={() => openTab(id)}
+    >
+      {tr(label)}
+      {panelsChanged.has(id) && <span className="count">{t('editor.settingsChanged')}</span>}
+    </button>
+  ))
+  const channelTabs = tabs.map((group) => (
+    <button
+      key={group.id}
+      type="button"
+      role="tab"
+      id={`tab-${group.id}`}
+      aria-selected={tab === group.id}
+      aria-controls="channel-list"
+      className={tab === group.id ? 'active' : ''}
+      onClick={() => openTab(group.id)}
+    >
+      {textOf(group.label)}{' '}
+      <span className="count">{t('editor.enabled', { count: enabledCount(channels, group.id, model.tabOf) })}</span>
+    </button>
+  ))
+
   return (
     <div
       className={`app ${dragging ? 'dragging' : ''}`}
@@ -310,36 +346,9 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
       ) : (
         <main>
           <div className="tabs" role="tablist" aria-label={t('editor.tabs')}>
-            {tabs.map((group) => (
-              <button
-                key={group.id}
-                type="button"
-                role="tab"
-                id={`tab-${group.id}`}
-                aria-selected={tab === group.id}
-                aria-controls="channel-list"
-                className={tab === group.id ? 'active' : ''}
-                onClick={() => openTab(group.id)}
-              >
-                {textOf(group.label)}{' '}
-                <span className="count">{t('editor.enabled', { count: enabledCount(channels, group.id, model.tabOf) })}</span>
-              </button>
-            ))}
-            {model.panels.map(({ id, label }) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                id={`tab-${id}`}
-                aria-selected={tab === id}
-                aria-controls="settings-panel"
-                className={tab === id ? 'active' : ''}
-                onClick={() => openTab(id)}
-              >
-                {tr(label)}
-                {panelsChanged.has(id) && <span className="count">{t('editor.settingsChanged')}</span>}
-              </button>
-            ))}
+            {panelTabs.slice(0, before)}
+            {channelTabs}
+            {panelTabs.slice(before)}
           </div>
 
           {panel && loaded ? (
@@ -380,6 +389,11 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
                     onChange={(e) => onSettings({ search: e.target.value })}
                   />
                 </label>
+                {model.clearChannels && (
+                  <button type="button" disabled={!channels.some((c) => c.used || c.rxHz > 0)} onClick={() => setClearing(true)}>
+                    {t('clear.button')}
+                  </button>
+                )}
               </div>
 
               <div id="channel-list" role="tabpanel" aria-labelledby={`tab-${tab}`}>
@@ -451,6 +465,21 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
           }}
           onClose={() => setRadio(null)}
         />
+      )}
+
+      {clearing && image && model.clearChannels && (
+        <ConfirmDialog
+          title={t('clear.channels')}
+          confirm={t('clear.confirm')}
+          cancel={t('channel.cancel')}
+          onConfirm={() => {
+            setClearing(false)
+            setImage(model.clearChannels?.clear(image) ?? image)
+          }}
+          onCancel={() => setClearing(false)}
+        >
+          <p>{tr(model.clearChannels.text)}</p>
+        </ConfirmDialog>
       )}
 
       {pending && (

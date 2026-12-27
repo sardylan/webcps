@@ -3,13 +3,13 @@ import type { Message } from '../../../codec/result'
 import { textOf, tr } from '../../../i18n'
 import { filteredInput, fitText } from '../../../ui/fields'
 import type { SettingsPanelProps } from '../../../ui/model'
-import { moved } from '../codec/arrange'
+import { moved } from '../../../codec/moved'
 import { CONTACT_TYPES, readContacts, writeContact, type Contact } from '../codec/contact'
 import { orderContacts } from '../codec/contactOrder'
 import type { Gd88Image } from '../codec/image'
 import { NAME_LENGTH } from '../codec/name'
-import { PanelForm } from './PanelForm'
-import { useMoveButtons, useReorder } from './reorder'
+import { PanelForm } from '../../../ui/PanelForm'
+import { useMoveButtons, useReorder } from '../../../ui/reorder'
 
 /** A contact as typed, with the number it has in the image: its place here may be another one. */
 interface Row extends Omit<Contact, 'dmrId'> {

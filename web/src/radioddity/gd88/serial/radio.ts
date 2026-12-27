@@ -1,9 +1,10 @@
 // Reading and writing the GD-88's memory, its list of radio IDs and its startup image, through a serial
 // port (Web Serial). The protocol itself is in clone.ts and areas.ts; port.ts opens the port.
 
+import type { ListKind, RadioId } from '../../../codec/radioIds'
 import type { Result } from '../../../codec/result'
 import { withPort, type TransferOptions } from '../../../serial/port'
-import { encodeRadioIds, type ListKind, type RadioId } from '../codec/radioIds'
+import { encodeRadioIds } from '../codec/radioIds'
 import { BAUD_RATE, receiveImage } from './clone'
 import { sendImage } from './image'
 import { receiveRadioIds, sendRadioIds } from './radioIds'

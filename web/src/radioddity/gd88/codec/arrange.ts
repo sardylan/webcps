@@ -2,6 +2,7 @@
 // numbered from 1 by their place, so each change writes them all again, and with them what refers to a
 // channel by its number: the scan lists, the GPS and the digital APRS.
 
+import { moved } from '../../../codec/moved'
 import { LIST_COUNT, readChannels } from './channel'
 import { byteAt, CHANNEL_COUNT, numberBytes, originOf, PAGE_SIZE, readNumber, RECORD_LENGTH, ZONE_COUNT, zoneChannels, zoneCount, zonesOffset, type Gd88Image } from './image'
 import { renumberContacts } from './contactOrder'
@@ -96,11 +97,6 @@ const arrange = (image: Gd88Image, blocks: readonly Block[]): Gd88Image => {
   return { ...image, bytes, origins: blocks.map(({ channels }) => channels.map(({ origin }) => origin)) }
 }
 
-/** The list with an item moved to another place. */
-export const moved = <T>(items: readonly T[], from: number, to: number): T[] => {
-  const rest = items.filter((_, i) => i !== from)
-  return [...rest.slice(0, to), ...items.slice(from, from + 1), ...rest.slice(to)]
-}
 
 /** "Zone 3": the first number, from the next place on, that no other one has. */
 const freeName = (prefix: string, names: readonly string[]): string => {

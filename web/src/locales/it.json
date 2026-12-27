@@ -77,6 +77,7 @@
     "pageTitle": "Editor {{brand}} {{radio}} · WebCPS",
     "heading": "Editor {{radio}}",
     "back": "Torna alle radio {{brand}}",
+    "backToEditor": "Torna all'editor: {{radio}}",
     "file": "File",
     "fileGroup": "File su questo computer",
     "open": "Apri…",
@@ -156,10 +157,21 @@
     "cancel": "Annulla",
     "save": "Salva"
   },
+  "clear": {
+    "button": "Cancella tutto…",
+    "confirm": "Cancella tutto",
+    "channels": "Cancellare tutti i canali?"
+  },
+  "move": {
+    "up": "Sposta {{item}} in su",
+    "down": "Sposta {{item}} in giù"
+  },
   "settings": {
     "revert": "Ripristina le impostazioni caricate",
     "discard": "Scarta le modifiche",
-    "save": "Salva impostazioni"
+    "save": "Salva impostazioni",
+    "textHint": "Fino a {{max}} caratteri, senza accenti.",
+    "parts": "Parti delle impostazioni"
   },
   "cable": {
     "readTitle": "Leggi dalla radio",
@@ -209,7 +221,8 @@
     "tone": "tono non riconosciuto",
     "dcs": "codice DCS non riconosciuto",
     "power": "livello di potenza non riconosciuto",
-    "skip": "impostazione di salto non riconosciuta"
+    "skip": "impostazione di salto non riconosciuta",
+    "nameCharacter": "solo lettere senza accenti, cifre, spazi e simboli comuni"
   },
   "aprs": {
     "choose": "Scegli il simbolo…",
@@ -387,5 +400,76 @@
         "c123": "Nebbia"
       }
     }
+  },
+  "ids": {
+    "link": "ID radio…",
+    "linkTitle": "Apri in una nuova scheda la lista di tutti gli ID radio, che la radio tiene separata",
+    "readTitle": "Leggi dalla radio la lista degli ID radio",
+    "writeTitle": "Scrivi questa lista nella radio, al posto di quella che contiene",
+    "import": "Importa CSV…",
+    "importTitle": "Apri un file CSV con una lista di ID radio",
+    "export": "Esporta CSV",
+    "exportTitle": "Salva questa lista come file CSV",
+    "read": {
+      "full_one": "Lista completa letta dalla radio: {{count, number}} ID. Esportalo per tenerne una copia.",
+      "full_other": "Lista completa letta dalla radio: {{count, number}} ID. Esportali per tenerne una copia.",
+      "simple_one": "Lista semplice letta dalla radio, con i soli nominativi: {{count, number}} ID. Esportalo per tenerne una copia.",
+      "simple_other": "Lista semplice letta dalla radio, con i soli nominativi: {{count, number}} ID. Esportali per tenerne una copia."
+    },
+    "readEmpty": "La radio non contiene una lista di ID radio.",
+    "written": "La lista è stata scritta nella radio.",
+    "empty": "Prima leggi o importa una lista",
+    "leave": "Le modifiche alla lista vanno perse.",
+    "add": "Aggiungi ID…",
+    "addTitle": "Nuovo ID radio",
+    "edit": "Modifica {{id}}",
+    "removeOne": "Rimuovi {{id}}",
+    "total_one": "{{count, number}} ID",
+    "total_other": "{{count, number}} ID",
+    "unsaved": "modifiche non salvate",
+    "number": "{{count, number}}",
+    "opened": "{{file}} aperto. Righe escluse, con ID errato o ripetuto: {{skipped, number}}.",
+    "notList": "Questa non è una lista di ID radio: un file CSV con le colonne RADIO_ID e CALLSIGN.",
+    "tooMany": "La radio contiene al massimo {{max, number}} ID: tieni solo i Paesi che ti servono.",
+    "newFirmware": "La radio contiene più di {{max, number}} ID, fino a {{more, number}}, solo con il firmware di febbraio 2025 o successivo.",
+    "searchHint": "ID, nominativo, nome, città o stato",
+    "countries": "Paesi: {{chosen}} di {{total}} scelti",
+    "noCountry": "Nessun Paese",
+    "keepFound": "Tieni solo questi…",
+    "removeFound": "Rimuovi questi…",
+    "keep": "Tieni solo questi",
+    "keepTitle": "Tenere solo i {{count, number}} ID trovati?",
+    "removeTitle": "Rimuovere i {{count, number}} ID trovati?",
+    "bulkText": "{{removed, number}} ID vengono rimossi dalla lista e ne restano {{left, number}}. Il file che hai aperto non cambia.",
+    "previous": "← Precedente",
+    "next": "Successiva →",
+    "page": "Pagina {{page, number}} di {{pages, number}} · {{found, number}} ID trovati",
+    "taken": "già nella lista",
+    "callsign": "Nominativo",
+    "city": "Città",
+    "state": "Stato",
+    "country": "Paese",
+    "name": "Nome",
+    "kind": "Lista nella radio",
+    "kinds": {
+      "full": "Completa: ID, nominativo, nome, città, stato e Paese ({{bytes}} byte ciascuno)",
+      "simple": "Semplice: solo ID e nominativo ({{bytes}} byte ciascuno)"
+    },
+    "simpleHint": "La radio riceve solo l'ID e il nominativo, e non mostra i nomi. Il file CSV conserva tutto ciò che c'è in questa lista.",
+    "dmrId": "ID DMR",
+    "remove": "Rimuovi"
+  },
+  "picture": {
+    "import": "Importa immagine…",
+    "importTitle": "Apri un'immagine; viene adattata alle dimensioni di quella della radio",
+    "export": "Esporta PNG",
+    "exportTitle": "Salva questa immagine come file PNG",
+    "read": "Immagine letta dalla radio. Esportala per tenerne una copia.",
+    "written": "L'immagine di avvio è stata scritta. Spegni e riaccendi la radio per vederla.",
+    "size": "{{width}} × {{height}} pixel",
+    "unsaved": "non salvata",
+    "leave": "L'immagine che hai importato va persa.",
+    "notPicture": "{{file}} non è un'immagine che questo browser può aprire.",
+    "readFirst": "Prima leggi l'immagine della radio: dà le dimensioni, e puoi tenerne una copia"
   }
 }

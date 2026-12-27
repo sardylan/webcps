@@ -1,19 +1,17 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { message, type Message } from '../../../codec/result'
-import { textOf, tr } from '../../../i18n'
-import { browserSerialSupport } from '../../../serial/support'
-import { ConfirmDialog } from '../../../ui/ConfirmDialog'
-import { downloadFile } from '../../../ui/download'
-import { filteredInput, fitText } from '../../../ui/fields'
-import type { CableGuide } from '../../../ui/model'
-import { RadioDialog, type RadioDirection } from '../../../ui/RadioDialog'
+import { message, type Message, type Result } from '../codec/result'
+import { textOf, tr } from '../i18n'
+import { browserSerialSupport } from '../serial/support'
+import { ConfirmDialog } from './ConfirmDialog'
+import { downloadFile } from './download'
+import { filteredInput, fitText } from './fields'
+import type { Device } from '../devices'
+import type { TransferOptions } from '../serial/port'
+import type { CableGuide, TextKey } from './model'
+import { RadioDialog, type RadioDirection } from './RadioDialog'
 import {
   countriesOf,
-  decodeRadioIds,
-  ENTRY_LENGTHS,
   findRadioIds,
-  MAX_RADIO_IDS,
-  OLD_MAX_RADIO_IDS,
   parseRadioIds,
   putRadioId,
   radioIdsFile,
@@ -21,23 +19,35 @@ import {
   type ListKind,
   type RadioId,
 } from '../codec/radioIds'
-import { readRadioIds, writeRadioIds } from '../serial/radio'
-import { LIST_SPACE } from '../serial/radioIds'
 import { PartPage, type PartNotice } from './PartPage'
 
-const FILE_NAME = 'GD88-radio-ids.csv'
+/** What the page needs from a radio that has such a list. */
+export interface RadioIdsModel {
+  device: Device
+  /** Of the CSV file. */
+  fileName: string
+  heading: TextKey
+  about: TextKey
+  /** How long the cable takes. */
+  slow: TextKey
+  guide: CableGuide
+  max: number
+  /** What an older firmware holds. */
+  oldMax?: number
+  /** Bytes of the longest list. */
+  listSpace: number
+  read: (port: SerialPort, options: TransferOptions) => Promise<Result<Uint8Array>>
+  decode: (bytes: Uint8Array) => { kind: ListKind; list: RadioId[] }
+  /** Missing while the page cannot write to this radio; the lengths are the bytes of an entry of each kind. */
+  writing?: {
+    lengths: Readonly<Record<ListKind, number>>
+    write: (port: SerialPort, list: readonly RadioId[], kind: ListKind, options: TransferOptions) => Promise<Result<void>>
+  }
+}
+
 const PAGE = 100
 const KINDS: readonly ListKind[] = ['full', 'simple']
 const NEW: RadioId = { dmrId: 0, callsign: '', name: '', city: '', state: '', country: '' }
-
-const GUIDE: CableGuide = {
-  windowsDriver: 'radioddity:windowsDriver',
-  connect: 'radioddity/gd88:guide.connect',
-  prepare: 'radioddity/gd88:guide.prepare',
-  startRead: 'radioddity/gd88:ids.startRead',
-  startWrite: 'radioddity/gd88:ids.startWrite',
-  writeWarning: 'radioddity/gd88:ids.writeWarning',
-}
 
 const digit = (c: string): string | null => (/^\d$/.test(c) ? c : null)
 
@@ -68,11 +78,11 @@ function EntryDialog({ entry, onSave, onClose }: EntryProps) {
         }}
       >
         <header>
-          <h2 id="radio-id-title">{entry ? tr('radioddity/gd88:ids.edit', { id: entry.dmrId }) : tr('radioddity/gd88:ids.addTitle')}</h2>
+          <h2 id="radio-id-title">{entry ? tr('ids.edit', { id: entry.dmrId }) : tr('ids.addTitle')}</h2>
         </header>
         <div className="fields">
           <label>
-            {tr('radioddity/gd88:contacts.dmrId')}
+            {tr('ids.dmrId')}
             <input
               value={dmrId}
               inputMode="numeric"
@@ -88,7 +98,7 @@ function EntryDialog({ entry, onSave, onClose }: EntryProps) {
           </label>
           {TEXT_FIELDS.map((field) => (
             <label key={field}>
-              {tr(`radioddity/gd88:ids.${field}`)}
+              {tr(`ids.${field}`)}
               <input
                 value={typed[field]}
                 required={field === 'callsign'}
@@ -121,7 +131,8 @@ interface Asked {
 }
 
 /** The page of the list of all radio IDs: read from the radio or a CSV file, changed, and written or saved. */
-export function RadioIdsPage() {
+export function RadioIdsPage({ model }: { model: RadioIdsModel }) {
+  const { guide, max, oldMax, listSpace: transferSize, writing } = model
   const [list, setList] = useState<readonly RadioId[]>([])
   /** How the radio keeps the list: as it was read, or as it will be written. */
   const [kind, setKind] = useState<ListKind>('full')
@@ -164,7 +175,7 @@ export function RadioIdsPage() {
   /** Does something that loses the changes, once the user confirms when there are any. */
   const discarding = (go: () => void) => {
     if (unsaved) {
-      setAsked({ title: tr('discard.title'), text: tr('radioddity/gd88:ids.leave'), confirm: tr('discard.discard'), go })
+      setAsked({ title: tr('discard.title'), text: tr('ids.leave'), confirm: tr('discard.discard'), go })
     } else {
       go()
     }
@@ -172,13 +183,13 @@ export function RadioIdsPage() {
   const importFile = async (file: File) => {
     const result = parseRadioIds(await file.text())
     if (result.ok) {
-      show(result.value.list, message('radioddity/gd88:ids.opened', { file: file.name, skipped: result.value.skipped }))
+      show(result.value.list, message('ids.opened', { file: file.name, skipped: result.value.skipped }))
     } else {
       setNotice({ error: true, text: result.error })
     }
   }
   const exportFile = () => {
-    downloadFile(FILE_NAME, radioIdsFile(list))
+    downloadFile(model.fileName, radioIdsFile(list))
     setUnsaved(false)
   }
   /** Keeps or removes the entries found, once the user confirms. */
@@ -186,9 +197,9 @@ export function RadioIdsPage() {
     const inFound = new Set(found)
     const next = keeping ? found : list.filter((entry) => !inFound.has(entry))
     setAsked({
-      title: tr(keeping ? 'radioddity/gd88:ids.keepTitle' : 'radioddity/gd88:ids.removeTitle', { count: found.length }),
-      text: tr('radioddity/gd88:ids.bulkText', { removed: list.length - next.length, left: next.length }),
-      confirm: tr(keeping ? 'radioddity/gd88:ids.keep' : 'radioddity/gd88:zones.remove'),
+      title: tr(keeping ? 'ids.keepTitle' : 'ids.removeTitle', { count: found.length }),
+      text: tr('ids.bulkText', { removed: list.length - next.length, left: next.length }),
+      confirm: tr(keeping ? 'ids.keep' : 'ids.remove'),
       go: () => {
         change(next)
         clearFilter()
@@ -198,28 +209,29 @@ export function RadioIdsPage() {
 
   return (
     <PartPage
-      heading={tr('radioddity/gd88:ids.heading')}
+      device={model.device}
+      heading={tr(model.heading)}
       busy={unsaved || radio !== null}
       notice={notice}
       serial={serial}
       file={{
         accept: '.csv',
-        import: tr('radioddity/gd88:ids.import'),
-        importTitle: tr('radioddity/gd88:ids.importTitle'),
+        import: tr('ids.import'),
+        importTitle: tr('ids.importTitle'),
         onImport: (file) => discarding(() => void importFile(file)),
-        export: tr('radioddity/gd88:ids.export'),
-        exportTitle: tr('radioddity/gd88:ids.exportTitle'),
+        export: tr('ids.export'),
+        exportTitle: tr('ids.exportTitle'),
         onExport: list.length === 0 ? null : exportFile,
       }}
-      readTitle={tr('radioddity/gd88:ids.readTitle')}
+      readTitle={tr('ids.readTitle')}
       onRead={() => discarding(() => setRadio('read'))}
-      writeTitle={tr(list.length === 0 ? 'radioddity/gd88:ids.empty' : 'radioddity/gd88:ids.writeTitle')}
-      onWrite={list.length === 0 || list.length > MAX_RADIO_IDS ? null : () => setRadio('write')}
+      writeTitle={tr(list.length === 0 ? 'ids.empty' : 'ids.writeTitle')}
+      onWrite={writing && (list.length === 0 || list.length > max ? null : () => setRadio('write'))}
     >
       <main>
-        <p>{tr('radioddity/gd88:ids.about')}</p>
+        <p>{tr(model.about)}</p>
         {serial.available ? (
-          <p className="hint note">{tr('radioddity/gd88:ids.slow')}</p>
+          <p className="hint note">{tr(model.slow)}</p>
         ) : (
           <p className="muted" title={serial.hint && tr(serial.hint)}>
             {tr(serial.reason)}
@@ -228,31 +240,29 @@ export function RadioIdsPage() {
 
         <div className="toolbar">
           <button type="button" onClick={() => setEditing('new')}>
-            {tr('radioddity/gd88:ids.add')}
+            {tr('ids.add')}
           </button>
           <p className="count-line">
-            {tr('radioddity/gd88:ids.total', { count: list.length })}
-            {unsaved && ` · ${tr('radioddity/gd88:ids.unsaved')}`}
+            {tr('ids.total', { count: list.length })}
+            {unsaved && ` · ${tr('ids.unsaved')}`}
           </p>
-          <label>
-            {tr('radioddity/gd88:ids.kind')}
-            <select value={kind} onChange={(e) => setKind(e.target.value as ListKind)}>
-              {KINDS.map((k) => (
-                <option key={k} value={k}>
-                  {tr(`radioddity/gd88:ids.kinds.${k}`, { bytes: ENTRY_LENGTHS[k] })}
-                </option>
-              ))}
-            </select>
-          </label>
+          {writing && (
+            <label>
+              {tr('ids.kind')}
+              <select value={kind} onChange={(e) => setKind(e.target.value as ListKind)}>
+                {KINDS.map((k) => (
+                  <option key={k} value={k}>
+                    {tr(`ids.kinds.${k}`, { bytes: writing.lengths[k] })}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
         </div>
-        {kind === 'simple' && <p className="hint note">{tr('radioddity/gd88:ids.simpleHint')}</p>}
+        {writing && kind === 'simple' && <p className="hint note">{tr('ids.simpleHint')}</p>}
 
-        {list.length > OLD_MAX_RADIO_IDS && (
-          <p className="hint note">
-            {list.length > MAX_RADIO_IDS
-              ? tr('radioddity/gd88:ids.tooMany', { max: MAX_RADIO_IDS })
-              : tr('radioddity/gd88:ids.newFirmware', { max: OLD_MAX_RADIO_IDS, more: MAX_RADIO_IDS })}
-          </p>
+        {list.length > (oldMax ?? max) && (
+          <p className="hint note">{list.length > max ? tr('ids.tooMany', { max }) : tr('ids.newFirmware', { max: oldMax ?? max, more: max })}</p>
         )}
 
         {list.length > 0 && (
@@ -263,7 +273,7 @@ export function RadioIdsPage() {
                 <input
                   type="search"
                   value={typedSearch}
-                  placeholder={tr('radioddity/gd88:ids.searchHint')}
+                  placeholder={tr('ids.searchHint')}
                   onChange={(e) => {
                     setSearch(e.target.value)
                     setPage(0)
@@ -271,14 +281,14 @@ export function RadioIdsPage() {
                 />
               </label>
               <button type="button" disabled={!filtered || found.length === 0} onClick={() => askBulk(true)}>
-                {tr('radioddity/gd88:ids.keepFound')}
+                {tr('ids.keepFound')}
               </button>
               <button type="button" disabled={!filtered || found.length === 0} onClick={() => askBulk(false)}>
-                {tr('radioddity/gd88:ids.removeFound')}
+                {tr('ids.removeFound')}
               </button>
             </div>
             <details>
-              <summary>{tr('radioddity/gd88:ids.countries', { chosen: chosen.size, total: countries.length })}</summary>
+              <summary>{tr('ids.countries', { chosen: chosen.size, total: countries.length })}</summary>
               <div className="countries">
                 {countries.map(([country, count]) => (
                   <label key={country}>
@@ -296,7 +306,7 @@ export function RadioIdsPage() {
                         setPage(0)
                       }}
                     />
-                    {country || tr('radioddity/gd88:ids.noCountry')} <span className="muted">{tr('radioddity/gd88:ids.number', { count })}</span>
+                    {country || tr('ids.noCountry')} <span className="muted">{tr('ids.number', { count })}</span>
                   </label>
                 ))}
               </div>
@@ -305,10 +315,10 @@ export function RadioIdsPage() {
             <table className="channels">
               <thead>
                 <tr>
-                  <th scope="col">{tr('radioddity/gd88:contacts.dmrId')}</th>
+                  <th scope="col">{tr('ids.dmrId')}</th>
                   {TEXT_FIELDS.map((field) => (
                     <th key={field} scope="col">
-                      {tr(`radioddity/gd88:ids.${field}`)}
+                      {tr(`ids.${field}`)}
                     </th>
                   ))}
                   <th scope="col">{tr('channels.actions')}</th>
@@ -318,7 +328,7 @@ export function RadioIdsPage() {
                 {found.slice(current * PAGE, (current + 1) * PAGE).map((entry) => (
                   <tr key={entry.dmrId}>
                     <th scope="row">
-                      <button type="button" className="link" title={tr('radioddity/gd88:ids.edit', { id: entry.dmrId })} onClick={() => setEditing(entry)}>
+                      <button type="button" className="link" title={tr('ids.edit', { id: entry.dmrId })} onClick={() => setEditing(entry)}>
                         {entry.dmrId}
                       </button>
                     </th>
@@ -329,8 +339,8 @@ export function RadioIdsPage() {
                       <span className="row-actions">
                         <button
                           type="button"
-                          title={tr('radioddity/gd88:ids.removeOne', { id: entry.dmrId })}
-                          aria-label={tr('radioddity/gd88:ids.removeOne', { id: entry.dmrId })}
+                          title={tr('ids.removeOne', { id: entry.dmrId })}
+                          aria-label={tr('ids.removeOne', { id: entry.dmrId })}
                           onClick={() => change(list.filter((other) => other !== entry))}
                         >
                           ×
@@ -343,12 +353,12 @@ export function RadioIdsPage() {
             </table>
             <div className="toolbar below">
               <button type="button" disabled={current === 0} onClick={() => setPage(current - 1)}>
-                {tr('radioddity/gd88:ids.previous')}
+                {tr('ids.previous')}
               </button>
               <button type="button" disabled={current >= pages - 1} onClick={() => setPage(current + 1)}>
-                {tr('radioddity/gd88:ids.next')}
+                {tr('ids.next')}
               </button>
-              <p className="count-line">{tr('radioddity/gd88:ids.page', { page: current + 1, pages, found: found.length })}</p>
+              <p className="count-line">{tr('ids.page', { page: current + 1, pages, found: found.length })}</p>
             </div>
           </>
         )}
@@ -358,31 +368,31 @@ export function RadioIdsPage() {
       {radio === 'read' && (
         <RadioDialog
           direction="read"
-          transfer={{ guide: GUIDE, transferSize: LIST_SPACE, endsEarly: true, read: readRadioIds, write: () => Promise.reject(new Error('not writing')) }}
+          transfer={{ guide, transferSize, endsEarly: true, read: model.read, write: () => Promise.reject(new Error('not writing')) }}
           onRead={(bytes) => {
-            const read = decodeRadioIds(bytes)
+            const read = model.decode(bytes)
             const count = read.list.length
             if (count > 0) {
               setKind(read.kind)
             }
-            show(read.list, count === 0 ? message('radioddity/gd88:ids.readEmpty') : message(`radioddity/gd88:ids.read.${read.kind}`, { count }))
+            show(read.list, count === 0 ? message('ids.readEmpty') : message(`ids.read.${read.kind}`, { count }))
             setRadio(null)
           }}
           onClose={() => setRadio(null)}
         />
       )}
-      {radio === 'write' && (
+      {writing && radio === 'write' && (
         <RadioDialog
           direction="write"
           transfer={{
-            guide: GUIDE,
-            transferSize: list.length * ENTRY_LENGTHS[kind],
+            guide,
+            transferSize: list.length * writing.lengths[kind],
             read: () => Promise.reject(new Error('not reading')),
-            write: (port, options) => writeRadioIds(port, list, kind, options),
+            write: (port, options) => writing.write(port, list, kind, options),
           }}
           onWritten={() => {
             setUnsaved(false)
-            setNotice({ error: false, text: message('radioddity/gd88:ids.written') })
+            setNotice({ error: false, text: message('ids.written') })
             setRadio(null)
           }}
           onClose={() => setRadio(null)}

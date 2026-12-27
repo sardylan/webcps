@@ -1,6 +1,7 @@
 // The brands and radios the application knows, shown on the home page. Each brand lists its own in
 // <brand>/devices.ts.
 
+import { ANYTONE, ANYTONE_DEVICES } from './anytone/devices.ts'
 import { RADIODDITY, RADIODDITY_DEVICES } from './radioddity/devices.ts'
 import { YAESU, YAESU_DEVICES } from './yaesu/devices.ts'
 
@@ -28,9 +29,9 @@ export interface Device {
   status: DeviceStatus
 }
 
-export const BRANDS: readonly Brand[] = [YAESU, RADIODDITY]
+export const BRANDS: readonly Brand[] = [YAESU, RADIODDITY, ANYTONE]
 
-export const DEVICES: readonly Device[] = [...YAESU_DEVICES, ...RADIODDITY_DEVICES]
+export const DEVICES: readonly Device[] = [...YAESU_DEVICES, ...RADIODDITY_DEVICES, ...ANYTONE_DEVICES]
 
 /** The radios that have a page. */
 export const OPEN_DEVICES: readonly Device[] = DEVICES.filter((d) => d.status !== 'planned')

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Result } from '../../../codec/result'
 import { isChanged, readChannel, readChannels, restoreChannel, validateChannel, writeChannel, type Channel } from './channel'
-import { MAX_DMR_ID, readContact, readContacts, writeContact } from './contact'
+import { MAX_DMR_ID } from '../../../codec/radioIds'
+import { readContact, readContacts, writeContact } from './contact'
 import { loadImage, zonesOffset, type Gd88Image } from './image'
 import { readListNames, RX_GROUPS, SCAN_LISTS } from './lists'
 import { sampleBytes } from './sample.test-helper'
@@ -73,7 +74,7 @@ describe('contacts and zones', () => {
     expect(errorOf(writeContact(image, { ...contact, dmrId: MAX_DMR_ID + 1 }))).toBe('error.range')
     expect(errorOf(writeContact(image, { ...contact, typeCode: 9 }))).toBe('error.option')
     expect(errorOf(renameZone(image, 0, 'Eleven char'))).toBe('error.nameLength')
-    expect(errorOf(renameZone(image, 0, 'Città'))).toBe('radioddity/gd88:error.nameCharacter')
+    expect(errorOf(renameZone(image, 0, 'Città'))).toBe('error.nameCharacter')
     expect(() => writeContact(image, { ...contact, id: 4 })).toThrow(RangeError)
   })
 })

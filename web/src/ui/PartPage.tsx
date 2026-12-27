@@ -1,13 +1,13 @@
 import { useEffect, type ReactNode } from 'react'
-import type { Message } from '../../../codec/result'
-import { GD88 } from '../../devices'
-import { textOf, tr } from '../../../i18n'
-import type { SerialSupport } from '../../../serial/support'
-import { OpenFileIcon, ReadRadioIcon, SaveFileIcon, WriteRadioIcon } from '../../../ui/icons'
-import { LanguageSwitch } from '../../../ui/LanguageSwitch'
-import { SiteFooter } from '../../../ui/SiteFooter'
-import { BetaTag } from '../../../ui/BetaTag'
-import { SiteTitle } from '../../../ui/SiteTitle'
+import type { Message } from '../codec/result'
+import type { Device } from '../devices'
+import { textOf, tr } from '../i18n'
+import type { SerialSupport } from '../serial/support'
+import { OpenFileIcon, ReadRadioIcon, SaveFileIcon, WriteRadioIcon } from './icons'
+import { LanguageSwitch } from './LanguageSwitch'
+import { SiteFooter } from './SiteFooter'
+import { BetaTag } from './BetaTag'
+import { SiteTitle } from './SiteTitle'
 
 export interface PartNotice {
   error: boolean
@@ -15,6 +15,8 @@ export interface PartNotice {
 }
 
 interface Props {
+  /** The radio whose editor this page is beside. */
+  device: Device
   heading: string
   /** Leaving the page would lose something, or stop a transfer. */
   busy: boolean
@@ -33,13 +35,13 @@ interface Props {
   readTitle: string
   onRead: () => void
   writeTitle: string
-  /** Null while there is nothing to write. */
-  onWrite: (() => void) | null
+  /** Null while there is nothing to write; missing while the page cannot write to this radio. */
+  onWrite?: (() => void) | null
   children: ReactNode
 }
 
 /** The page of a part of the radio's memory that is not in its image, read and written on its own. */
-export function PartPage({ heading, busy, notice, serial, file, readTitle, onRead, writeTitle, onWrite, children }: Props) {
+export function PartPage({ device, heading, busy, notice, serial, file, readTitle, onRead, writeTitle, onWrite, children }: Props) {
   useEffect(() => {
     document.title = `${heading} · WebCPS`
   }, [heading])
@@ -58,11 +60,11 @@ export function PartPage({ heading, busy, notice, serial, file, readTitle, onRea
       <header className="topbar">
         <div className="title">
           <SiteTitle root="../" />
-          <a className="button" href="gd88" title={tr('radioddity/gd88:part.back')}>
-            ← {tr('radioddity/gd88:part.backLink')}
+          <a className="button" href={device.id} title={tr('editor.backToEditor', { radio: device.name })}>
+            ← {tr('editor.heading', { radio: device.name })}
           </a>
           <h1>
-            {heading} <BetaTag device={GD88} />
+            {heading} <BetaTag device={device} />
           </h1>
         </div>
         <div className="actions">
@@ -96,10 +98,12 @@ export function PartPage({ heading, busy, notice, serial, file, readTitle, onRea
                 <ReadRadioIcon />
                 {tr('editor.read')}
               </button>
-              <button type="button" disabled={!onWrite} title={writeTitle} onClick={() => onWrite?.()}>
-                <WriteRadioIcon />
-                {tr('editor.write')}
-              </button>
+              {onWrite !== undefined && (
+                <button type="button" disabled={!onWrite} title={writeTitle} onClick={() => onWrite?.()}>
+                  <WriteRadioIcon />
+                  {tr('editor.write')}
+                </button>
+              )}
             </div>
           )}
         </div>

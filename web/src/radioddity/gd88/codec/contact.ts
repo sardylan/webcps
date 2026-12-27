@@ -2,12 +2,12 @@
 // its number, from 1.
 
 import { fail, message, ok, type Result } from '../../../codec/result'
+import { MAX_DMR_ID } from '../../../codec/radioIds'
 import { byteAt, CONTACT_LENGTH, contactCount, CONTACTS, numberBytes, patchImage, readNumber, type Gd88Image } from './image'
 import { checkName, decodeName, encodeName, NAME_LENGTH } from './name'
 
 /** The call types whose contacts can be made; others exist, kept as read. */
 export const CONTACT_TYPES = { group: 4, private: 5, all: 6 } as const
-export const MAX_DMR_ID = 0xffffff
 
 export interface Contact {
   /** From 1, as channels refer to it. */

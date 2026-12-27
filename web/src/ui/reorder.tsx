@@ -1,7 +1,7 @@
 // Putting items in another order, by dragging one onto another or with a pair of buttons.
 
 import { useEffect, useRef, useState, type DragEvent } from 'react'
-import { tr } from '../../../i18n'
+import { tr } from '../i18n'
 
 type Move = (from: number, to: number) => void
 
@@ -53,8 +53,8 @@ export function useReorder(onMove: Move) {
   }
 }
 
-/** The buttons that move an item up and down; the focus moves with it. */
-export function useMoveButtons(count: number, onMove: Move) {
+/** The buttons that move an item up and down; the focus moves with it. `list` tells apart two lists of a page. */
+export function useMoveButtons(count: number, onMove: Move, list = '') {
   const focus = useRef<string | null>(null)
 
   useEffect(() => {
@@ -69,27 +69,27 @@ export function useMoveButtons(count: number, onMove: Move) {
   })
 
   const step = (index: number, by: 1 | -1) => {
-    focus.current = `${by < 0 ? 'up' : 'down'}-${index + by}`
+    focus.current = `${by < 0 ? 'up' : 'down'}-${list}${index + by}`
     onMove(index, index + by)
   }
   return (index: number, item: string) => (
     <>
       <button
         type="button"
-        id={`up-${index}`}
+        id={`up-${list}${index}`}
         disabled={index === 0}
-        title={tr('radioddity/gd88:move.up', { item })}
-        aria-label={tr('radioddity/gd88:move.up', { item })}
+        title={tr('move.up', { item })}
+        aria-label={tr('move.up', { item })}
         onClick={() => step(index, -1)}
       >
         ↑
       </button>
       <button
         type="button"
-        id={`down-${index}`}
+        id={`down-${list}${index}`}
         disabled={index === count - 1}
-        title={tr('radioddity/gd88:move.down', { item })}
-        aria-label={tr('radioddity/gd88:move.down', { item })}
+        title={tr('move.down', { item })}
+        aria-label={tr('move.down', { item })}
         onClick={() => step(index, 1)}
       >
         ↓

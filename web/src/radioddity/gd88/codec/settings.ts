@@ -3,10 +3,26 @@
 // Left out, because how the radio stores them is not certain: the tone of the analog APRS (0xE9D),
 // the prompts of the roaming (0x1383) and the "scan running" menu entry.
 
-import { bits, hex, indexed, isAllowed, ON_OFF, setting as menuSetting, type MenuSetting, type MenuValues, type Place } from '../../../codec/menu'
-import { fail, message, ok, type Label, type Message, type Result } from '../../../codec/result'
+import { bits, hex, indexed, ON_OFF, options, orOff, setting as menuSetting, steps, type MenuSetting, type MenuValues, type Place } from '../../../codec/menu'
+import { fail, message, ok, type Label, type Message } from '../../../codec/result'
+import {
+  aprsSymbol,
+  asciiText,
+  callsign,
+  decimal,
+  decodeText,
+  fieldOf,
+  printable,
+  readForm,
+  saveForm,
+  writeField,
+  type SettingsErrors,
+  type SettingsForm,
+  type SettingsSet,
+  type TextSetting,
+} from '../../../codec/settings'
 import { formatMhz, parseMhz } from '../../../codec/frequency'
-import { MAX_DMR_ID } from './contact'
+import { MAX_DMR_ID } from '../../../codec/radioIds'
 import { byteAt, numberBytes, readNumber, type Gd88Image } from './image'
 import { channelRefs, CURRENT_CHANNEL } from './lists'
 
@@ -25,16 +41,8 @@ export type SettingsTab = keyof typeof GROUPS
 /** The ones shown together, in order. */
 export const SETTINGS_TABS: readonly SettingsTab[] = ['radio', 'buttons', 'aprs', 'dmr', 'other', 'menu']
 
-const options = (list: readonly (readonly [number, Label])[]): MenuValues => ({
-  kind: 'options',
-  options: list.map(([code, label]) => ({ code, label })),
-})
 const option = (name: string): Message => message(`radioddity/gd88:option.${name}`)
 
-/** Consecutive codes, from `first`, each a step more than the one before. */
-const steps = (first: number, last: number, unit: string, step = 1, start = first * step): [number, string][] =>
-  Array.from({ length: last - first + 1 }, (_, i) => [first + i, `${start + i * step}${unit}`])
-const orOff = (list: [number, string][]): MenuValues => options([[0, 'OFF'], ...list])
 
 const setting = (id: string, group: string, place: Place, values: MenuValues, note?: string): MenuSetting =>
   menuSetting(id, `radioddity/gd88:group.${group}`, `radioddity/gd88:menu.${id}`, place, values, note)
@@ -266,52 +274,20 @@ export const settingsOf = (image: Gd88Image, tab: SettingsTab): MenuSetting[] =>
   return GROUPS[tab].flatMap((group: string) => all.filter((s) => s.group === `radioddity/gd88:group.${group}`))
 }
 
-/** A setting typed as text. */
-export interface TextSetting {
-  id: string
+/** A setting typed as text, in its tab. */
+interface TabText extends TextSetting {
   tab: SettingsTab
-  label: Label
-  hint?: Message
-  offset: number
-  length: number
-  /** The most characters, and the ones it may hold (null drops one). */
-  max: number
-  character: (c: string) => string | null
-  decode: (field: Uint8Array) => string
-  encode: (text: string) => Result<Uint8Array>
 }
 
-const decodeText = (field: Uint8Array): string => {
-  const end = field.findIndex((b) => b === 0 || b === 0xff)
-  return [...(end < 0 ? field : field.subarray(0, end))].map((b) => (b >= 0x20 && b < 0x7f ? String.fromCharCode(b) : '?')).join('')
-}
-
-const printable = (c: string): string | null => (/^[ -~]$/.test(c) ? c : null)
-const callsign = (c: string): string | null => (/^[A-Z0-9]$/.test(c.toUpperCase()) ? c.toUpperCase() : null)
 const dtmf = (c: string): string | null => (/^[0-9A-D*#]$/.test(c.toUpperCase()) ? c.toUpperCase() : null)
-const symbol = (c: string): string | null => (/^[!-~]$/.test(c) ? c : null)
-const decimal = (c: string): string | null => (/^[\d.]$/.test(c) ? c : c === ',' ? '.' : null)
 
-const ascii = (id: string, tab: SettingsTab, offset: number, length: number, max: number, character: TextSetting['character'], label?: Label): TextSetting => ({
-  id,
+const ascii = (id: string, tab: SettingsTab, offset: number, length: number, max: number, character: TextSetting['character'], label?: Label): TabText => ({
+  ...asciiText(id, label ?? message(`radioddity/gd88:text.${id}`), offset, length, max, character),
   tab,
-  label: label ?? message(`radioddity/gd88:text.${id}`),
-  hint: message('radioddity/gd88:settings.textHint', { max }),
-  offset,
-  length,
-  max,
-  character,
-  decode: decodeText,
-  encode: (text) =>
-    text.length > max
-      ? fail('error.nameLength', { max })
-      : [...text].every((c) => character(c) === c)
-        ? ok(Uint8Array.from({ length }, (_, i) => (i < text.length ? text.charCodeAt(i) : 0)))
-        : fail('radioddity/gd88:error.nameCharacter'),
 })
 
 /** Degrees in units of 1/100,000, without a sign: another setting holds the hemisphere. */
-const degrees = (id: string, offset: number, limit: number): TextSetting => ({
+const degrees = (id: string, offset: number, limit: number): TabText => ({
   id,
   tab: 'aprs',
   label: message(`radioddity/gd88:text.${id}`),
@@ -326,7 +302,7 @@ const degrees = (id: string, offset: number, limit: number): TextSetting => ({
   },
 })
 
-export const TEXT_SETTINGS: readonly TextSetting[] = [
+export const TEXT_SETTINGS: readonly TabText[] = [
   ascii('radioName', 'device', 0x80, 16, 16, printable),
   {
     id: 'dmrId',
@@ -366,8 +342,8 @@ export const TEXT_SETTINGS: readonly TextSetting[] = [
   },
   ascii('aprsCallsign', 'aprs', 0x0eab, 6, 6, callsign),
   ascii('aprsDestination', 'aprs', 0x0ea5, 6, 6, callsign),
-  ascii('aprsSymbolTable', 'aprs', 0x0eb1, 1, 1, symbol),
-  ascii('aprsSymbol', 'aprs', 0x0eb2, 1, 1, symbol),
+  ascii('aprsSymbolTable', 'aprs', 0x0eb1, 1, 1, aprsSymbol),
+  ascii('aprsSymbol', 'aprs', 0x0eb2, 1, 1, aprsSymbol),
   // The radio needs a 0 after these.
   ascii('aprsPath', 'aprs', 0x0eb3, 20, 19, printable),
   ascii('aprsText', 'aprs', 0x0ec7, 60, 59, printable),
@@ -378,8 +354,7 @@ export const TEXT_SETTINGS: readonly TextSetting[] = [
   ),
 ]
 
-const textsOf = (tab: SettingsTab): TextSetting[] => TEXT_SETTINGS.filter((s) => s.tab === tab)
-const fieldOf = (image: Gd88Image, { offset, length }: TextSetting): Uint8Array => image.bytes.subarray(offset, offset + length)
+export const textsOf = (tab: SettingsTab): TextSetting[] => TEXT_SETTINGS.filter((s) => s.tab === tab)
 
 /** What the radio says of itself, only shown. */
 export const DEVICE_INFO: readonly { name: string; read: (image: Gd88Image) => string }[] = [
@@ -396,54 +371,27 @@ export const DEVICE_INFO: readonly { name: string; read: (image: Gd88Image) => s
   ).map(([name, offset, length]) => ({ name, read: (image: Gd88Image) => decodeText(image.bytes.subarray(offset, offset + length)) })),
 ]
 
-/** The values of a tab as typed, by setting id: an option code, a number or a text. */
-export type SettingsForm = Record<string, string>
+const setOf = (image: Gd88Image, tab: SettingsTab): SettingsSet => ({ menu: settingsOf(image, tab), texts: textsOf(tab) })
 
-export const readSettings = (image: Gd88Image, tab: SettingsTab): SettingsForm =>
-  Object.fromEntries([
-    ...settingsOf(image, tab).map((s) => [s.id, String(s.read(image.bytes))]),
-    ...textsOf(tab).map((s) => [s.id, s.decode(fieldOf(image, s))]),
-  ])
-
-/** By setting id; the ones of a menu setting are `menu.<id>`. */
-export type SettingsErrors = Partial<Record<string, Message>>
+export const readSettings = (image: Gd88Image, tab: SettingsTab): SettingsForm => readForm(image.bytes, setOf(image, tab))
 
 /** Stores the settings of a tab that differ from the stored ones; changes nothing when one is not valid. */
 export const saveSettings = (image: Gd88Image, tab: SettingsTab, form: SettingsForm): { image: Gd88Image; errors: SettingsErrors } => {
-  const stored = readSettings(image, tab)
-  const bytes = image.bytes.slice()
-  const errors: SettingsErrors = {}
-  for (const s of settingsOf(image, tab).filter(({ id }) => form[id] !== stored[id])) {
-    const text = form[s.id] ?? ''
-    const value = /^\d+$/.test(text) ? Number(text) : Number.NaN
-    if (isAllowed(s, value)) {
-      s.write(bytes, value)
-    } else {
-      errors[`menu.${s.id}`] = s.values.kind === 'number' ? message('error.range', { min: s.values.min, max: s.values.max }) : message('error.option')
-    }
-  }
-  for (const s of textsOf(tab).filter(({ id }) => form[id] !== stored[id])) {
-    const field = s.encode(form[s.id] ?? '')
-    if (field.ok) {
-      bytes.set(field.value, s.offset)
-    } else {
-      errors[s.id] = field.error
-    }
-  }
-  return Object.keys(errors).length > 0 ? { image, errors } : { image: { ...image, bytes }, errors }
+  const { bytes, errors } = saveForm(image.bytes, setOf(image, tab), form)
+  return { image: { ...image, bytes }, errors }
 }
 
 export const settingsChanged = (a: Gd88Image, b: Gd88Image, tab: SettingsTab): boolean =>
   settingsOf(a, tab).some((s) => s.read(a.bytes) !== s.read(b.bytes)) ||
   textsOf(tab).some((s) => {
-    const field = fieldOf(b, s)
-    return fieldOf(a, s).some((byte, i) => byte !== field[i])
+    const field = fieldOf(b.bytes, s)
+    return fieldOf(a.bytes, s).some((byte, i) => byte !== field[i])
   })
 
 /** Puts back the settings of a tab as they are in `source`. */
 export const restoreSettings = (image: Gd88Image, source: Gd88Image, tab: SettingsTab): Gd88Image => {
   const bytes = image.bytes.slice()
   settingsOf(image, tab).forEach((s) => s.write(bytes, s.read(source.bytes)))
-  textsOf(tab).forEach((s) => bytes.set(fieldOf(source, s), s.offset))
+  textsOf(tab).forEach((s) => writeField(bytes, s, fieldOf(source.bytes, s)))
   return { ...image, bytes }
 }

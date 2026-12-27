@@ -143,12 +143,16 @@ export interface RadioModel<I extends ModelImage> {
 
   /** Empty for a radio that shows its channels in a panel of its own. */
   tabs: (image: I) => readonly ChannelTab[]
+  /** How many panels have their tab before the ones of the channels; none when missing. */
+  panelsBefore?: number
   tabOf: (slot: number) => string
   slotLabel: (slot: number) => string
   channels: (image: I) => ChannelView[]
   isChanged: (a: I, b: I, slot: number) => boolean
   setEnabled: (image: I, slot: number, enabled: boolean) => I
   restoreChannel: (image: I, source: I, slot: number) => I
+  /** Takes out every channel, once the user confirms after reading `text`; missing where that is not offered. */
+  clearChannels?: { text: TextKey; clear: (image: I) => I }
   ChannelDialog: ComponentType<ChannelDialogProps<I>>
 
   /** The tabs that are not lists of channels: the radio's settings. */

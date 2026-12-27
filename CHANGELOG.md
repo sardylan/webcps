@@ -6,6 +6,12 @@ What changes for the users of WebCPS, newest version first. Versions follow
 
 ## [Unreleased]
 
+### Added
+
+- AnyTone AT-D878UVII Plus, in beta: read the radio using its USB cable, save the memory as a .bin file and open it again, and change its channels, zones, talk groups, receive groups, scan lists, radio IDs, settings, melodies, APRS, quick messages, startup text and password, roaming, encryption keys, hot keys, signalling codes and FM radio stations. The saved file holds the encryption keys and the startup password: keep it private. Only what is in use is read, so it takes a few seconds. Writing to the radio is not available yet.
+- AnyTone AT-D878UVII Plus: a page for the list of all radio IDs, to read it from the radio, search and change it, and export and import it as CSV. Writing is not available yet.
+- AnyTone AT-D878UVII Plus: a page for the startup image and the standby backgrounds, to read them from the radio, fit a picture to their size and export it as PNG. It was not checked with a picture of a real radio, and writing is not available yet.
+
 ## [0.7.0] - 2026-12-26
 
 ### Added

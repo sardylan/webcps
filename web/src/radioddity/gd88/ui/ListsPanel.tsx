@@ -9,7 +9,7 @@ import { readContacts } from '../codec/contact'
 import type { Gd88Image } from '../codec/image'
 import { channelRefs, listsChanged, readList, readListNames, restoreLists, SCAN_LISTS, SCAN_TX_MODES, writeList, type List, type ListKind, type ScanOptions } from '../codec/lists'
 import { NAME_LENGTH } from '../codec/name'
-import { PanelForm } from './PanelForm'
+import { PanelForm } from '../../../ui/PanelForm'
 
 const nameCharacter = (c: string): string | null => (/^[ -~]$/.test(c) ? c : null)
 

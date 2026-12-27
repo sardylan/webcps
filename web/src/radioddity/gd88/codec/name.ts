@@ -21,4 +21,4 @@ export const checkName = (name: string, stored?: string): Message | null =>
       ? message('error.nameLength', { max: NAME_LENGTH })
       : /^[ -~]*$/.test(name)
         ? null
-        : message('radioddity/gd88:error.nameCharacter')
+        : message('error.nameCharacter')

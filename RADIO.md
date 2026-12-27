@@ -5,6 +5,7 @@
 | Yaesu | [FTM-100D](#yaesu-ftm-100d) | mobile, dual band, C4FM | read and write | `.dat` (SD-card backup) | `/yaesu/ftm100d` |
 | Yaesu | [FT-70D](#yaesu-ft-70d) | handheld, dual band, C4FM | read and write | `.img`, `.ft70d` | `/yaesu/ft70d` |
 | Radioddity | [GD-88](#radioddity-gd-88) (beta) | handheld, dual band, DMR | read and write | `.bin` | `/radioddity/gd88` |
+| AnyTone | [AT-D878UVII Plus](#anytone-at-d878uvii-plus) (beta) | handheld, dual band, DMR | read only | `.bin` | `/anytone/d878uvii` |
 
 The transfers of the Yaesu radios were checked on a real radio, reading and writing. The cable needs
 Chrome, Edge, Opera or Firefox on a computer; files work in any modern browser.
@@ -134,3 +135,68 @@ data follows it in the memory. **Still to be checked on a radio:** writing it.
 
 *Save .bin*: the radio's memory as it sends it. A `.bin` file made by another program may
 lack a part of it, so keep one read from the radio as your copy.
+
+## AnyTone AT-D878UVII Plus
+
+Writing to this radio is **not available yet**: the page reads it, and keeps the changes in a file.
+
+**What can be edited**
+
+- The 4,000 channels: name, frequencies, analog or digital, power, bandwidth, CTCSS and DCS, squelch, talk group,
+  receive group, radio ID, color code, time slot, scan list, and when to transmit.
+- The 250 zones, 250 scan lists and 250 receive groups: add, remove, rename, and put their members in order.
+- *Clear all…*, after a confirmation, removes all channels, also from the zones and scan lists, or all zones or
+  talk groups. One empty zone, or one new talk group that every digital channel then uses, is left.
+- The 10,000 talk groups and the 250 radio IDs: add, remove and change them. The radio IDs can also be put in another
+  order; each channel keeps the one it uses.
+- About 300 settings: startup, display, sound and melodies, buttons, DMR, GPS, Bluetooth, repeaters, signalling, alarm,
+  and both kinds of APRS, with its frequencies, texts and 8 fixed positions.
+- The two lines of the startup text, the startup password, and the 100 quick messages.
+- The 250 roaming channels, the 64 roaming zones, the 32 positions that choose one, and the 250 shifts of the repeaters.
+- The encryption keys: 32 basic, 255 AES and 255 ARC4, and the ones each channel uses.
+- The 18 hot keys, the 32 status messages, the 32 APRS filters, and the 100 FM radio stations.
+- DTMF, 2-tone and 5-tone codes, and the 128 analog contacts.
+
+The list of channels shows the ones that hold something and the next free place: switch it on to add a channel. A
+channel in a zone, in a scan list or used by the digital APRS cannot be switched off, and what a channel uses cannot be
+removed: take it out of there first. A setting that names a removed zone takes the first one instead.
+
+Not shown: the date format, because the descriptions of this radio do not agree on where it is stored. A separate color
+code for transmitting, which some firmware has, the frequency correction and the tone of a 2-tone decoder are kept as
+read.
+
+**With the cable**
+
+1. Connect the radio's USB cable, turn the radio on, and leave it on a channel.
+2. Use *Radio → Read…* and choose the port. Only what is in use is read, so it takes a few seconds; the radio then
+   restarts by itself.
+
+The AT-D878UV, the first model, is recognised and refused.
+
+**The pictures**
+
+*Pictures…* opens a page of its own for the startup image and the two standby backgrounds, of 160 × 128 pixels: read one
+from the radio, or import a picture to fit it to that size, and export it as PNG. Writing it to the radio is not
+available yet.
+
+**The list of all radio IDs**
+
+The radio looks a DMR ID up in this list, of up to 500,000, to show who is talking. It is large, so it has a page of
+its own, opened with *Radio IDs…*: read it from the radio, search it, keep only some countries, add, change or remove
+entries, and export and import it as CSV. Only the entries in use are read, about a minute and a half for
+270,000. When the list was loaded from a file with first and last name in two columns, the radio has every other text
+one place off: the page puts them back.
+
+**Files**
+
+*Save .bin*: a format of this page, with only the parts of the memory that can be edited. It is not a full backup of
+the radio, and a channel switched off on the radio is not in it. **It holds the encryption keys and the startup password,
+readable by anyone who opens it: keep it private.** The files of the radio's own program (`.rdt`) cannot
+be opened.
+
+**Checked on a real radio:** reading, the list of all radio IDs, and the place and meaning of channels, zones,
+talk groups and radio IDs. **Still to be checked on a radio:** scan lists and receive groups, the meaning of the
+choices of *Transmit when*, the quick messages, and the settings: the page shows a value that makes sense for each one
+of a real radio, but they were not compared one by one with its menu. The ones marked *not certain* need it most.
+The encryption keys, the pictures and the signalling codes come from descriptions of the memory only: the radio used for
+the checks had none.

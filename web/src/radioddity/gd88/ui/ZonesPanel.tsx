@@ -23,7 +23,7 @@ import { originOf, type Gd88Image } from '../codec/image'
 import { NAME_LENGTH } from '../codec/name'
 import { readZones, renameZone, type Zone } from '../codec/zone'
 import { ChannelEditor } from './ChannelEditor'
-import { useMoveButtons, useReorder } from './reorder'
+import { useMoveButtons, useReorder } from '../../../ui/reorder'
 import { placeOf, slotLabel, slotOf } from './slots'
 import { viewOf } from './view'
 
