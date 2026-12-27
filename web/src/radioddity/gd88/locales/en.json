@@ -377,10 +377,10 @@
   "ids": {
     "heading": "GD-88 radio IDs",
     "about": "The radio looks a DMR ID up in this list to show who is talking. It keeps the list apart from its other memory: read it from the radio here, import a CSV file, or make it from the list of RadioID.net.",
-    "slow": "The cable is slow: a full list takes about half an hour for every 100,000 IDs, to read or to write, and a simple one about four minutes. Reading stops where the list ends.",
+    "slow": "The cable is slow: for every 100,000 IDs, a full list takes about half an hour to read and 20 minutes to write, a simple one four minutes and two and a half. Reading stops where the list ends.",
     "startRead": "<strong>Start.</strong> Press <strong>Start reading</strong> below. Leave the cable connected and this tab open, and keep the computer from sleeping, until it ends: about half an hour for every 100,000 IDs of a full list.",
-    "startWrite": "<strong>Start.</strong> Press <strong>Start writing</strong> below. Leave the cable connected and this tab open, and keep the computer from sleeping, until it ends: for every 100,000 IDs, about half an hour for a full list, or four minutes for a simple one.",
-    "writeWarning": "Writing replaces the whole list in the radio. Read and export the one it has first. Writing has not been tried on a real radio yet."
+    "startWrite": "<strong>Start.</strong> Press <strong>Start writing</strong> below. Leave the cable connected and this tab open, and keep the computer from sleeping, until it ends: for every 100,000 IDs, about 20 minutes for a full list, or two and a half for a simple one. Then wait about 30 seconds before reading the radio again.",
+    "writeWarning": "Writing replaces the whole list in the radio. Read and export the one it has first. A simple list has not been tried on a real radio yet."
   },
   "contacts": {
     "number": "Number",

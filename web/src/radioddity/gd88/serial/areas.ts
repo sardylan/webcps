@@ -5,8 +5,8 @@
 // EOPSAB.021). A radio stopped in the middle does not answer the next request, which ends that transfer.
 //
 // Write: the radio answers each page with "Write", and the end with "Checksum", a letter and the sum of
-// every byte. RT73-utils (M0DMP) writes the same way. It was checked on a radio with the image and the startup
-// image, not with the list of radio IDs. After the image the radio restarts, and for some seconds its answers are wrong.
+// every byte. RT73-utils (M0DMP) writes the same way. It was checked on a radio with the image, the startup
+// image and a full list of radio IDs. After the image the radio restarts, and for some seconds its answers are wrong.
 //
 // In update mode another program of the radio answers, the loader. It reads the same way, but does not name the
 // model, and its request to write is shorter.

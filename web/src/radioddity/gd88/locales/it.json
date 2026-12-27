@@ -377,10 +377,10 @@
   "ids": {
     "heading": "ID radio del GD-88",
     "about": "La radio cerca il DMR ID in questa lista per mostrare chi sta parlando. La tiene separata dal resto della memoria: leggila qui dalla radio, importa un file CSV, o creala dalla lista di RadioID.net.",
-    "slow": "Il cavo è lento: una lista completa richiede circa mezz'ora ogni 100.000 ID, sia in lettura sia in scrittura, e una semplice circa quattro minuti. La lettura si ferma dove finisce la lista.",
+    "slow": "Il cavo è lento: ogni 100.000 ID, una lista completa richiede circa mezz'ora in lettura e 20 minuti in scrittura, una semplice quattro minuti e due e mezzo. La lettura si ferma dove finisce la lista.",
     "startRead": "<strong>Avvia.</strong> Premi <strong>Avvia lettura</strong> qui sotto. Lascia il cavo collegato e questa scheda aperta, e il computer senza sospensione, fino alla fine: circa mezz'ora ogni 100.000 ID di una lista completa.",
-    "startWrite": "<strong>Avvia.</strong> Premi <strong>Avvia scrittura</strong> qui sotto. Lascia il cavo collegato e questa scheda aperta, e il computer senza sospensione, fino alla fine: ogni 100.000 ID, circa mezz'ora per una lista completa o quattro minuti per una semplice.",
-    "writeWarning": "La scrittura sostituisce tutta la lista nella radio. Prima leggi ed esporta quella che contiene. La scrittura non è ancora stata provata su una radio vera."
+    "startWrite": "<strong>Avvia.</strong> Premi <strong>Avvia scrittura</strong> qui sotto. Lascia il cavo collegato e questa scheda aperta, e il computer senza sospensione, fino alla fine: ogni 100.000 ID, circa 20 minuti per una lista completa o due e mezzo per una semplice. Poi attendi circa 30 secondi prima di leggere di nuovo la radio.",
+    "writeWarning": "La scrittura sostituisce tutta la lista nella radio. Prima leggi ed esporta quella che contiene. Una lista semplice non è ancora stata provata su una radio vera."
   },
   "contacts": {
     "number": "Numero",

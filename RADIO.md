@@ -139,9 +139,10 @@ RadioID.net](#the-list-of-radioidnet), and write it back.
 - The list is full (callsign, name, city, state and country, 128 bytes for each ID) or simple (callsign only, 16
   bytes). Reading tells which one the radio has; choose the one to write.
 - Reading stops where the list ends. It takes about half an hour for every 100,000 IDs of a full list, or four minutes
-  of a simple one, and so does writing, which replaces the whole list. The radio's checksum comes only after its whole
+  of a simple one. Writing, which replaces the whole list, takes about 20 minutes, or two and a half. The radio's checksum comes only after its whole
   space, so it is not checked: the page checks that the IDs are in order.
-- **Still to be checked on a radio:** stopping where the list ends, simple lists, and writing the list. Read and export the one of the radio first.
+- Writing full lists of 13,000 IDs and reading them back was checked on a real radio, also with a list that fills its
+  last page. **Still to be checked on a radio:** simple lists, longer ones, and stopping the transfer where the list ends.
 
 **The startup image**
 
