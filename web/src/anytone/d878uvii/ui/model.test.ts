@@ -93,7 +93,17 @@ describe('the AT-D878UVII Plus in the editor', () => {
     expect(readMembers(next, GROUP_KIND, 0)).toEqual([])
   })
 
-  it('cannot write to the radio', () => {
-    expect(d878uvii.cable.write).toBeUndefined()
+  it('saves and opens both kinds of file, by their content', () => {
+    const [bin, rdt] = d878uvii.saveFormats.map((format) => format.file({ ...image, fileName: 'a.rdt' }))
+    expect([bin?.name, rdt?.name]).toEqual(['a.bin', 'a.rdt'])
+    for (const file of [bin, rdt]) {
+      const opened = d878uvii.load('other', file?.bytes ?? new Uint8Array())
+      expect(opened.ok && [...readNames(opened.value, ZONES)]).toEqual([...readNames(image, ZONES)])
+    }
+  })
+
+  it('says why a memory cannot be written', () => {
+    expect(d878uvii.cable.writeBlocked(image)).toBeNull()
+    expect(d878uvii.cable.writeBlocked(d878uvii.arrange?.remove(image, [0, 1, 200]) ?? image)).not.toBeNull()
   })
 })

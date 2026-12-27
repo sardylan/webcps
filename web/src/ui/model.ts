@@ -108,6 +108,8 @@ export interface CableGuide {
   readWarning?: TextKey | null
   /** What writing replaces, and what the radio keeps. */
   writeWarning?: TextKey
+  /** What to do after a writing that was stopped, in place of writing again. */
+  writeStopped?: TextKey
   /**
    * The radio's USB port exists only while the radio is on: the port is then chosen after the
    * radio is put in clone mode.

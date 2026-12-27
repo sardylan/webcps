@@ -6,6 +6,16 @@ What changes for the users of WebCPS, newest version first. Versions follow
 
 ## [Unreleased]
 
+### Added
+
+- AnyTone AT-D878UVII Plus: write the memory to the radio using its USB cable. Only the parts that differ are written, and a writing that stops before its end should leave the radio with its old memory once it is turned off and on. So far only small changes were written to a real radio: read the radio and save its .bin file first. The list of all radio IDs and the pictures cannot be written yet.
+- AnyTone AT-D878UVII Plus: open the .rdt files of version 4.00 of the radio's own program, and save the memory as one. The list of digital contacts is not read, and is not in the saved file.
+- AnyTone AT-D878UVII Plus: the color code for transmitting of each channel, on a radio whose firmware has it.
+
+### Fixed
+
+- AnyTone AT-D878UVII Plus: an AES key with fewer than 64 digits, and the 5-tone codes sent at the start and the end of a call, are now stored as the radio does. Check the ones you saved in a file with version 0.9.0: they must be typed again.
+
 ## [0.9.0] - 2026-12-27
 
 ### Added

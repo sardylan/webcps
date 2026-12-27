@@ -2,19 +2,23 @@
   "welcome": {
     "title": "Apri la memoria di un AT-D878UVII Plus",
     "cable": "Collega la radio con il suo cavo USB e usa <strong>Radio → Leggi…</strong>.",
-    "file": "Oppure usa <strong>File → Apri…</strong>, o trascina qui il file: un file <code>.bin</code> salvato da questa pagina. I file del programma della radio (<code>.rdt</code>) non si possono aprire."
+    "file": "Oppure usa <strong>File → Apri…</strong>, o trascina qui il file: un file <code>.bin</code> salvato da questa pagina, o un file <code>.rdt</code> salvato dalla versione 4.00 del programma della radio."
   },
   "file": {
     "loaded": "{{file}} caricato.",
     "binTitle": "La memoria della radio, nel formato di questa pagina",
+    "rdtTitle": "Un file per la versione 4.00 del programma della radio. Non contiene la lista dei contatti digitali, anche se il file aperto ne aveva una",
     "saved": "{{file}} salvato con {{changes}}.",
-    "read": "Memoria della radio letta. Salvala come file .bin per tenerne una copia. Questa pagina non può ancora scrivere su questa radio."
+    "read": "Memoria della radio letta. Salvala come file .bin per tenerne una copia."
   },
   "guide": {
     "connect": "<strong>Collega il cavo.</strong> Collega il cavo USB della radio alla radio e a questo computer.",
     "prepare": "<strong>Accendi la radio</strong> e lasciala su un canale, non in un menu.",
     "startRead": "<strong>Avvia.</strong> Premi <strong>Avvia lettura</strong> qui sotto e lascia il cavo collegato fino alla fine del trasferimento: pochi secondi. Poi la radio si riavvia.",
-    "readNote": "Per leggere di nuovo, attendi che la radio si sia riavviata e, se la porta non c'è più, sceglila di nuovo."
+    "readNote": "Per leggere di nuovo, attendi che la radio si sia riavviata e, se la porta non c'è più, sceglila di nuovo.",
+    "startWrite": "<strong>Avvia.</strong> Premi <strong>Avvia scrittura</strong> qui sotto, e lascia il cavo collegato e la radio accesa fino alla fine. Viene scritto solo ciò che è diverso dalla radio. Poi la radio si riavvia: aspetta, e leggila per controllare.",
+    "writeWarning": "Su una radio vera finora sono state scritte solo piccole modifiche. La scrittura sostituisce ciò che la radio contiene con questa memoria: canali, zone, talk group, liste e impostazioni. Prima leggi la radio e salva il suo file .bin, per poter tornare indietro. Se la radio ha chiavi di cifratura, controlla che siano in questa memoria: alcuni firmware potrebbero non lasciarle leggere, e andrebbero perse.",
+    "writeStopped": "Se la scrittura si ferma prima della fine, spegni e riaccendi la radio: dovrebbe avere ancora la vecchia memoria. Leggila per controllare prima di scrivere di nuovo."
   },
   "tab": {
     "radioIds": "I miei ID radio",
@@ -82,6 +86,7 @@
     "radioId": "ID radio",
     "scanList": "Lista di scansione",
     "colorCode": "Color code",
+    "txColorCode": "Color code in trasmissione",
     "timeSlot": "Time slot",
     "shiftHint": "Oppure uno spostamento da RX in MHz: -0.6 o +7.6.",
     "zones": "Nelle zone: {{zones}}. Un canale in una zona o in una lista di scansione, o usato dall’APRS digitale o da un allarme, non può essere disattivato.",
@@ -138,8 +143,9 @@
     "priority2TalkBack": "Canale prioritario 2, con risposta"
   },
   "error": {
-    "notImage": "Questa non è una memoria di un AT-D878UVII Plus salvata da questa pagina.",
-    "damaged": "Questo file ha una lunghezza sbagliata: è danneggiato o incompleto.",
+    "notImage": "Questa non è una memoria di un AT-D878UVII Plus.",
+    "damaged": "Questo file è danneggiato o incompleto.",
+    "rdtVersion": "Questo file .rdt è di una versione del programma della radio che questa pagina non conosce. Aprilo con la versione 4.00 del programma e salvalo di nuovo.",
     "noName": "serve un nome",
     "frequency": "deve essere 136–174 o 400–480 MHz, a passi di 10 Hz",
     "notRadio": "La radio ha risposto, ma non come un AT-D878UVII Plus. Non è stato letto nulla.",
@@ -152,7 +158,11 @@
     "offset": "deve essere più di 0 e meno di 100 MHz, a passi di 10 Hz",
     "fm": "deve essere 76–108 MHz, a passi di 10 kHz",
     "keyLength": "servono {{digits}} cifre esadecimali",
-    "keyLengths": "servono {{short}} o {{long}} cifre esadecimali"
+    "keyLengths": "servono {{short}} o {{long}} cifre esadecimali",
+    "otherRadio": "Questa memoria è di una radio con un’altra identificazione. Non è stato scritto nulla.",
+    "checksumBeforeWriting": "La memoria della radio è arrivata danneggiata (checksum errato) durante la preparazione della scrittura. Non è stato scritto nulla: controlla il cavo e riprova.",
+    "unknownMemory": "Questa radio non conserva la memoria nel modo che questa pagina conosce. Non è stato scritto nulla.",
+    "notConfirmed": "È stato inviato tutto, ma la radio non ha confermato di averlo conservato. Quando si è riavviata, leggila per controllare."
   },
   "ids": {
     "heading": "ID radio dell'AT-D878UVII Plus",
@@ -853,5 +863,10 @@
     "fiveToneCodes": "I canali, le chiamate rapide e l’allarme che inviano un codice eliminato restano senza segnalazione.",
     "oneLeft": "{{text}} La radio ha bisogno di almeno uno, quindi ne resta uno nuovo.",
     "nothing": "Nient’altro nella radio fa riferimento a questi."
+  },
+  "blocked": {
+    "noVfo": "Questo file è stato salvato prima che la pagina conservasse i due VFO, quindi non si può scrivere. Leggi di nuovo la radio.",
+    "none": "La radio ha bisogno di almeno un canale, una zona, un talk group e un ID radio.",
+    "emptyZone": "La zona {{zone}} non ha canali: aggiungine uno, o elimina la zona."
   }
 }

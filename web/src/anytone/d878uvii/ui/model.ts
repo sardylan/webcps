@@ -1,6 +1,6 @@
 // The AT-D878UVII Plus in the shared editor: its codec, tabs and cable.
 
-import { tr } from '../../../i18n'
+import { textOf, tr } from '../../../i18n'
 import { message } from '../../../codec/result'
 import type { PanelTab, RadioModel, TextKey } from '../../../ui/model'
 import { D878UVII } from '../../devices'
@@ -25,16 +25,18 @@ import {
 } from '../codec/arrange'
 import { isBlank, readChannel, setChannelUsed } from '../codec/channel'
 import { loadImage, type D878Image } from '../codec/image'
+import { isRdt, loadRdt, saveRdt } from '../codec/rdt'
 import { channelsReferredTo } from '../codec/references'
 import { APRS_FILTERS, ENCRYPTION_TABLES, FM_STATIONS, HOT_KEY_TABLES, ROAMING_TABLES, SIGNALLING_TABLES } from '../codec/rowTables'
 import { SETTINGS_AREAS } from '../codec/settings'
 import { CHANNELS, isUsed, readNames, TALK_GROUPS } from '../codec/tables'
-import { MOST_BYTES } from '../codec/used'
-import { readRadio } from '../serial/radio'
+import { MOST_BYTES, notWritable } from '../codec/used'
+import { readRadio, writeRadio } from '../serial/radio'
 import { AprsFilters, ChannelDialog, Encryption, FmStations, HotKeys, Lists, Messages, RadioIds, Roaming, Settings, Signalling, TalkGroups, Welcome, Zones } from './parts'
 import { emptyView, viewOf } from './view'
 
 const FILE_NAME = 'D878UVII-radio.bin'
+const withExtension = (image: D878Image, extension: string): string => `${image.fileName.replace(/\.(bin|rdt)$/i, '')}.${extension}`
 const CHANNELS_TAB = 'channels'
 
 const panel = (id: string, label: TextKey, kinds: readonly ItemKind[], Panel: PanelTab<D878Image>['Panel'], areas = kinds.flatMap((kind) => [...kind.areas])): PanelTab<D878Image> => ({
@@ -47,13 +49,13 @@ const panel = (id: string, label: TextKey, kinds: readonly ItemKind[], Panel: Pa
 
 export const d878uvii: RadioModel<D878Image> = {
   device: D878UVII,
-  accept: '.bin',
+  accept: '.bin,.rdt',
   // They are large, so each is read on its own.
   links: [
     { label: 'ids.link', title: 'ids.linkTitle', path: 'd878uvii-ids' },
     { label: 'anytone/d878uvii:pictures.link', title: 'anytone/d878uvii:pictures.linkTitle', path: 'd878uvii-pictures' },
   ],
-  load: loadImage,
+  load: (fileName, bytes) => (isRdt(bytes) ? loadRdt(fileName, bytes) : loadImage(fileName, bytes)),
   loadedNotice: (image) => tr('anytone/d878uvii:file.loaded', { file: image.fileName }),
   Welcome,
   saveFormats: [
@@ -61,7 +63,13 @@ export const d878uvii: RadioModel<D878Image> = {
       label: '.bin',
       title: 'anytone/d878uvii:file.binTitle',
       blocked: () => null,
-      file: (image) => ({ name: image.fileName, bytes: image.bytes }),
+      file: (image) => ({ name: withExtension(image, 'bin'), bytes: image.bytes }),
+    },
+    {
+      label: '.rdt',
+      title: 'anytone/d878uvii:file.rdtTitle',
+      blocked: () => null,
+      file: (image) => ({ name: withExtension(image, 'rdt'), bytes: saveRdt(image) }),
     },
   ],
   exportedNotice: (name, what) => tr('anytone/d878uvii:file.saved', { file: name, changes: what }),
@@ -115,19 +123,25 @@ export const d878uvii: RadioModel<D878Image> = {
     panel('zones', 'anytone/d878uvii:tab.zones', [ZONE_ITEMS], Zones),
   ],
 
-  // Writing is not here until reading has been used on real radios: a wrong write can erase the memory.
   cable: {
     transferSize: MOST_BYTES,
     read: readRadio,
+    write: writeRadio,
     fromRadio: (bytes) => loadImage(FILE_NAME, bytes),
     readNotice: 'anytone/d878uvii:file.read',
-    writeBlocked: () => null,
+    writeBlocked: (image) => {
+      const why = notWritable(image)
+      return why && textOf(why)
+    },
     guide: {
       windowsDriver: 'anytone:windowsDriver',
       connect: 'anytone/d878uvii:guide.connect',
       prepare: 'anytone/d878uvii:guide.prepare',
       startRead: 'anytone/d878uvii:guide.startRead',
+      startWrite: 'anytone/d878uvii:guide.startWrite',
       readNote: 'anytone/d878uvii:guide.readNote',
+      writeWarning: 'anytone/d878uvii:guide.writeWarning',
+      writeStopped: 'anytone/d878uvii:guide.writeStopped',
     },
   },
 }

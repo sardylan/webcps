@@ -139,13 +139,18 @@ export const packed = (image: D878Image, label: string, address: number, bytes: 
     ok([[address, hexBytes(typed.padEnd(bytes * 2, '0'))], [lengthAt, [typed.length]]]),
   )
 
-/** A key in hexadecimal, at the end of its field; `sizes` are the digits it may have, and `sizeAt` where they are told. */
+/** The digits of a field with two in each byte; a last one without a pair is alone in its byte. */
+export const keyDigits = (field: Uint8Array, count: number): string => {
+  const digits = hexOf(field).slice(0, count + (count % 2))
+  return count % 2 === 0 ? digits : digits.slice(0, -2) + digits.slice(-1)
+}
+
+/** A key in hexadecimal, from the start of its field; `sizes` are the digits it may have, and `sizeAt` where they are told. */
 export const key = (image: D878Image, label: string, address: number, bytes: number, sizes: readonly number[], sizeAt?: number): TextCell => {
   const size = sizeAt === undefined ? bytes * 2 : Math.min(bytes * 2, byteAt(bytesAt(image, sizeAt, 1), 0))
-  const field = hexOf(bytesAt(image, address, bytes))
-  return textCell(image, label, field.slice(field.length - size), bytes * 2, digitOf(HEX_DIGITS), (typed) =>
+  return textCell(image, label, keyDigits(bytesAt(image, address, bytes), size), bytes * 2, digitOf(HEX_DIGITS), (typed) =>
     sizes.includes(typed.length)
-      ? ok([[address, hexBytes(typed.padStart(bytes * 2, '0'))], ...(sizeAt === undefined ? [] : [[sizeAt, [typed.length]] as const])])
+      ? ok([[address, hexBytes(typed.padEnd(bytes * 2, '0'))], ...(sizeAt === undefined ? [] : [[sizeAt, [typed.length]] as const])])
       : sizes.length === 1
         ? fail(message('anytone/d878uvii:error.keyLength', { digits: sizes[0] ?? 0 }))
         : fail(message('anytone/d878uvii:error.keyLengths', { short: sizes[0] ?? 0, long: sizes[1] ?? 0 })),

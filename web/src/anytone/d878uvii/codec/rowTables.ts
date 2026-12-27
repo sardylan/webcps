@@ -276,8 +276,11 @@ export const FIVE_TONE_FUNCTIONS: RowTable = {
     return [text(image, 'name', at + 0x10, 7), choice(image, 'function', at, FUNCTIONS), choice(image, 'response', at + 1, RESPONSES), code(image, 'code', at + 3, 12, HEX_DIGITS, at + 2)]
   },
 }
-/** The radio's own code, and the ones sent when transmitting starts and ends: standard, length, time of a tone, digits. */
-const OWN: Area[] = [[0x24c1022, 10], [0x24c1041, 15], [0x24c1061, 15]]
+/**
+ * The radio's own code, a byte for each digit, and the ones sent when transmitting starts and ends, two digits in each:
+ * standard, length, time of a tone, digits.
+ */
+const OWN: Area[] = [[0x24c1022, 10], [0x24c1041, 23], [0x24c1061, 23]]
 export const FIVE_TONE_OWN: RowTable = {
   id: 'fiveToneOwn',
   areas: OWN,
@@ -286,7 +289,8 @@ export const FIVE_TONE_OWN: RowTable = {
   rowName: (place) => [message('anytone/d878uvii:rows.ownCode'), message('anytone/d878uvii:rows.atStart'), message('anytone/d878uvii:rows.atEnd')][place] ?? '',
   cells: (image, place) => {
     const [at, length] = OWN[place] ?? [0, 0]
-    return [choice(image, 'standard', at, STANDARDS), code(image, 'code', at + 3, length - 3, HEX_DIGITS, at + 1), toneTime(image, at + 2)]
+    const digits = place === 0 ? code(image, 'code', at + 3, length - 3, HEX_DIGITS, at + 1) : packed(image, 'code', at + 3, length - 3, HEX_DIGITS, at + 1)
+    return [choice(image, 'standard', at, STANDARDS), digits, toneTime(image, at + 2)]
   },
 }
 

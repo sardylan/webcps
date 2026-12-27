@@ -27,6 +27,8 @@ const DONE = 0x06
 export const BLOCK_LENGTH = 240
 const HEAD_LENGTH = 6
 const TIMEOUT_MS = 2_000
+/** The radio may be erasing before it answers a "W", and is storing everything when it answers the "END" after them. */
+const STORE_TIMEOUT_MS = 10_000
 const TRIES = 3
 /** Between two tries, so that the rest of a damaged answer has arrived. */
 const RETRY_PAUSE_MS = 200
@@ -74,16 +76,31 @@ const readBlock = async (link: Link, address: number, length: number): Promise<U
 /** Reads one area after the other, telling `onBlock` where each block goes. False when one stays damaged. */
 export type ReadArea = (address: number, length: number, onBlock: (block: Uint8Array, address: number) => void) => Promise<boolean>
 
+/** Sends one "W", and tells whether the radio acknowledged it (write.ts). */
+export type WriteBlock = (request: Uint8Array) => Promise<boolean>
+
 /**
- * Runs a reading in a session of its own, which is always closed, or says what went wrong, for the user to act on.
+ * Runs a transfer in a session of its own, or says what went wrong, for the user to act on. The session is always
+ * closed, but for one with a writing that did not end: closing it would make the radio keep an incomplete memory.
  * `progress` is what the transfer keeps up to date, for the message of a radio that stops.
  */
 export const inSession = async <T>(
   link: Link,
   progress: { received: number; total: number },
-  transfer: (read: ReadArea, identity: Uint8Array) => Promise<Result<T>>,
+  transfer: (read: ReadArea, identity: Uint8Array, write: WriteBlock) => Promise<Result<T>>,
 ): Promise<Result<T>> => {
   let open = false
+  let written = false
+  const close = async (timeoutMs: number): Promise<boolean> => {
+    open = false
+    await link.write(CLOSE_REQUEST)
+    return (await link.read(1, timeoutMs))[0] === DONE
+  }
+  const write: WriteBlock = async (request) => {
+    written = true
+    await link.write(request)
+    return (await link.read(1, STORE_TIMEOUT_MS))[0] === DONE
+  }
   const read: ReadArea = async (address, length, onBlock) => {
     for (let offset = 0; offset < length; offset += BLOCK_LENGTH) {
       const block = await readBlock(link, address + offset, Math.min(BLOCK_LENGTH, length - offset))
@@ -102,8 +119,18 @@ export const inSession = async <T>(
     open = true
     await link.write(IDENTITY_REQUEST)
     const identity = await link.read(IDENTITY_LENGTH, TIMEOUT_MS)
-    return text(identity).startsWith(MODEL) ? await transfer(read, identity) : fail('anytone/d878uvii:error.notRadio')
+    if (!text(identity).startsWith(MODEL)) {
+      return fail('anytone/d878uvii:error.notRadio')
+    }
+    const result = await transfer(read, identity, write)
+    if (written && result.ok) {
+      return (await close(STORE_TIMEOUT_MS).catch(() => false)) ? result : fail('anytone/d878uvii:error.notConfirmed')
+    }
+    return result
   } catch (e) {
+    if (written) {
+      return fail('anytone/d878uvii:guide.writeStopped')
+    }
     if (e instanceof LinkError) {
       return e.kind === 'closed'
         ? fail('error.closed')
@@ -114,8 +141,8 @@ export const inSession = async <T>(
     return fail('error.other', { message: e instanceof Error ? e.message : String(e) })
   } finally {
     // Also after an error or when the user stops: the radio would stay in PC mode.
-    if (open) {
-      await link.write(CLOSE_REQUEST).then(() => link.read(1, TIMEOUT_MS)).catch(() => undefined)
+    if (open && !written) {
+      await close(TIMEOUT_MS).catch(() => undefined)
     }
   }
 }

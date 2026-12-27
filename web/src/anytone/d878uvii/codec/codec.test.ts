@@ -34,7 +34,7 @@ describe('channels', () => {
     expect(readChannel(image, 0)).toEqual({
       name: 'Analog', rxHz: 145_600_000, txHz: 145_000_000, type: 'analog', powerCode: 2, wide: true, rxOnly: false,
       rxTone: { kind: 'off', code: 0 }, txTone: { kind: 'ctcss', code: 9 }, customToneHz: 251.1, squelchCode: 1, txPolicyCode: 1,
-      colorCode: 0, timeSlot: 1, talkGroup: 0, radioId: 0, scanList: 0, rxGroup: null,
+      colorCode: 0, txColorCode: 0, timeSlot: 1, talkGroup: 0, radioId: 0, scanList: 0, rxGroup: null,
     })
     expect(readChannel(image, 1)).toMatchObject({ txHz: 435_100_000, type: 'digital', powerCode: 3, talkGroup: 1, timeSlot: 2, colorCode: 1, scanList: null, rxGroup: 0 })
     expect(readChannel(image, 200)).toMatchObject({ name: 'Far', rxHz: 433_000_000, txHz: 433_000_000, rxTone: { kind: 'dcsInverted', code: 0o23 } })
@@ -49,7 +49,7 @@ describe('channels', () => {
   it('change only in what is edited', () => {
     const edited: Partial<Channel> = {
       name: 'New', rxHz: 433_012_500, txHz: 431_412_500, type: 'digital', powerCode: 0, wide: false, rxOnly: true, rxTone: { kind: 'ctcss', code: 1 },
-      txTone: { kind: 'dcs', code: 0o754 }, squelchCode: 0, txPolicyCode: 2, colorCode: 15, timeSlot: 2, talkGroup: 2, scanList: null, rxGroup: 0,
+      txTone: { kind: 'dcs', code: 0o754 }, squelchCode: 0, txPolicyCode: 2, colorCode: 15, txColorCode: 14, timeSlot: 2, talkGroup: 2, scanList: null, rxGroup: 0,
     }
     const next = must(change(0, edited))
     expect(readChannel(next, 0)).toEqual({ ...readChannel(image, 0), ...edited })
@@ -65,7 +65,7 @@ describe('channels', () => {
   it('refuse what the radio cannot hold', () => {
     const wrong: Partial<Channel>[] = [
       { rxHz: 200_000_000 }, { rxHz: 145_600_005 }, { txHz: Number.NaN }, { name: 'Perché' }, { name: '' }, { name: 'x'.repeat(17) },
-      { colorCode: 16 }, { talkGroup: 3 }, { scanList: 1 }, { rxGroup: 5 }, { rxTone: { kind: 'dcs', code: 1 } }, { txTone: { kind: 'ctcss', code: 52 } },
+      { colorCode: 16 }, { txColorCode: 16 }, { talkGroup: 3 }, { scanList: 1 }, { rxGroup: 5 }, { rxTone: { kind: 'dcs', code: 1 } }, { txTone: { kind: 'ctcss', code: 52 } },
     ]
     for (const values of wrong) {
       expect(change(0, values).ok, JSON.stringify(values)).toBe(false)

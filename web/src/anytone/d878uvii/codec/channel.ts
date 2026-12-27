@@ -1,14 +1,18 @@
 // The channels: 4,000 records of 64 bytes, each with a second part of 64 bytes 0x2000 further on. Only the bits
-// whose meaning is known are written; every other bit keeps the value read, as the transmit color code that newer
-// firmware has in the second part. The less used settings are in channelSettings.ts.
+// whose meaning is known are written; every other bit keeps the value read. The less used settings are in
+// channelSettings.ts.
 
 import { fail, message, ok, type Message, type Result } from '../../../codec/result'
 import { CTCSS_TONES_HZ, DCS_CODES } from '../../../codec/tones'
-import { bcdBytes, byteAt, numberBytes, patchImage, readBcd, readNumber, type D878Image } from './image'
+import { bcdBytes, byteAt, bytesAt, numberBytes, patchImage, readBcd, readNumber, type D878Image } from './image'
 import { checkName, encodeName } from './name'
-import { CHANNELS, isUsed, RADIO_IDS, readName, recordOf, RX_GROUPS, SCAN_LISTS, setUsed, TALK_GROUPS, type Table } from './tables'
+import { CHANNELS, isUsed, RADIO_IDS, readName, recordOf, RX_GROUPS, SCAN_LISTS, setUsed, TALK_GROUPS, usedPlaces, type Table } from './tables'
 
 export const SECOND_PART = 0x2000
+/** From the start of a channel. The radio has it since firmware 3.06; older ones leave 0 in every channel. */
+export const TX_COLOR_CODE = SECOND_PART + 3
+/** The two VFOs, stored as channels after the 4,000 ones. */
+export const VFOS = [CHANNELS.count, CHANNELS.count + 1]
 
 /** What the radio transmits and receives on, in MHz. */
 export const BANDS = [[136, 174], [400, 480]] as const
@@ -53,7 +57,9 @@ export interface Channel {
   customToneHz: number
   squelchCode: number
   txPolicyCode: number
+  /** The one received; also the one sent, by a radio without txColorCode. */
   colorCode: number
+  txColorCode: number
   timeSlot: number
   /** Places in their tables. */
   talkGroup: number
@@ -92,6 +98,7 @@ export const readChannel = (image: D878Image, place: number): Channel => {
     squelchCode: (at(0x19) >> 4) & 7,
     txPolicyCode: at(0x1a) & 3,
     colorCode: at(0x20),
+    txColorCode: byteAt(bytesAt(image, CHANNELS.record(place) + TX_COLOR_CODE, 1), 0),
     timeSlot: at(0x21) & 1 ? 2 : 1,
     talkGroup: readNumber(record, 0x14, 4),
     radioId: at(0x18),
@@ -99,6 +106,21 @@ export const readChannel = (image: D878Image, place: number): Channel => {
     rxGroup: at(0x1c) === NONE ? null : at(0x1c),
   }
 }
+
+const channelsAndVfos = (image: D878Image): number[] => [...usedPlaces(image, CHANNELS), ...VFOS]
+
+/** Whether this memory comes from a firmware where the channels have a color code of their own for transmitting. */
+export const usesTxColorCodes = (image: D878Image): boolean =>
+  channelsAndVfos(image).some((place) => {
+    const code = byteAt(bytesAt(image, CHANNELS.record(place) + TX_COLOR_CODE, 1), 0)
+    return code > 0 && code < 16
+  })
+
+/** For a radio that has them: a memory from an older firmware transmits with the color code it receives, as it did. */
+export const withTxColorCodes = (image: D878Image): D878Image =>
+  usesTxColorCodes(image)
+    ? image
+    : patchImage(image, channelsAndVfos(image).map((place) => [CHANNELS.record(place) + TX_COLOR_CODE, [byteAt(recordOf(image, CHANNELS, place), 0x20)]]))
 
 /** True for a channel never programmed. */
 export const isBlank = (image: D878Image, place: number): boolean => readBcd(recordOf(image, CHANNELS, place), 0) === null
@@ -111,6 +133,7 @@ export const setChannelUsed = (image: D878Image, place: number, used: boolean): 
         [start, CHANNELS.blank],
         [CHANNELS.name(place), encodeName(`Channel ${place + 1}`)],
         [start + SECOND_PART, new Uint8Array(CHANNELS.length)],
+        [start + TX_COLOR_CODE, [usesTxColorCodes(image) ? 1 : 0]],
       ])
     : image
   return setUsed(filled, CHANNELS, place, used)
@@ -142,6 +165,7 @@ export const validateChannel = (image: D878Image, channel: Channel, stored: Chan
     ['squelchCode', SQUELCH_MODES.length - 1, 0],
     ['txPolicyCode', TX_POLICIES.length - 1, 0],
     ['colorCode', 15, 0],
+    ['txColorCode', 15, 0],
     ['timeSlot', 2, 1],
   ] as const
   for (const [key, max, min] of codes) {
@@ -202,5 +226,6 @@ export const writeChannel = (image: D878Image, place: number, channel: Channel):
   record[0x18] = channel.radioId
   record[0x1b] = channel.scanList ?? NONE
   record[0x1c] = channel.rxGroup ?? NONE
-  return ok(patchImage(image, [[CHANNELS.record(place), record]]))
+  const start = CHANNELS.record(place)
+  return ok(patchImage(image, [[start, record], ...(channel.txColorCode === stored.txColorCode ? [] : [[start + TX_COLOR_CODE, [channel.txColorCode]] as const])]))
 }

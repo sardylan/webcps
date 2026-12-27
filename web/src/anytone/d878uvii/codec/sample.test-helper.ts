@@ -52,7 +52,7 @@ export const sampleBytes = (): Uint8Array => {
   put(0x2480220, [0b1])
   // AES key 2, of 32 digits, and ARC4 key 1.
   put(0x24c8000, [0b10])
-  put(0x24c4040, [2], new Array<number>(16).fill(0), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], [0, 32])
+  put(0x24c4040, [2], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], new Array<number>(16).fill(0), [0, 32])
   put(0x25c1c00, [0b1])
   put(0x25c0c00, [1, 0xab, 0xcd, 0xef, 0x01, 0x23])
   // Basic key 2.
@@ -98,6 +98,8 @@ export const sampleBytes = (): Uint8Array => {
 
   put(0x1080000, [0, 1, 0, 0, 2, 0, 15, 0, 25, 0, 29, 0, 29, 0, 2], [...ascii('Scan one'), ...new Array<number>(9).fill(0)], [0, 0, 1, 0])
 
+  zeros(0x1080084, 12)
+
   zeros(0x2580000, 32)
   put(0x2580000, [0x01, 0x23, 0x45, 0x67, 0], 'N0CALL')
 
@@ -121,6 +123,7 @@ export const sampleBytes = (): Uint8Array => {
   // Quick messages 1 and 9, the second one in the second bank, and their chain.
   put(0x1640800, [0])
   put(0x1640808, [0])
+  zeros(0x1640000, 32)
   put(0x1640002, [8, 0])
   put(0x1640012, [0xff, 8])
   zeros(0x2140000, 0x100)
