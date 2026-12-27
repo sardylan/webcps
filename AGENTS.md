@@ -72,4 +72,5 @@ entry in the brand's `devices.ts`, and `web/<brand>/<radio>.html`. **To add a br
 
 Branches, commit messages and versions MUST follow [`CONTRIBUTING.md`](CONTRIBUTING.md): Gitflow with
 pull requests on GitHub, Conventional Commits and Semantic Versioning. `main` and `develop` MUST NOT
-be pushed to directly, unless the owner asks for it.
+be pushed to directly, unless the owner asks for it. Work on a radio MUST be on its own branch,
+`feature/radio-<brand>-<name>`, as [`doc/guidelines/radio.md`](doc/guidelines/radio.md) says.
