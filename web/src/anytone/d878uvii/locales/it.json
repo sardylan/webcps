@@ -84,9 +84,8 @@
     "colorCode": "Color code",
     "timeSlot": "Time slot",
     "shiftHint": "Oppure uno spostamento da RX in MHz: -0.6 o +7.6.",
-    "zones": "Nelle zone: {{zones}}. Un canale in una zona, in una lista di scansione o usato dall'APRS digitale non si può disattivare.",
-    "kept": "Un color code TX separato, la correzione di frequenza e il tono di un decodificatore a 2 toni restano come sono stati letti.",
-    "clearText": "Tutti i canali vengono rimossi, anche quelli disattivati, e tolti dalle zone e dalle liste di scansione. La radio non cambia. Per riaverli, apri di nuovo il file o rileggi la radio: le altre modifiche non salvate vanno perse."
+    "zones": "Nelle zone: {{zones}}. Un canale in una zona o in una lista di scansione, o usato dall’APRS digitale o da un allarme, non può essere disattivato.",
+    "kept": "Un color code TX separato, la correzione di frequenza e il tono di un decodificatore a 2 toni restano come sono stati letti."
   },
   "entries": {
     "number": "Numero",
@@ -97,33 +96,23 @@
     "typeOf": "Tipo del numero {{number}}",
     "add": "Aggiungi",
     "newName": "Nuovo {{number}}",
-    "remove": "Rimuovi {{name}}",
-    "inUse": "In uso, o l'unico: non si può rimuovere",
     "searchHint": "nome o ID DMR",
-    "shown": "{{shown}} mostrati, {{total}} di {{max}} nella radio",
-    "drag": "Trascina per spostare questo ID radio",
-    "clearTitle": "Cancellare tutti i talk group?",
-    "clearText": "Tutti i talk group vengono rimossi, e tolti dai gruppi di ricezione. Ne resta uno nuovo, con ID DMR 1, e tutti i canali digitali usano quello. La radio non cambia. Il pulsante di ripristino di questa scheda rimette i talk group, ma non quelli usati dai canali e dai gruppi di ricezione: per quelli, apri di nuovo il file o rileggi la radio."
+    "shown": "{{shown}} mostrati, {{total}} di {{max}} nella radio"
   },
   "lists": {
-    "list": "Lista",
     "add": "Aggiungi lista",
-    "newName": "Nuova {{number}}",
-    "remove": "Rimuovi lista…",
-    "removeTitle": "Rimuovere {{name}}?",
-    "removeText": "Ciò che elenca resta nella memoria della radio.",
-    "removeConfirm": "Rimuovi",
-    "members": "Membri: {{count}} di {{max}}",
-    "removeMember": "Togli {{name}}",
+    "members": "{{name}}: {{count}} di {{max}} membri",
     "available": "Non in questa lista",
     "pickHint": "Scegline più di uno con Maiusc, o con Ctrl (Cmd su un Mac).",
     "addMembers_one": "Aggiungi {{count}} alla lista",
     "addMembers_other": "Aggiungi {{count}} alla lista",
     "rxGroups": "Gruppi di ricezione",
     "scanLists": "Liste di scansione",
-    "clearZones": "Cancellare tutte le zone?",
-    "clearZonesText": "Tutte le zone vengono rimosse e ne resta una vuota. I canali restano, e la radio non cambia. Per rimettere le zone come erano state caricate, usa il pulsante di ripristino di questa scheda.",
-    "hidden": "Nascosta sulla radio"
+    "hidden": "Nascosta sulla radio",
+    "memberCount": "Membri",
+    "show": "Mostra i membri di {{name}}",
+    "position": "Posizione",
+    "clearMembersText": "La lista resta vuota. Ciò che elenca resta nella radio."
   },
   "scan": {
     "priority": "Canali prioritari",
@@ -185,14 +174,12 @@
   "messages": {
     "about": "Testi pronti da inviare, fino a {{max}} caratteri, senza accenti.",
     "text": "Testo",
-    "textOf": "Testo del messaggio {{number}}",
-    "remove": "Togli il messaggio {{number}}"
+    "textOf": "Testo del messaggio {{number}}"
   },
   "roaming": {
     "channels": "Canali del roaming",
     "zones": "Zone del roaming",
-    "about": "I ripetitori che la radio prova a turno. Sono separati dai canali delle zone. La frequenza TX si può scrivere come shift da RX, per esempio -0.6.",
-    "inUse": "In una zona del roaming: prima toglilo da lì"
+    "about": "I ripetitori che la radio prova a turno. Sono separati dai canali delle zone. La frequenza TX si può scrivere come shift da RX, per esempio -0.6."
   },
   "part": {
     "startup": "Avvio",
@@ -719,8 +706,7 @@
     "functionKey": "Funzione + {{key}}",
     "ownCode": "Proprio codice",
     "atStart": "Inviato all’inizio",
-    "atEnd": "Inviato alla fine",
-    "remove": "Togli {{number}}"
+    "atEnd": "Inviato alla fine"
   },
   "column": {
     "keyId": "ID della chiave",
@@ -777,8 +763,8 @@
   },
   "rowsAbout": {
     "basicKeys": "Quattro cifre esadecimali ciascuna. Chi può aprire il file .bin salvato può leggere tutte le chiavi di questa pagina: tienilo riservato. In molti Paesi la cifratura è vietata sulle frequenze radioamatoriali.",
-    "aesKeys": "32 o 64 cifre esadecimali. Una chiave nuova è casuale: metti la stessa, con lo stesso numero, nelle altre radio. Usate quando l’impostazione “Cifratura usata” è AES e ARC4.",
-    "arc4Keys": "10 cifre esadecimali. Anche qui una chiave nuova è casuale.",
+    "aesKeys": "32 o 64 cifre esadecimali. Una chiave nuova è casuale: metti la stessa, con lo stesso numero, nelle altre radio. Le radio trovano una chiave dal suo numero, quindi una chiave non si può spostare. Usate quando l’impostazione “Cifratura usata” è AES e ARC4.",
+    "arc4Keys": "10 cifre esadecimali. Anche qui una chiave nuova è casuale, e non si può spostare.",
     "hotKeys": "Cosa fa un tasto: apre una voce del menu, o fa una chiamata. Il numero è quello del talk group, o della chiamata rapida analogica qui sotto.",
     "statusMessages": "Testi fino a 32 caratteri che un tasto rapido può inviare.",
     "quickCalls": "Il codice da inviare, con il suo numero nella scheda Segnalazione.",
@@ -846,5 +832,26 @@
     "background1": "Sfondo in attesa 1",
     "background2": "Sfondo in attesa 2",
     "none": "Qui la radio non ha un’immagine propria."
+  },
+  "gone": {
+    "channels": "I canali eliminati vengono tolti anche dalle zone e dalle liste di scansione. Un APRS digitale che ne usava uno prende il canale corrente, e un allarme il primo canale rimasto.",
+    "zones": "I canali di una zona eliminata restano nella radio. Un’impostazione che indica la zona prende la prima rimasta, o nessuna.",
+    "scanLists": "I canali che usano una lista di scansione eliminata restano senza.",
+    "rxGroups": "I canali che usano un gruppo di ricezione eliminato restano senza.",
+    "talkGroups": "I talk group eliminati vengono tolti anche dai gruppi di ricezione e dai tasti rapidi, e i canali che li chiamano prendono il primo rimasto.",
+    "radioIds": "I canali che usano un ID eliminato prendono il primo rimasto.",
+    "roamingChannels": "I canali eliminati vengono tolti anche dalle zone del roaming.",
+    "roamingZones": "L’impostazione che indica una zona eliminata prende la prima rimasta, e le posizioni che la scelgono restano senza.",
+    "messages": "I tasti rapidi che inviano un messaggio eliminato restano senza.",
+    "statusMessages": "I tasti rapidi che inviano un messaggio eliminato restano senza.",
+    "basicKeys": "I canali che usano una chiave eliminata restano senza: poi trasmettono in chiaro.",
+    "aesKeys": "I canali che usano una chiave eliminata restano senza: poi trasmettono in chiaro.",
+    "arc4Keys": "I canali che usano una chiave eliminata restano senza: poi trasmettono in chiaro.",
+    "offsets": "Le impostazioni che usano uno shift eliminato vengono spente.",
+    "dtmfCodes": "I canali, le chiamate rapide e l’allarme che inviano un codice eliminato restano senza segnalazione.",
+    "twoToneCodes": "I canali, le chiamate rapide e l’allarme che inviano un codice eliminato restano senza segnalazione.",
+    "fiveToneCodes": "I canali, le chiamate rapide e l’allarme che inviano un codice eliminato restano senza segnalazione.",
+    "oneLeft": "{{text}} La radio ha bisogno di almeno uno, quindi ne resta uno nuovo.",
+    "nothing": "Nient’altro nella radio fa riferimento a questi."
   }
 }

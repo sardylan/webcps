@@ -4,15 +4,29 @@ import { tr } from '../../../i18n'
 import { message } from '../../../codec/result'
 import type { PanelTab, RadioModel, TextKey } from '../../../ui/model'
 import { D878UVII } from '../../devices'
-import { clearChannels, isBlank, isChanged, readChannel, restoreChannel, setChannelUsed } from '../codec/channel'
-import { RADIO_ID_KIND, TALK_GROUP_KIND } from '../codec/entries'
-import { areasChanged, copyAreas, loadImage, type Area, type D878Image } from '../codec/image'
-import { GROUP_KIND, ROAMING_KIND, SCAN_KIND, ZONE_KIND } from '../codec/members'
-import { MESSAGE_AREAS } from '../codec/messages'
-import { forgetRadioIdOrder } from '../codec/radioIdOrder'
-import { dropLost, referredTo } from '../codec/references'
-import { ROAMING_CHANNEL_AREAS } from '../codec/roaming'
-import { APRS_FILTERS, areasOf, ENCRYPTION_TABLES, FM_STATIONS, HOT_KEY_TABLES, ROAMING_TABLES, SIGNALLING_TABLES } from '../codec/rowTables'
+import {
+  CHANNEL_ITEMS,
+  GROUP_ITEMS,
+  isChannelChanged,
+  isPartChanged,
+  MESSAGE_ITEMS,
+  orderItems,
+  RADIO_ID_ITEMS,
+  removeItems,
+  restoreChannel,
+  restoreItems,
+  ROAMING_CHANNEL_ITEMS,
+  ROAMING_ZONE_ITEMS,
+  rowItems,
+  SCAN_ITEMS,
+  TALK_GROUP_ITEMS,
+  ZONE_ITEMS,
+  type ItemKind,
+} from '../codec/arrange'
+import { isBlank, readChannel, setChannelUsed } from '../codec/channel'
+import { loadImage, type D878Image } from '../codec/image'
+import { channelsReferredTo } from '../codec/references'
+import { APRS_FILTERS, ENCRYPTION_TABLES, FM_STATIONS, HOT_KEY_TABLES, ROAMING_TABLES, SIGNALLING_TABLES } from '../codec/rowTables'
 import { SETTINGS_AREAS } from '../codec/settings'
 import { CHANNELS, isUsed, readNames, TALK_GROUPS } from '../codec/tables'
 import { MOST_BYTES } from '../codec/used'
@@ -23,11 +37,11 @@ import { emptyView, viewOf } from './view'
 const FILE_NAME = 'D878UVII-radio.bin'
 const CHANNELS_TAB = 'channels'
 
-const panel = (id: string, label: TextKey, areas: readonly Area[], Panel: PanelTab<D878Image>['Panel']): PanelTab<D878Image> => ({
+const panel = (id: string, label: TextKey, kinds: readonly ItemKind[], Panel: PanelTab<D878Image>['Panel'], areas = kinds.flatMap((kind) => [...kind.areas])): PanelTab<D878Image> => ({
   id,
   label,
-  changed: (loaded, image) => areasChanged(loaded, image, areas),
-  restore: (image, loaded) => dropLost(copyAreas(image, loaded, areas)),
+  changed: (loaded, image) => isPartChanged(loaded, image, areas),
+  restore: (image, loaded) => restoreItems(image, loaded, kinds, areas),
   Panel,
 })
 
@@ -60,7 +74,7 @@ export const d878uvii: RadioModel<D878Image> = {
   // The channels that hold something, and the first place where a new one can go: 4,000 rows would be slow.
   channels: (image) => {
     const talkGroups = readNames(image, TALK_GROUPS)
-    const listed = referredTo(image, CHANNELS)
+    const listed = channelsReferredTo(image)
     const places = Array.from({ length: CHANNELS.count }, (_, slot) => slot)
     const filled = places.filter((slot) => isUsed(image, CHANNELS, slot) || !isBlank(image, slot))
     const views = filled.map((slot) => {
@@ -71,29 +85,34 @@ export const d878uvii: RadioModel<D878Image> = {
     const free = places.find((slot) => !held.has(slot))
     return free === undefined ? views : [...views, emptyView(free)].sort((a, b) => a.slot - b.slot)
   },
-  isChanged,
-  setEnabled: setChannelUsed,
-  clearChannels: { text: 'anytone/d878uvii:channel.clearText', clear: (image) => dropLost(clearChannels(image)) },
-  restoreChannel: (image, loaded, slot) => dropLost(restoreChannel(image, loaded, slot)),
+  isChanged: isChannelChanged,
+  // One that something refers to stays on, as in the list.
+  setEnabled: (image, slot, enabled) => (!enabled && channelsReferredTo(image).has(slot) ? image : setChannelUsed(image, slot, enabled)),
+  restoreChannel,
+  arrange: {
+    groupOf: () => CHANNELS_TAB,
+    order: (image, slots, from) => orderItems(image, CHANNEL_ITEMS, slots, from),
+    remove: (image, slots) => removeItems(image, CHANNEL_ITEMS, slots),
+    restore: (image, loaded) => restoreItems(image, loaded, [CHANNEL_ITEMS]),
+    removeText: 'anytone/d878uvii:gone.channels',
+    clearText: 'anytone/d878uvii:gone.channels',
+  },
   ChannelDialog,
 
   // What a channel refers to comes before the channels.
   panels: [
-    {
-      ...panel('radio-ids', 'anytone/d878uvii:tab.radioIds', RADIO_ID_KIND.areas, RadioIds),
-      restore: (image, loaded) => dropLost(copyAreas(forgetRadioIdOrder(image), loaded, RADIO_ID_KIND.areas)),
-    },
-    panel('settings', 'anytone/d878uvii:tab.settings', SETTINGS_AREAS, Settings),
-    panel('contacts', 'anytone/d878uvii:tab.talkGroups', TALK_GROUP_KIND.areas, TalkGroups),
-    panel('lists', 'anytone/d878uvii:tab.lists', [...GROUP_KIND.areas, ...SCAN_KIND.areas], Lists),
-    panel('messages', 'anytone/d878uvii:tab.messages', MESSAGE_AREAS, Messages),
-    panel('hot-keys', 'anytone/d878uvii:tab.hotKeys', areasOf(HOT_KEY_TABLES), HotKeys),
-    panel('encryption', 'anytone/d878uvii:tab.encryption', areasOf(ENCRYPTION_TABLES), Encryption),
-    panel('aprs-filters', 'anytone/d878uvii:tab.aprsFilters', APRS_FILTERS.areas, AprsFilters),
-    panel('signalling', 'anytone/d878uvii:tab.signalling', areasOf(SIGNALLING_TABLES), Signalling),
-    panel('fm', 'anytone/d878uvii:tab.fm', FM_STATIONS.areas, FmStations),
-    panel('roaming', 'anytone/d878uvii:tab.roaming', [...ROAMING_CHANNEL_AREAS, ...ROAMING_KIND.areas, ...areasOf(ROAMING_TABLES)], Roaming),
-    panel('zones', 'anytone/d878uvii:tab.zones', ZONE_KIND.areas, Zones),
+    panel('radio-ids', 'anytone/d878uvii:tab.radioIds', [RADIO_ID_ITEMS], RadioIds),
+    panel('settings', 'anytone/d878uvii:tab.settings', [], Settings, [...SETTINGS_AREAS]),
+    panel('contacts', 'anytone/d878uvii:tab.talkGroups', [TALK_GROUP_ITEMS], TalkGroups),
+    panel('lists', 'anytone/d878uvii:tab.lists', [GROUP_ITEMS, SCAN_ITEMS], Lists),
+    panel('messages', 'anytone/d878uvii:tab.messages', [MESSAGE_ITEMS], Messages),
+    panel('hot-keys', 'anytone/d878uvii:tab.hotKeys', HOT_KEY_TABLES.map(rowItems), HotKeys),
+    panel('encryption', 'anytone/d878uvii:tab.encryption', ENCRYPTION_TABLES.map(rowItems), Encryption),
+    panel('aprs-filters', 'anytone/d878uvii:tab.aprsFilters', [rowItems(APRS_FILTERS)], AprsFilters),
+    panel('signalling', 'anytone/d878uvii:tab.signalling', SIGNALLING_TABLES.map(rowItems), Signalling),
+    panel('fm', 'anytone/d878uvii:tab.fm', [rowItems(FM_STATIONS)], FmStations),
+    panel('roaming', 'anytone/d878uvii:tab.roaming', [ROAMING_CHANNEL_ITEMS, ROAMING_ZONE_ITEMS, ...ROAMING_TABLES.map(rowItems)], Roaming),
+    panel('zones', 'anytone/d878uvii:tab.zones', [ZONE_ITEMS], Zones),
   ],
 
   // Writing is not here until reading has been used on real radios: a wrong write can erase the memory.

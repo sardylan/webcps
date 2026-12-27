@@ -391,7 +391,11 @@ export const ROAMING_REFERENCE = GENERAL + 0xdc
 
 const numbered = (names: ReadonlyMap<number, string>): [number, Label][] => [...names].map(([place, name]) => [place, `${place + 1} - ${name}`])
 
-const alarmCodes = (image: D878Image) => codeOptions(image, byteAt(bytesAt(image, ALARM + 0x01, 1), 0) === 2 ? 'fiveTone' : 'dtmf')
+/** The type of the code of the alarm, before the code itself; and the channels of the two alarms. */
+export const ALARM_CODE = ALARM + 0x01
+export const ALARM_CHANNELS = [ALARM + 0x06, ALARM + 0x0e] as const
+
+const alarmCodes = (image: D878Image) => codeOptions(image, byteAt(bytesAt(image, ALARM_CODE, 1), 0) === 2 ? 'fiveTone' : 'dtmf')
 
 const offsetSettings = (image: D878Image): MenuSetting[] => {
   const offsets = options([[NONE, 'OFF'], ...offsetOptions(image)])
@@ -532,6 +536,3 @@ const TEXTS: Partial<Record<SettingsPartId, readonly TextSetting[]>> = {
   ],
 }
 export const textsOf = (part: SettingsPartId): readonly TextSetting[] => TEXTS[part] ?? []
-
-/** The channel that each digital APRS uses, or one of the codes in place of it. */
-export const aprsChannels = (image: D878Image): number[] => DIGITAL_APRS.map(({ channel }) => readNumber(bytesAt(image, channel, 2), 0, 2))

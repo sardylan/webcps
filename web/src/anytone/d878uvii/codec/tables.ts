@@ -1,11 +1,12 @@
 // The radio's tables: a fixed number of places each, and a bit for each place that tells whether it is in use.
-// Everything refers to an item by its place, from 0, so an item never moves; new ones take the first free place.
+// Everything refers to an item by its place, from 0 (references.ts); new ones take the first free place.
 
 import { fail, ok, type Result } from '../../../codec/result'
 import { byteAt, bytesAt, inBanks, patchImage, type D878Image, type Patch } from './image'
 import { checkName, decodeName, encodeName, NAME_LENGTH } from './name'
 
 export interface Table {
+  id: string
   count: number
   /** Address of the bits, the lowest of each byte first. */
   inUse: number
@@ -27,6 +28,7 @@ const channel = inBanks(0x800000, 128, 64)
 /** 145.500 MHz, analog, narrow, low power, no tones, scan list or receive group; radio ID and talk group 1. */
 const NEW_CHANNEL = Object.assign(new Uint8Array(64), { 0: 0x14, 1: 0x55, 0x10: 0xcf, 0x11: 0x09, 0x1b: 0xff, 0x1c: 0xff, 0x20: 1 })
 export const CHANNELS: Table = {
+  id: 'channels',
   count: 4_000,
   inUse: 0x24c1500,
   usedBit: 1,
@@ -41,6 +43,7 @@ const scanList = inBanks(0x1080000, 16, 0x200)
 const NEW_SCAN_LIST = new Uint8Array(0x90).fill(0xff, 0x20, 0x84)
 NEW_SCAN_LIST.set([0, 0, 0xff, 0xff, 0xff, 0xff, 15, 0, 25, 0, 29, 0, 29, 0])
 export const SCAN_LISTS: Table = {
+  id: 'scanLists',
   count: 250,
   inUse: 0x24c1340,
   usedBit: 1,
@@ -51,6 +54,7 @@ export const SCAN_LISTS: Table = {
 }
 
 export const ZONES: Table = {
+  id: 'zones',
   count: 250,
   inUse: 0x24c1300,
   usedBit: 1,
@@ -63,6 +67,7 @@ export const ZONES: Table = {
 
 const rxGroup = each(0x2980000, 0x200)
 export const RX_GROUPS: Table = {
+  id: 'rxGroups',
   count: 250,
   inUse: 0x25c0b10,
   usedBit: 1,
@@ -75,6 +80,7 @@ export const RX_GROUPS: Table = {
 const talkGroup = inBanks(0x2680000, 1_000, 100)
 /** Record: type, name, ID, call alert. */
 export const TALK_GROUPS: Table = {
+  id: 'talkGroups',
   count: 10_000,
   inUse: 0x2640000,
   usedBit: 0,
@@ -86,6 +92,7 @@ export const TALK_GROUPS: Table = {
 
 const radioId = each(0x2580000, 32)
 export const RADIO_IDS: Table = {
+  id: 'radioIds',
   count: 250,
   inUse: 0x24c1320,
   usedBit: 1,
@@ -99,6 +106,7 @@ const roamingChannel = each(0x1040000, 32)
 /** 145.500 MHz, with any color code and time slot. */
 const NEW_ROAMING_CHANNEL = Object.assign(new Uint8Array(32), [0x14, 0x55, 0, 0, 0x14, 0x55, 0, 0, 16, 2])
 export const ROAMING_CHANNELS: Table = {
+  id: 'roamingChannels',
   count: 250,
   inUse: 0x1042000,
   usedBit: 1,
@@ -110,6 +118,7 @@ export const ROAMING_CHANNELS: Table = {
 
 const roamingZone = each(0x1043000, 0x80)
 export const ROAMING_ZONES: Table = {
+  id: 'roamingZones',
   count: 64,
   inUse: 0x1042080,
   usedBit: 1,
@@ -120,7 +129,7 @@ export const ROAMING_ZONES: Table = {
 }
 
 /** Whatever has a bit for each place. */
-type Bits = Pick<Table, 'count' | 'inUse' | 'usedBit'>
+export type Bits = Pick<Table, 'count' | 'inUse' | 'usedBit'>
 
 export const isUsed = (image: D878Image, table: Bits, place: number): boolean =>
   place >= 0 &&
@@ -131,12 +140,8 @@ export const isUsed = (image: D878Image, table: Bits, place: number): boolean =>
 export const usedPlaces = (image: D878Image, table: Bits): number[] =>
   Array.from({ length: table.count }, (_, place) => place).filter((place) => isUsed(image, table, place))
 
-export const setUsed = (image: D878Image, table: Bits, place: number, used: boolean): D878Image => {
-  const address = table.inUse + (place >> 3)
-  const bit = 1 << (place & 7)
-  const old = byteAt(bytesAt(image, address, 1), 0)
-  return patchImage(image, [[address, [used === (table.usedBit === 1) ? old | bit : old & ~bit]]])
-}
+export const setUsed = (image: D878Image, table: Bits, place: number, used: boolean): D878Image =>
+  patchImage(image, [bitsPatch(image, table, [[place, used]])])
 
 export const recordOf = (image: D878Image, table: Table, place: number): Uint8Array => bytesAt(image, table.record(place), table.length)
 
@@ -160,25 +165,13 @@ export const freePlace = (image: D878Image, table: Table): number | null =>
 export const addAt = (image: D878Image, table: Table, place: number, name: string): D878Image =>
   setUsed(patchImage(image, [[table.record(place), table.blank], [table.name(place), encodeName(name, table.nameLength)]]), table, place, true)
 
-/** What makes the place of an item one never used. */
-const emptied = (table: Table, place: number): Patch[] =>
-  [[table.record(place), table.length] as const, [table.name(place), table.nameLength ?? NAME_LENGTH] as const].map(([address, length]) => [
-    address,
-    new Uint8Array(length).fill(0xff),
-  ])
-
-/** Takes an item out, leaving its place as one never used. Nothing may refer to it (references.ts). */
-export const removeAt = (image: D878Image, table: Table, place: number): D878Image =>
-  setUsed(patchImage(image, emptied(table, place)), table, place, false)
-
-/** Takes every item out, also what is left in places not in use. */
-export const removeAll = (image: D878Image, table: Table): D878Image => {
+/** The bits of a table with some of them set again. */
+export const bitsPatch = (image: D878Image, table: Bits, places: Iterable<readonly [place: number, used: boolean]>): Patch => {
   const bits = bytesAt(image, table.inUse, Math.ceil(table.count / 8)).slice()
-  const places = Array.from({ length: table.count }, (_, place) => place)
-  for (const place of places) {
+  for (const [place, used] of places) {
     const bit = 1 << (place & 7)
     const old = byteAt(bits, place >> 3)
-    bits[place >> 3] = table.usedBit === 1 ? old & ~bit : old | bit
+    bits[place >> 3] = used === (table.usedBit === 1) ? old | bit : old & ~bit
   }
-  return patchImage(image, [...places.flatMap((place) => emptied(table, place)), [table.inUse, bits]])
+  return [table.inUse, bits]
 }

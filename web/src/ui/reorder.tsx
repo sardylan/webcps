@@ -54,7 +54,7 @@ export function useReorder(onMove: Move) {
 }
 
 /** The buttons that move an item up and down; the focus moves with it. `list` tells apart two lists of a page. */
-export function useMoveButtons(count: number, onMove: Move, list = '') {
+export function useMoveButtons(count: number, onMove: Move, list = '', canMove: (from: number, to: number) => boolean = () => true) {
   const focus = useRef<string | null>(null)
 
   useEffect(() => {
@@ -77,7 +77,7 @@ export function useMoveButtons(count: number, onMove: Move, list = '') {
       <button
         type="button"
         id={`up-${list}${index}`}
-        disabled={index === 0}
+        disabled={index === 0 || !canMove(index, index - 1)}
         title={tr('move.up', { item })}
         aria-label={tr('move.up', { item })}
         onClick={() => step(index, -1)}
@@ -87,7 +87,7 @@ export function useMoveButtons(count: number, onMove: Move, list = '') {
       <button
         type="button"
         id={`down-${list}${index}`}
-        disabled={index === count - 1}
+        disabled={index === count - 1 || !canMove(index, index + 1)}
         title={tr('move.down', { item })}
         aria-label={tr('move.down', { item })}
         onClick={() => step(index, 1)}

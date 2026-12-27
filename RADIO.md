@@ -11,7 +11,10 @@ The transfers of the Yaesu radios were checked on a real radio, reading and writ
 Chrome, Edge, Opera or Firefox on a computer; files work in any modern browser.
 
 Only the fields whose meaning is known are edited; every other byte is kept as read. A channel
-switched off keeps its data and comes back unchanged when switched on again.
+switched off keeps its data and comes back unchanged when switched on again; one that is removed does not.
+
+Every table of items has the same controls: add, remove, checkboxes for several items at once, moving with buttons or
+by dragging, revert all changes and delete all ([`doc/guidelines/radio.md`](doc/guidelines/radio.md)).
 
 ## Yaesu FTM-100D
 
@@ -43,7 +46,8 @@ data, so the image is not a complete SD-card backup. Writing leaves that data as
 **What can be edited**
 
 - The 900 memories, the 50 PMS pairs, the 99 skip-search memories and the 12 home channels, with
-  the digital mode of each (analog, DN, VW, AMS).
+  the digital mode of each (analog, DN, VW, AMS). All but the home channels can be moved and removed; the banks and
+  the priority channel follow a memory that is moved.
 - Names, also of banks, and the opening message have up to 6 characters, all the radio shows; a
   longer one already stored is kept until it is changed.
 - The digital callsign, the opening message, the password, the 10 DTMF memories, the names of the 24
@@ -86,14 +90,13 @@ This radio is in **beta**: it is not stable yet. Keep a copy of the memory read 
 
 - *Radio info*: name and DMR ID of the radio; model, firmware and serial number are shown.
 - *Settings*: radio, buttons, APRS, DMR, other and menu settings.
-- *Contacts*: name, DMR ID, type and order of the existing ones. Channels and RX groups follow a contact that is
-  moved.
-- *RX groups & lists*: name and members of RX groups and scan lists, and new ones.
-- *Zones & channels*: zones and channels can be added, removed, renamed and moved, by dragging them or with
-  buttons. Scan lists, GPS and APRS keep referring to the same channels. A zone has at least one channel, and
+- *Contacts*: up to 2,000, with name, DMR ID and type. Channels and RX groups follow a contact that is moved, and
+  lose one that is removed.
+- *RX groups & lists*: RX groups and scan lists, with their members. Channels follow a list that is moved.
+- *Zones & channels*: zones, and the channels of each. Scan lists, GPS and APRS keep referring to the same channels. A zone has at least one channel, and
   the radio holds 4,000; its specifications give 16 zones of 250 channels, and the page warns past them.
 
-**Not there yet:** adding or removing contacts, removing lists, moving a channel to another zone, and
+**Not there yet:** moving a channel to another zone, and
 the encryption keys. A few settings are left out because how the radio stores them is not certain:
 the tone of the analog APRS, the two roaming prompts and the "scan running" menu entry.
 
@@ -108,7 +111,8 @@ in the middle, the radio may not answer the next request: wait a few seconds and
 Writing replaces the whole memory with the one in the page, so read the radio first and save its `.bin` file, to
 be able to go back. After writing, the radio restarts by itself: wait about
 30 seconds before reading it again. Writing the memory and reading it back was checked on a real radio, with a contact
-renamed. **Still to be checked on a radio:** writing zones and channels added, removed or moved.
+renamed. **Still to be checked on a radio:** writing zones, channels, contacts and lists
+added, removed or moved.
 
 **The list of all radio IDs**
 
@@ -144,11 +148,8 @@ Writing to this radio is **not available yet**: the page reads it, and keeps the
 
 - The 4,000 channels: name, frequencies, analog or digital, power, bandwidth, CTCSS and DCS, squelch, talk group,
   receive group, radio ID, color code, time slot, scan list, and when to transmit.
-- The 250 zones, 250 scan lists and 250 receive groups: add, remove, rename, and put their members in order.
-- *Clear all…*, after a confirmation, removes all channels, also from the zones and scan lists, or all zones or
-  talk groups. One empty zone, or one new talk group that every digital channel then uses, is left.
-- The 10,000 talk groups and the 250 radio IDs: add, remove and change them. The radio IDs can also be put in another
-  order; each channel keeps the one it uses.
+- The 250 zones, 250 scan lists and 250 receive groups, with their members.
+- The 10,000 talk groups and the 250 radio IDs.
 - About 300 settings: startup, display, sound and melodies, buttons, DMR, GPS, Bluetooth, repeaters, signalling, alarm,
   and both kinds of APRS, with its frequencies, texts and 8 fixed positions.
 - The two lines of the startup text, the startup password, and the 100 quick messages.
@@ -158,8 +159,17 @@ Writing to this radio is **not available yet**: the page reads it, and keeps the
 - DTMF, 2-tone and 5-tone codes, and the 128 analog contacts.
 
 The list of channels shows the ones that hold something and the next free place: switch it on to add a channel. A
-channel in a zone, in a scan list or used by the digital APRS cannot be switched off, and what a channel uses cannot be
-removed: take it out of there first. A setting that names a removed zone takes the first one instead.
+channel in a zone, in a scan list, or used by the digital APRS or an alarm cannot be switched off.
+
+**Order and removal**
+
+All these items can be added, removed and put in another order, one or several at a time. What refers to a moved item
+follows it, the two VFOs included. What refers to a removed one takes the first one left (radio ID, talk group, zone of
+a setting) or none; a channel whose encryption key is removed transmits without encryption, and the page says so
+before removing. One zone, one talk group and one radio ID always stay.
+
+The AES and ARC4 keys cannot be moved, because the other radios find a key by its number. The hot keys, the analog quick
+calls and the 5-tone codes of this radio are fixed places: they are only changed and put back.
 
 Not shown: the date format, because the descriptions of this radio do not agree on where it is stored. A separate color
 code for transmitting, which some firmware has, the frequency correction and the tone of a 2-tone decoder are kept as

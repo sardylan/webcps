@@ -77,7 +77,8 @@
     "writeRefused": "La radio non ha accettato i dati a {{sent, number}} di {{total, number}} byte. Il suo contenuto può essere incompleto: scrivi di nuovo.",
     "writeChecksum": "La radio ha ricevuto i dati danneggiati (checksum errato). Scrivi di nuovo.",
     "notAccepted": "La radio non ha accettato la richiesta di scrittura. Non è stato scritto nulla.",
-    "damagedList": "La lista è arrivata danneggiata: i suoi ID non sono in ordine. Controlla il cavo e leggi di nuovo."
+    "damagedList": "La lista è arrivata danneggiata: i suoi ID non sono in ordine. Controlla il cavo e leggi di nuovo.",
+    "noZoneName": "una zona deve avere un nome"
   },
   "tab": {
     "info": "Info radio",
@@ -385,8 +386,10 @@
     "nameOf": "Nome del contatto {{number}}",
     "dmrIdOf": "ID DMR del contatto {{number}}",
     "typeOf": "Tipo del contatto {{number}}",
-    "order": "Ordine",
-    "drag": "Trascina per spostare questo contatto"
+    "add": "Aggiungi contatto",
+    "clearText": "Tutti i contatti vengono eliminati, anche dai gruppi RX e dai canali. La radio ha bisogno di almeno un contatto, quindi ne resta uno nuovo.",
+    "removeText_one": "Viene rimosso anche dai gruppi RX, e i canali che lo chiamano restano senza contatto.",
+    "removeText_other": "Vengono rimossi anche dai gruppi RX, e i canali che li chiamano restano senza contatto."
   },
   "contactType": {
     "group": "Gruppo",
@@ -394,14 +397,22 @@
     "all": "Tutti"
   },
   "lists": {
-    "list": "Lista",
-    "add": "Nuova lista",
-    "members": "Membri: {{count}} di {{max}}",
+    "add": "Aggiungi lista",
+    "members": "{{name}}: {{count}} membri di {{max}}",
     "talkBack": "Rispondi durante la scansione",
     "txMode": "Trasmetti su",
     "txChannel": "Canale scelto",
     "rxGroups": "Gruppi RX",
-    "scanLists": "Liste di scansione"
+    "scanLists": "Liste di scansione",
+    "show": "Mostra i membri di {{name}}",
+    "nameOf": "Nome della lista {{number}}",
+    "memberCount": "Membri",
+    "available": "Si possono aggiungere (scegline uno o più)",
+    "addMembers": "Aggiungi scelti",
+    "clearText": "Tutte le liste di questo tipo vengono eliminate, e i canali che ne usano una restano senza.",
+    "clearMembersText": "Questa lista resta senza membri.",
+    "removeText_one": "I canali che la usano restano senza lista.",
+    "removeText_other": "I canali che le usano restano senza lista."
   },
   "scanTx": {
     "current": "Canale corrente",
@@ -423,27 +434,21 @@
     "other": "Messaggi rapidi"
   },
   "zones": {
-    "zones": "Zone",
     "name": "Nome della zona",
-    "left": "← Sposta",
-    "leftTitle": "Sposta questa zona prima della precedente",
-    "right": "Sposta →",
-    "rightTitle": "Sposta questa zona dopo la successiva",
     "add": "Aggiungi zona",
-    "removeZone": "Rimuovi zona…",
-    "remove": "Rimuovi",
-    "removeTitle": "Rimuovere la zona {{zone}}?",
-    "removeText_one": "Viene rimosso anche il suo {{count}} canale, anche dalle liste di scansione.",
-    "removeText_other": "Vengono rimossi anche i suoi {{count}} canali, anche dalle liste di scansione.",
+    "removeText_one": "Viene rimosso anche {{count}} canale, anche dalle liste di scansione.",
+    "removeText_other": "Vengono rimossi anche {{count}} canali, anche dalle liste di scansione.",
     "addChannel": "Aggiungi canale",
-    "removeChannel": "Rimuovi {{channel}}",
-    "removeChannelTitle": "Rimuovere il canale {{channel}} {{name}}?",
-    "removeChannelText": "Viene rimosso anche dalle liste di scansione.",
-    "lastChannel": "Una zona ha bisogno di almeno un canale",
-    "revert": "Ripristina le zone caricate",
-    "revertTitle": "Ripristinare le zone e i canali?",
     "revertText": "Tornano tutti come erano stati caricati: ogni modifica a un canale va persa.",
     "usual": "Le specifiche della radio indicano al massimo {{zones}} zone di {{channels}} canali; il firmware più recente potrebbe accettarne di più, ma non è stato verificato.",
-    "total": "{{count}} di {{max}} canali nella radio"
+    "total": "{{count}} di {{max}} canali nella radio",
+    "nameOf": "Nome della zona {{number}}",
+    "show": "Mostra i canali di {{zone}}",
+    "channels": "Canali",
+    "channelsOf": "Canali di {{zone}}",
+    "clearText": "Tutte le zone e tutti i canali della radio vengono eliminati, anche dalle liste di scansione. La radio ha bisogno di almeno una zona con un canale, quindi ne resta una nuova.",
+    "clearChannelsText": "Tutti i canali di questa zona vengono eliminati, anche dalle liste di scansione. Una zona ha bisogno di almeno un canale, quindi ne resta uno nuovo.",
+    "removeChannelText_one": "Viene rimosso anche dalle liste di scansione.",
+    "removeChannelText_other": "Vengono rimossi anche dalle liste di scansione."
   }
 }

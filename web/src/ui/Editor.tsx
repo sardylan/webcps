@@ -4,11 +4,11 @@ import { brandPath } from '../devices'
 import { textOf, tr } from '../i18n'
 import { browserSerialSupport } from '../serial/support'
 import { BetaTag } from './BetaTag'
-import { ChannelTable } from './ChannelTable'
+import { ChannelList } from './ChannelList'
 import { ConfirmDialog } from './ConfirmDialog'
 import { downloadFile } from './download'
 import { OpenFileIcon, ReadRadioIcon, SaveFileIcon, WriteRadioIcon } from './icons'
-import { enabledCount, filterChannels } from './listing'
+import { enabledCount } from './listing'
 import type { ModelImage, PanelTab, RadioModel, SaveFormat } from './model'
 import { RadioDialog, type RadioDirection } from './RadioDialog'
 import { Rich } from './Rich'
@@ -52,7 +52,6 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
   const [settingsTyped, setSettingsTyped] = useState(false)
   const [pending, setPending] = useState<Pending | null>(null)
   /** The question before every channel is taken out. */
-  const [clearing, setClearing] = useState(false)
   /** True once the user confirmed leaving, so that the browser does not ask again. */
   const leaving = useRef(false)
   const serial = useMemo(() => browserSerialSupport(), [])
@@ -125,11 +124,6 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
       window.removeEventListener('pageshow', back)
     }
   }, [unsaved])
-
-  const shown = useMemo(
-    () => filterChannels(channels, { ...settings, tab }, model.tabOf, model.slotLabel, changed),
-    [channels, settings, tab, model, changed],
-  )
 
   /** Does something that loses the unsaved changes, once the user confirms when there are any. */
   const discarding = (go: () => void) => (unsaved ? setPending({ leaving: false, go }) : go())
@@ -371,44 +365,17 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
               )}
             </div>
           ) : (
-            <>
-              <div className="toolbar">
-                <label>
-                  {t('editor.show')}
-                  <select value={settings.show} onChange={(e) => onSettings({ show: e.target.value as Settings['show'] })}>
-                    <option value="enabled">{t('editor.showEnabled')}</option>
-                    <option value="all">{t('editor.showAll')}</option>
-                  </select>
-                </label>
-                <label className="grow">
-                  {t('editor.search')}
-                  <input
-                    type="search"
-                    value={settings.search}
-                    placeholder={t('editor.searchHint', { example: model.slotLabel(11) })}
-                    onChange={(e) => onSettings({ search: e.target.value })}
-                  />
-                </label>
-                {model.clearChannels && (
-                  <button type="button" disabled={!channels.some((c) => c.used || c.rxHz > 0)} onClick={() => setClearing(true)}>
-                    {t('clear.button')}
-                  </button>
-                )}
-              </div>
-
-              <div id="channel-list" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-                <ChannelTable
-                  rows={shown}
-                  changed={changed}
-                  slotLabel={model.slotLabel}
-                  onEdit={setEditing}
-                  onToggle={(slot, enabled) => setImage((current) => current && model.setEnabled(current, slot, enabled))}
-                />
-                <p className="count-line">
-                  {t('editor.shown', { count: shown.length, tab: textOf(tabs.find((group) => group.id === tab)?.label ?? '') })}
-                </p>
-              </div>
-            </>
+            <ChannelList
+              model={model}
+              image={image}
+              loaded={loaded}
+              channels={channels}
+              changed={changed}
+              settings={{ ...settings, tab }}
+              onSettings={onSettings}
+              onImage={setImage}
+              onEdit={setEditing}
+            />
           )}
         </main>
       )}
@@ -465,21 +432,6 @@ export function Editor<I extends ModelImage>({ model, settings, onSettings }: Pr
           }}
           onClose={() => setRadio(null)}
         />
-      )}
-
-      {clearing && image && model.clearChannels && (
-        <ConfirmDialog
-          title={t('clear.channels')}
-          confirm={t('clear.confirm')}
-          cancel={t('channel.cancel')}
-          onConfirm={() => {
-            setClearing(false)
-            setImage(model.clearChannels?.clear(image) ?? image)
-          }}
-          onCancel={() => setClearing(false)}
-        >
-          <p>{tr(model.clearChannels.text)}</p>
-        </ConfirmDialog>
       )}
 
       {pending && (

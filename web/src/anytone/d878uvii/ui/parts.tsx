@@ -4,6 +4,7 @@ import { tr } from '../../../i18n'
 import type { SerialSupport } from '../../../serial/support'
 import type { SettingsPanelProps } from '../../../ui/model'
 import { Rich } from '../../../ui/Rich'
+import { GROUP_ITEMS, ROAMING_ZONE_ITEMS, SCAN_ITEMS, ZONE_ITEMS } from '../codec/arrange'
 import { RADIO_ID_KIND, TALK_GROUP_KIND } from '../codec/entries'
 import type { D878Image } from '../codec/image'
 import { GROUP_KIND, ROAMING_KIND, SCAN_KIND, ZONE_KIND } from '../codec/members'
@@ -27,18 +28,18 @@ export const Signalling = (props: PanelProps) => <Rows {...props} tables={SIGNAL
 export const AprsFilters = (props: PanelProps) => <RowsPanel {...props} table={APRS_FILTERS} />
 export const FmStations = (props: PanelProps) => <RowsPanel {...props} table={FM_STATIONS} />
 
-export const Zones = (props: PanelProps) => <ListsPanel {...props} kind={ZONE_KIND} />
+export const Zones = (props: PanelProps) => <ListsPanel {...props} kind={ZONE_KIND} lists={ZONE_ITEMS} />
 /** Each is reverted on its own. */
 export const Lists = (props: PanelProps) => (
   <>
-    <ListsPanel {...props} kind={GROUP_KIND} title={'anytone/d878uvii:lists.rxGroups'} />
-    <ListsPanel {...props} kind={SCAN_KIND} title={'anytone/d878uvii:lists.scanLists'} />
+    <ListsPanel {...props} kind={GROUP_KIND} lists={GROUP_ITEMS} title={'anytone/d878uvii:lists.rxGroups'} />
+    <ListsPanel {...props} kind={SCAN_KIND} lists={SCAN_ITEMS} title={'anytone/d878uvii:lists.scanLists'} />
   </>
 )
 export const Roaming = (props: PanelProps) => (
   <>
     <RoamingChannels {...props} />
-    <ListsPanel {...props} kind={ROAMING_KIND} title={'anytone/d878uvii:roaming.zones'} />
+    <ListsPanel {...props} kind={ROAMING_KIND} lists={ROAMING_ZONE_ITEMS} title={'anytone/d878uvii:roaming.zones'} />
     <Rows {...props} tables={ROAMING_TABLES} />
   </>
 )

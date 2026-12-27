@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { readChannel, setChannelUsed } from '../codec/channel'
-import { addEntry, clearTalkGroups, RADIO_ID_KIND, readEntries, readEntry, removeEntry, TALK_GROUP_KIND, writeEntry } from '../codec/entries'
+import { removeItems, TALK_GROUP_ITEMS, ZONE_ITEMS } from '../codec/arrange'
+import { readEntries, readEntry, TALK_GROUP_KIND, writeEntry } from '../codec/entries'
 import { bytesAt, patchImage, type D878Image } from '../codec/image'
-import { clearZones, GROUP_KIND, readMembers, SCAN_KIND, writeMembers, ZONE_KIND } from '../codec/members'
-import { orderRadioIds } from '../codec/radioIdOrder'
-import { dropLost } from '../codec/references'
+import { GROUP_KIND, readMembers, SCAN_KIND, writeMembers, ZONE_KIND } from '../codec/members'
 import { sampleBytes } from '../codec/sample.test-helper'
 import { readNames, ZONES } from '../codec/tables'
 import { d878uvii } from './model'
@@ -45,53 +44,47 @@ describe('the AT-D878UVII Plus in the editor', () => {
     expect(readMembers(zones?.restore(off, image) ?? off, ZONE_KIND, 0)).toEqual([0, 1])
   })
 
-  it('moves the radio IDs with the channels that use them, and puts them back', () => {
-    const ids = d878uvii.panels[0]
-    const three = [1, 2].reduce((next, place) => addEntry(next, RADIO_ID_KIND, place, `ID ${place}`), image)
-    const list = (next: D878Image) => readEntries(next, RADIO_ID_KIND).map((e) => e.name)
-    const next = orderRadioIds(orderRadioIds(three, [1, 2, 0]), [1, 0, 2])
-    expect(list(next)).toEqual(['ID 2', 'ID 1', 'N0CALL'])
-    expect(readChannel(next, 1).radioId).toBe(2)
-    // Its ID is the same one, so the channel did not change, and going back to it as loaded keeps the ID.
-    expect([0, 1, 200].map((slot) => d878uvii.isChanged(image, next, slot))).toEqual([false, false, false])
-    expect(readChannel(d878uvii.restoreChannel(next, image, 1), 1).radioId).toBe(2)
-    expect(same(ids?.restore(next, image) ?? next)).toBe(true)
-    // With a free place in between, the places in use stay the same.
-    const gap = orderRadioIds(removeEntry(three, RADIO_ID_KIND, 1), [2, 0])
-    expect(readEntries(gap, RADIO_ID_KIND).map((e) => [e.place, e.name])).toEqual([[0, 'ID 2'], [2, 'N0CALL']])
-    expect(readChannel(gap, 1).radioId).toBe(2)
-    expect(() => orderRadioIds(three, [0, 1])).toThrow(RangeError)
+  it('puts everything back, tab by tab, after everything was deleted', () => {
+    let next = d878uvii.arrange?.remove(image, [0, 1, 200]) ?? image
+    for (const kind of [ZONE_ITEMS, TALK_GROUP_ITEMS]) next = removeItems(next, kind, kind.used(next), 'New 1')
+    expect(d878uvii.setEnabled(image, 0, false)).toBe(image)
+    // What others refer to goes first.
+    next = d878uvii.panels.find((p) => p.id === 'contacts')?.restore(next, image) ?? next
+    next = d878uvii.arrange?.restore(next, image, [0, 1, 200]) ?? next
+    // The settings name a zone, and the zones are the last tab: once they are back the settings can be put back too.
+    for (const { restore } of [...d878uvii.panels, ...d878uvii.panels]) next = restore(next, image)
+    // Only a VFO is left with the first talk group.
+    expect(next.bytes.reduce((n, byte, i) => n + (byte === image.bytes[i] ? 0 : 1), 0)).toBe(1)
+    expect(next.origins).toBeUndefined()
   })
 
   it('clears all channels, with what lists them, and nothing else', () => {
     // A VFO is kept: it follows the last channel.
     const vfo = patchImage(setChannelUsed(image, 2, true), [[0xfc0800, [1, 2, 3]]])
-    const next = d878uvii.clearChannels?.clear(setChannelUsed(vfo, 2, false)) ?? image
+    const next = d878uvii.arrange?.remove(setChannelUsed(vfo, 2, false), [0, 1, 2, 200]) ?? image
     expect(d878uvii.channels(next).map((c) => [c.slot, c.used])).toEqual([[0, false]])
     expect([0, 1].map((zone) => readMembers(next, ZONE_KIND, zone))).toEqual([[], []])
     expect(readMembers(next, SCAN_KIND, 0)).toEqual([])
     expect([0, 1, 200].every((slot) => d878uvii.isChanged(image, next, slot))).toBe(true)
     expect([...bytesAt(next, 0xfc0800, 3)]).toEqual([1, 2, 3])
-    // The channel of the startup too.
-    expect(changedTabs(next)).toEqual(['settings', 'lists', 'zones'])
+    // What named them is not a change of its own, until they are back.
+    expect(changedTabs(next)).toEqual([])
+    expect(changedTabs(d878uvii.arrange?.restore(next, image, [0, 1, 2, 200]) ?? next)).toEqual(['settings', 'lists', 'zones'])
   })
 
   it('clears all zones but an empty one, and puts them back', () => {
-    const next = clearZones(image, 'New 1')
+    const next = removeItems(image, ZONE_ITEMS, [0, 1], 'New 1')
     expect([...readNames(next, ZONES)]).toEqual([[0, 'New 1']])
     expect(readMembers(next, ZONE_KIND, 0)).toEqual([])
     // The channel selected in the second zone is forgotten too.
     expect([...bytesAt(next, 0x2500300, 4)]).toEqual([0, 0, 0, 0])
-    // The settings held the channel of the startup.
-    expect(changedTabs(next)).toEqual(['settings', 'zones'])
+    expect(changedTabs(next)).toEqual(['zones'])
     const zones = d878uvii.panels.at(-1)?.restore(next, image) ?? next
     expect(same(d878uvii.panels[1]?.restore(zones, image) ?? zones)).toBe(true)
   })
 
   it('clears all talk groups but a new one, which the digital channels then use', () => {
-    const cleared = clearTalkGroups(image, 'New 1')
-    expect(same(d878uvii.panels[2]?.restore(cleared, image) ?? cleared)).toBe(true)
-    const next = dropLost(cleared)
+    const next = removeItems(image, TALK_GROUP_ITEMS, [0, 1, 2], 'New 1')
     expect(readEntries(next, TALK_GROUP_KIND)).toEqual([{ place: 0, name: 'New 1', dmrId: 1, typeCode: 1 }])
     // The order and the list by ID hold only the new one.
     expect([...bytesAt(next, 0x2600000, 20)]).toEqual([...new Array<number>(16).fill(0), 255, 255, 255, 255])

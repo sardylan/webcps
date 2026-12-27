@@ -1,20 +1,30 @@
 import { formatMhz, parseMhzFrom } from '../../../codec/frequency'
 import { tr } from '../../../i18n'
+import { useItems } from '../../../ui/items'
 import type { SettingsPanelProps } from '../../../ui/model'
-import { areasChanged, copyAreas, type D878Image } from '../codec/image'
+import { ROAMING_CHANNEL_ITEMS } from '../codec/arrange'
+import type { D878Image } from '../codec/image'
 import { nameCharacter, NAME_LENGTH } from '../codec/name'
-import { dropLost, referredTo } from '../codec/references'
-import { ANY_COLOR_CODE, ANY_SLOT, readRoamingChannels, ROAMING_CHANNEL_AREAS, writeRoamingChannel, type RoamingChannel } from '../codec/roaming'
-import { addAt, freePlace, removeAt, ROAMING_CHANNELS } from '../codec/tables'
-import { TextField } from './TextField'
+import { ANY_COLOR_CODE, ANY_SLOT, readRoamingChannels, writeRoamingChannel, type RoamingChannel } from '../codec/roaming'
+import { addAt, freePlace, ROAMING_CHANNELS } from '../codec/tables'
+import { TextField } from '../../../ui/TextField'
+import { arranged } from './arranging'
 
 const shiftCharacter = (c: string): string | null => (c === ',' ? '.' : /^[\d.+-]$/.test(c) ? c : null)
 
 /** The channels that the roaming tries, each on a line. */
 export function RoamingChannels({ image, loaded, onSave, onTyped }: SettingsPanelProps<D878Image>) {
   const channels = readRoamingChannels(image)
-  const referred = referredTo(image, ROAMING_CHANNELS)
   const free = freePlace(image, ROAMING_CHANNELS)
+  const items = useItems({
+    ...arranged({ image, loaded, kind: ROAMING_CHANNEL_ITEMS, places: channels.map((channel) => channel.place), onSave }),
+    label: (i) => channels[i]?.name ?? '',
+    add: {
+      label: tr('anytone/d878uvii:entries.add'),
+      typed: free !== null && free > (channels.at(-1)?.place ?? -1),
+      onAdd: free === null ? null : () => onSave(addAt(image, ROAMING_CHANNELS, free, tr('anytone/d878uvii:entries.newName', { number: free + 1 }))),
+    },
+  })
 
   const frequency = (channel: RoamingChannel, key: 'rxHz' | 'txHz', label: string) => (
     <TextField
@@ -56,26 +66,12 @@ export function RoamingChannels({ image, loaded, onSave, onTyped }: SettingsPane
     <div className="settings-panel">
       <h2>{tr('anytone/d878uvii:roaming.channels')}</h2>
       <p className="hint">{tr('anytone/d878uvii:roaming.about')}</p>
-      <div className="toolbar">
-        <button
-          type="button"
-          disabled={free === null}
-          onClick={() => {
-            if (free !== null) onSave(addAt(image, ROAMING_CHANNELS, free, tr('anytone/d878uvii:entries.newName', { number: free + 1 })))
-          }}
-        >
-          {tr('anytone/d878uvii:entries.add')}
-        </button>
-        {areasChanged(loaded, image, ROAMING_CHANNEL_AREAS) && (
-          <button type="button" onClick={() => onSave(dropLost(copyAreas(image, loaded, ROAMING_CHANNEL_AREAS)))}>
-            {tr('channel.revert')}
-          </button>
-        )}
-      </div>
+      {items.bar}
       <div className="wide">
         <table className="channels">
           <thead>
             <tr>
+              {items.heading}
               <th scope="col">{tr('anytone/d878uvii:entries.number')}</th>
               <th scope="col">{tr('channel.name')}</th>
               <th scope="col">{tr('channel.rx')}</th>
@@ -86,12 +82,12 @@ export function RoamingChannels({ image, loaded, onSave, onTyped }: SettingsPane
             </tr>
           </thead>
           <tbody>
-            {channels.map((channel) => {
+            {channels.map((channel, i) => {
               const number = channel.place + 1
               const of = (what: string) => `${what}, ${number}`
-              const kept = referred.has(channel.place)
               return (
-                <tr key={channel.place}>
+                <tr key={channel.place} {...items.row(i)}>
+                  {items.pick(i)}
                   <th scope="row">{number}</th>
                   <td>
                     <TextField
@@ -109,15 +105,7 @@ export function RoamingChannels({ image, loaded, onSave, onTyped }: SettingsPane
                   <td>{code(channel, 'colorCode', of(tr('anytone/d878uvii:channel.colorCode')), colorCodes)}</td>
                   <td>{code(channel, 'slotCode', of(tr('anytone/d878uvii:channel.timeSlot')), slots)}</td>
                   <td>
-                    <button
-                      type="button"
-                      disabled={kept}
-                      title={kept ? tr('anytone/d878uvii:roaming.inUse') : tr('anytone/d878uvii:entries.remove', { name: channel.name })}
-                      aria-label={tr('anytone/d878uvii:entries.remove', { name: channel.name })}
-                      onClick={() => onSave(removeAt(image, ROAMING_CHANNELS, channel.place))}
-                    >
-                      ×
-                    </button>
+                    {items.actions(i)}
                   </td>
                 </tr>
               )

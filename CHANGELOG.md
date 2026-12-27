@@ -9,8 +9,21 @@ What changes for the users of WebCPS, newest version first. Versions follow
 ### Added
 
 - AnyTone AT-D878UVII Plus, in beta: read the radio using its USB cable, save the memory as a .bin file and open it again, and change its channels, zones, talk groups, receive groups, scan lists, radio IDs, settings, melodies, APRS, quick messages, startup text and password, roaming, encryption keys, hot keys, signalling codes and FM radio stations. The saved file holds the encryption keys and the startup password: keep it private. Only what is in use is read, so it takes a few seconds. Writing to the radio is not available yet.
+- AnyTone AT-D878UVII Plus: its tables have the same controls as the ones of the other radios: add, remove, checkboxes, moving with buttons or by dragging, revert all changes and delete all. Whatever refers to a moved item, such as a zone, a channel or a setting, follows it. AES and ARC4 keys cannot be moved, because other radios find a key by its number.
 - AnyTone AT-D878UVII Plus: a page for the list of all radio IDs, to read it from the radio, search and change it, and export and import it as CSV. Writing is not available yet.
 - AnyTone AT-D878UVII Plus: a page for the startup image and the standby backgrounds, to read them from the radio, fit a picture to their size and export it as PNG. It was not checked with a picture of a real radio, and writing is not available yet.
+
+## [0.8.0] - 2026-12-27
+
+### Added
+
+- Every table of items (channels, zones, contacts, lists and their members) now has the same controls: add, remove, checkboxes to act on several items at once, moving with buttons or by dragging, revert all changes and delete all. The last two always ask for confirmation. The list of all radio IDs has them too, except moving, because the radio needs it sorted.
+- Yaesu FT-70D and FTM-100D: channels can be moved, removed, and switched on or off several at a time. On the FT-70D the memory banks and the priority channel follow the memories that are moved.
+- Radioddity GD-88: contacts can be added and removed, and RX groups and scan lists can be moved and removed. This was not tried on a real radio yet.
+
+### Changed
+
+- Radioddity GD-88: zones and lists are now shown as tables, with the channels or members of the chosen one below, and changes to contacts and lists are kept as soon as they are typed, without a Save button.
 
 ## [0.7.0] - 2026-12-26
 

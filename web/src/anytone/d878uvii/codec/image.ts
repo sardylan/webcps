@@ -10,8 +10,11 @@ import { fail, ok, type Result } from '../../../codec/result'
 export interface D878Image {
   fileName: string
   bytes: Uint8Array
-  /** The place each radio ID had when loaded, by place; missing while none was moved (radioIdOrder.ts). */
-  radioIdOrigins?: readonly number[]
+  /**
+   * For each table with items moved or removed, by its id: the place that the item now in each place had when
+   * loaded, or -1 for a new one (arrange.ts).
+   */
+  origins?: Readonly<Record<string, readonly number[]>>
 }
 
 /** Names this format, and its version in the last character. */

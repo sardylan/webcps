@@ -5,6 +5,7 @@ import { formatMhz, parseMhz } from '../../../codec/frequency'
 import { fail, message, ok, type Label, type Result } from '../../../codec/result'
 import { decimal, decodeText, printable } from '../../../codec/settings'
 import { byteAt, bytesAt, numberBytes, patchImage, readNumber, type Area, type D878Image, type Patch } from './image'
+import type { Bits } from './tables'
 
 export interface TextCell {
   label: Label
@@ -34,8 +35,9 @@ export interface RowTable {
   /** Missing when the rows are always the same. A new key is made of the random bytes. */
   add?: (image: D878Image, place: number, random: Uint8Array) => D878Image
   remove?: (image: D878Image, place: number) => D878Image
-  /** The rows that something refers to, which are not removed. */
-  kept?: (image: D878Image) => ReadonlySet<number>
+  /** Where a row is stored, with its bits, to move it; missing when the order is not free. */
+  parts?: (place: number) => Area[]
+  bits?: readonly Bits[]
 }
 
 export const column = (name: string): Label => message(`anytone/d878uvii:column.${name}`)

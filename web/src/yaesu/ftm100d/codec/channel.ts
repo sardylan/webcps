@@ -2,7 +2,8 @@
 // Only the bits whose meaning is known are written; every other bit keeps the value read.
 
 import type { Duplex } from '../../../codec/duplex'
-import { decodeName, encodeName, NAME_LENGTH } from './charset'
+import { checkOrder } from '../../../codec/order'
+import { decodeName, encodeName, NAME_LENGTH, NAME_PAD } from './charset'
 import { checkFrequency, decodeFrequency, encodeFrequency } from './frequency'
 import { patchImage, type RadioImage } from './image'
 import { fail, message, ok, type Message, type Result } from '../../../codec/result'
@@ -309,3 +310,44 @@ export const isChanged = (a: RadioImage, b: RadioImage, slot: number): boolean =
   const same = (x: Uint8Array, y: Uint8Array): boolean => x.every((v, i) => v === y[i])
   return !(same(recordOf(a, slot), recordOf(b, slot)) && same(nameFieldOf(a, slot), nameFieldOf(b, slot)))
 }
+
+/** A slot never programmed: 144.000 MHz, FM, not in use; it has no name. */
+const EMPTY_RECORD = Uint8Array.of(0x01, 0x00, 0x01, 0x44, 0x00, 0x04, 0x00, 0x00, 0x00, 0x0c, 0x00, 0x0f, 0x00, 0x0c, 0x00, 0x00)
+
+/** True for a slot not in use that holds no name and nothing else than one never programmed. */
+export const isEmpty = (channel: Channel): boolean =>
+  channel.name === '' && channel.nameExact && channel.record.every((byte, i) => byte === EMPTY_RECORD[i])
+
+/** Memories and PMS memories do not trade places. */
+export const groupOf = (slot: number): string => {
+  const { bank, pms } = slotId(slot)
+  return `${bank}${pms ? ' PMS' : ''}`
+}
+
+/**
+ * Puts in each of `slots` the channel that is in the same place of `from`: the same slots, in another order. No
+ * setting known here refers to a memory by its number.
+ */
+export const orderChannels = (image: RadioImage, slots: readonly number[], from: readonly number[]): RadioImage => {
+  checkOrder(slots, from)
+  return patchImage(
+    image,
+    slots.flatMap((slot, i) => [
+      { offset: recordOffset(image, slot), bytes: recordOf(image, from[i] ?? slot).slice() },
+      { offset: nameOffset(image, slot), bytes: nameFieldOf(image, from[i] ?? slot).slice() },
+    ]),
+  )
+}
+
+/** Leaves the slots as ones never programmed. */
+export const removeChannels = (image: RadioImage, slots: readonly number[]): RadioImage =>
+  patchImage(
+    image,
+    slots.flatMap((slot) => [
+      { offset: recordOffset(image, slot), bytes: EMPTY_RECORD },
+      { offset: nameOffset(image, slot), bytes: new Uint8Array(NAME_LENGTH).fill(NAME_PAD) },
+    ]),
+  )
+
+export const restoreChannels = (image: RadioImage, source: RadioImage, slots: readonly number[]): RadioImage =>
+  slots.filter((slot) => isChanged(source, image, slot)).reduce((next, slot) => restoreChannel(next, source, slot), image)

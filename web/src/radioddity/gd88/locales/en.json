@@ -77,7 +77,8 @@
     "writeRefused": "The radio did not accept the data at {{sent, number}} of {{total, number}} bytes. What it holds may be incomplete: write again.",
     "writeChecksum": "The radio received the data damaged (wrong checksum). Write again.",
     "notAccepted": "The radio did not accept the request to write. Nothing was written.",
-    "damagedList": "The list arrived damaged: its IDs are not in order. Check the cable and read again."
+    "damagedList": "The list arrived damaged: its IDs are not in order. Check the cable and read again.",
+    "noZoneName": "a zone needs a name"
   },
   "tab": {
     "info": "Radio info",
@@ -385,8 +386,10 @@
     "nameOf": "Name of contact {{number}}",
     "dmrIdOf": "DMR ID of contact {{number}}",
     "typeOf": "Type of contact {{number}}",
-    "order": "Order",
-    "drag": "Drag to move this contact"
+    "add": "Add contact",
+    "clearText": "Every contact is deleted, also from the RX groups and the channels. The radio needs at least one contact, so a new one is left.",
+    "removeText_one": "It is removed from the RX groups too, and the channels that call it are left with no contact.",
+    "removeText_other": "They are removed from the RX groups too, and the channels that call them are left with no contact."
   },
   "contactType": {
     "group": "Group",
@@ -394,14 +397,22 @@
     "all": "All call"
   },
   "lists": {
-    "list": "List",
-    "add": "New list",
-    "members": "Members: {{count}} of {{max}}",
+    "add": "Add list",
+    "members": "{{name}}: {{count}} of {{max}} members",
     "talkBack": "Talk back",
     "txMode": "Transmit on",
     "txChannel": "Chosen channel",
     "rxGroups": "RX groups",
-    "scanLists": "Scan lists"
+    "scanLists": "Scan lists",
+    "show": "Show the members of {{name}}",
+    "nameOf": "Name of list {{number}}",
+    "memberCount": "Members",
+    "available": "Can be added (choose one or more)",
+    "addMembers": "Add chosen",
+    "clearText": "Every list of this kind is deleted, and the channels that use one are left with none.",
+    "clearMembersText": "This list is left with no members.",
+    "removeText_one": "The channels that use it are left with no list.",
+    "removeText_other": "The channels that use them are left with no list."
   },
   "scanTx": {
     "current": "Current channel",
@@ -423,27 +434,21 @@
     "other": "Quick messages"
   },
   "zones": {
-    "zones": "Zones",
     "name": "Zone name",
-    "left": "← Move",
-    "leftTitle": "Move this zone before the previous one",
-    "right": "Move →",
-    "rightTitle": "Move this zone after the next one",
     "add": "Add zone",
-    "removeZone": "Remove zone…",
-    "remove": "Remove",
-    "removeTitle": "Remove the zone {{zone}}?",
-    "removeText_one": "Its {{count}} channel is removed too, also from the scan lists.",
-    "removeText_other": "Its {{count}} channels are removed too, also from the scan lists.",
+    "removeText_one": "{{count}} channel is removed too, also from the scan lists.",
+    "removeText_other": "{{count}} channels are removed too, also from the scan lists.",
     "addChannel": "Add channel",
-    "removeChannel": "Remove {{channel}}",
-    "removeChannelTitle": "Remove the channel {{channel}} {{name}}?",
-    "removeChannelText": "It is removed from the scan lists too.",
-    "lastChannel": "A zone needs at least one channel",
-    "revert": "Revert zones to loaded",
-    "revertTitle": "Revert the zones and channels?",
     "revertText": "All of them go back to how they were loaded: every change to a channel is lost.",
     "usual": "The radio's specifications give at most {{zones}} zones of {{channels}} channels; later firmware may take more, but this was not checked.",
-    "total": "{{count}} of {{max}} channels in the radio"
+    "total": "{{count}} of {{max}} channels in the radio",
+    "nameOf": "Name of zone {{number}}",
+    "show": "Show the channels of {{zone}}",
+    "channels": "Channels",
+    "channelsOf": "Channels of {{zone}}",
+    "clearText": "Every zone and every channel of the radio is deleted, also from the scan lists. The radio needs at least one zone with a channel, so a new one of each is left.",
+    "clearChannelsText": "Every channel of this zone is deleted, also from the scan lists. A zone needs at least one channel, so a new one is left.",
+    "removeChannelText_one": "It is removed from the scan lists too.",
+    "removeChannelText_other": "They are removed from the scan lists too."
   }
 }

@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { fieldOf, readForm, saveForm, writeField } from '../../../codec/settings'
 import type { Result } from '../../../codec/result'
+import { removeItems, rowItems, TALK_GROUP_ITEMS } from './arrange'
 import { readChannel, writeChannel } from './channel'
 import { channelSettings } from './channelSettings'
 import { AREAS, bytesAt, loadImage, offsetOf, patchImage, type Area, type D878Image } from './image'
 import { BLANK, pixelsOf, readPicture, withPixels } from './pictures'
-import { dropLost, referredTo } from './references'
 import type { Cell, RowTable, TextCell } from './rows'
 import * as tables from './rowTables'
 import { sampleBytes } from './sample.test-helper'
 import { settingsOf, SETTINGS_PARTS, textsOf } from './settings'
-import { CHANNELS, removeAt, TALK_GROUPS } from './tables'
+import { CHANNELS } from './tables'
 import { FIRST_AREAS } from './used'
 
 const must = <T>(result: Result<T>): T => {
@@ -101,14 +101,13 @@ describe('the encryption keys', () => {
     expect(at(next, 0x24c8000)).toEqual([0b11])
   })
 
-  it('are not removed while a channel uses them', () => {
+  it('are taken from the channels that use them when removed', () => {
     const more = { menu: channelSettings(image, 1, false, true), texts: [] }
     const bytes = saveForm(image.bytes, more, { ...readForm(image.bytes, more), aesKey: '2', basicKey: '2', extendedType: '1' }).bytes
     const next = { ...image, bytes }
     expect([at(next, 0x800062), at(next, 0x80007a), at(next, 0x80007b)]).toEqual([[2], [2], [0b100000]])
-    expect(tables.AES_KEYS.kept?.(next).has(1)).toBe(true)
-    expect(tables.BASIC_KEYS.kept?.(next).has(1)).toBe(true)
-    expect(tables.ARC4_KEYS.kept?.(next).has(0)).toBe(false)
+    const without = removeItems(removeItems(next, rowItems(tables.AES_KEYS), [1]), rowItems(tables.BASIC_KEYS), [1])
+    expect([at(without, 0x800062), at(without, 0x80007a)]).toEqual([[0], [0]])
   })
 })
 
@@ -137,17 +136,15 @@ describe('the other settings of a channel', () => {
 })
 
 describe('the tables that refer to others', () => {
-  it('tell the talk group of a hot key, which then stays, or is forgotten', () => {
+  it('forget the talk group of a hot key when it is removed', () => {
     expect(values(tables.HOT_KEYS, 1)).toEqual([0, 0, 1, 0, '3', ''])
     expect(values(tables.HOT_KEYS, 0)).toEqual([1, 1, 0, 0xff, '', ''])
-    expect(referredTo(image, TALK_GROUPS).has(2)).toBe(true)
-    expect(at(dropLost(removeAt(image, TALK_GROUPS, 2)), 0x25c0534, 4)).toEqual([255, 255, 255, 255])
-    expect(same(dropLost(image), image)).toBe(true)
+    expect(at(removeItems(image, TALK_GROUP_ITEMS, [2]), 0x25c0534, 4)).toEqual([255, 255, 255, 255])
   })
 
-  it('keep an offset that the settings use', () => {
+  it('offer the offsets to the settings, which lose a removed one', () => {
     expect(tables.offsetOptions(image)).toEqual([[0, '1 - 0.6000 MHz'], [1, '2 - 5.0000 MHz']])
-    expect([0, 1].map((place) => tables.REPEATER_OFFSETS.kept?.(image).has(place))).toEqual([false, true])
+    expect([at(image, 0x2501422), at(removeItems(image, rowItems(tables.REPEATER_OFFSETS), [1]), 0x2501422)]).toEqual([[1], [255]])
     expect(at(must(write(tables.REPEATER_OFFSETS, 0, 0, '1.6')), 0x24c2000, 4)).toEqual([0, 0x71, 0x02, 0])
     expect(write(tables.REPEATER_OFFSETS, 0, 0, '0').ok).toBe(false)
   })

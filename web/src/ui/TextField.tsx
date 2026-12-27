@@ -1,22 +1,21 @@
 import { useEffect, useState } from 'react'
-import type { Message, Result } from '../../../codec/result'
-import { textOf } from '../../../i18n'
-import { filteredInput, fitText } from '../../../ui/fields'
-import type { D878Image } from '../codec/image'
+import type { Message, Result } from '../codec/result'
+import { textOf } from '../i18n'
+import { filteredInput, fitText } from './fields'
 
-interface Props {
+interface Props<I> {
   label: string
   value: string
   character: (c: string) => string | null
   max: number
   numeric?: boolean
-  write: (text: string) => Result<D878Image>
-  onSave: (image: D878Image) => void
+  write: (text: string) => Result<I>
+  onSave: (image: I) => void
   onTyped: (typed: boolean) => void
 }
 
 /** A text stored when the field is left, or with Enter; one that is not valid stays, with what is wrong. */
-export function TextField({ label, value, character, max, numeric = false, write, onSave, onTyped }: Props) {
+export function TextField<I>({ label, value, character, max, numeric = false, write, onSave, onTyped }: Props<I>) {
   /** What is typed and not stored yet, or null. */
   const [typed, setTyped] = useState<string | null>(null)
   const [error, setError] = useState<Message | null>(null)

@@ -333,19 +333,6 @@ table.channels {
   color: var(--muted);
 }
 
-.tabs.sub button {
-  padding: 0.35rem 0.8rem;
-  font-size: 0.9rem;
-}
-
-.tabs.sub [data-drop='before'] {
-  box-shadow: -3px 0 0 var(--accent);
-}
-
-.tabs.sub [data-drop='after'] {
-  box-shadow: 3px 0 0 var(--accent);
-}
-
 .channels [draggable] {
   cursor: grab;
 }
@@ -836,7 +823,7 @@ dialog.editor.aprs {
   max-width: 100%;
 }
 
-.settings-panel h2 {
+.settings-panel h2:not(dialog h2) {
   margin: 1.5rem 0 0.75rem;
   padding-bottom: 0.25rem;
   font-size: 1.2rem;
@@ -856,15 +843,38 @@ dialog.editor.aprs {
   background: var(--bg);
 }
 
-.settings-panel .members {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-  gap: 0.25rem 1rem;
+.channels .pick {
+  width: 1%;
+  padding-right: 0;
+}
+
+.channels .pick [draggable] {
+  margin-right: 0.5rem;
+  color: var(--muted);
+}
+
+.channels tr.chosen {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.items-bar {
+  align-items: center;
+}
+
+.items-bar .picked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding-left: 0.75rem;
+  border-left: 1px solid var(--border);
+}
+
+/* A list of lists, with the items of the chosen one below. */
+.item-list {
   max-height: 24rem;
-  overflow-y: auto;
-  margin: 1rem 0;
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  overflow: auto;
+  margin-bottom: 1rem;
 }
 
 .site-tools {

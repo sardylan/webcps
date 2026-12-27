@@ -31,6 +31,9 @@ export const FIRST_AREAS: readonly Area[] = [
   [0x25c0000, 0xb30],
   [0x25c0c00, 0xff0],
   [0x25c1c00, 0x20],
+  // The two VFOs, as channels: they refer to talk groups, IDs, lists and keys too.
+  [0xfc0800, 0x80],
+  [0xfc2800, 0x80],
   [0x2900000, 0x180],
   [0x2940000, 0xc00],
 ]

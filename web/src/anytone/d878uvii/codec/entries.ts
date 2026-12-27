@@ -3,7 +3,7 @@
 import { MAX_DMR_ID } from '../../../codec/radioIds'
 import { fail, message, ok, type Result } from '../../../codec/result'
 import { bcdBytes, byteAt, bytesAt, numberBytes, patchImage, readBcd, readNumber, type Area, type D878Image } from './image'
-import { addAt, RADIO_IDS, readName, recordOf, removeAll, removeAt, rename, TALK_GROUPS, usedPlaces, type Table } from './tables'
+import { addAt, RADIO_IDS, readName, recordOf, rename, TALK_GROUPS, usedPlaces, type Table } from './tables'
 
 export interface EntryKind {
   table: Table
@@ -55,8 +55,8 @@ export const readEntry = (image: D878Image, { table, idOffset }: EntryKind, plac
 export const readEntries = (image: D878Image, kind: EntryKind): Entry[] =>
   usedPlaces(image, kind.table).map((place) => readEntry(image, kind, place))
 
-/** Makes the two lists of the talk groups again, after one was added, removed, or has another ID. */
-const listTalkGroups = (image: D878Image): D878Image => {
+/** Makes the two lists of the talk groups again, after one was added, moved, removed, or has another ID. */
+export const listTalkGroups = (image: D878Image): D878Image => {
   const entries = readEntries(image, TALK_GROUP_KIND)
   const used = new Set(entries.map((e) => e.place))
   // The order of the radio is kept, and new ones go last.
@@ -111,12 +111,3 @@ export const addEntry = (image: D878Image, { table, idOffset }: EntryKind, place
   const next = patchImage(addAt(image, table, place, name), [[table.record(place) + idOffset, bcdBytes(1)]])
   return table === TALK_GROUPS ? listTalkGroups(next) : next
 }
-
-/** Removes an entry that nothing refers to (references.ts). */
-export const removeEntry = (image: D878Image, { table }: EntryKind, place: number): D878Image => {
-  const next = removeAt(image, table, place)
-  return table === TALK_GROUPS ? listTalkGroups(next) : next
-}
-
-/** Takes out every talk group, and leaves a new one: digital channels need one to refer to. */
-export const clearTalkGroups = (image: D878Image, name: string): D878Image => addEntry(removeAll(image, TALK_GROUPS), TALK_GROUP_KIND, 0, name)

@@ -84,9 +84,8 @@
     "colorCode": "Color code",
     "timeSlot": "Time slot",
     "shiftHint": "Or a shift from RX in MHz: -0.6 or +7.6.",
-    "zones": "In the zones: {{zones}}. A channel in a zone, in a scan list or used by the digital APRS cannot be switched off.",
-    "kept": "A separate TX color code, the frequency correction and the tone of a 2-tone decoder are kept as they were read.",
-    "clearText": "All channels are removed, including the ones switched off, and taken out of the zones and scan lists. The radio does not change. To get them back, open the file or read the radio again: your other unsaved changes are then lost."
+    "zones": "In the zones: {{zones}}. A channel in a zone or a scan list, or used by the digital APRS or an alarm, cannot be switched off.",
+    "kept": "A separate TX color code, the frequency correction and the tone of a 2-tone decoder are kept as they were read."
   },
   "entries": {
     "number": "Number",
@@ -97,33 +96,23 @@
     "typeOf": "Type of number {{number}}",
     "add": "Add",
     "newName": "New {{number}}",
-    "remove": "Remove {{name}}",
-    "inUse": "In use, or the only one: it cannot be removed",
     "searchHint": "name or DMR ID",
-    "shown": "{{shown}} shown, {{total}} of {{max}} in the radio",
-    "drag": "Drag to move this radio ID",
-    "clearTitle": "Clear all talk groups?",
-    "clearText": "All talk groups are removed, and taken out of the receive groups. One new talk group is left, with DMR ID 1, and every digital channel then uses it. The radio does not change. Revert to loaded puts the talk groups back, but not the ones the channels and receive groups used: for those, open the file or read the radio again."
+    "shown": "{{shown}} shown, {{total}} of {{max}} in the radio"
   },
   "lists": {
-    "list": "List",
     "add": "Add list",
-    "newName": "New {{number}}",
-    "remove": "Remove list…",
-    "removeTitle": "Remove {{name}}?",
-    "removeText": "What it lists stays in the radio's memory.",
-    "removeConfirm": "Remove",
-    "members": "Members: {{count}} of {{max}}",
-    "removeMember": "Take out {{name}}",
+    "members": "{{name}}: {{count}} of {{max}} members",
     "available": "Not in this list",
     "pickHint": "Choose more than one with Shift, or with Ctrl (Cmd on a Mac).",
     "addMembers_one": "Add {{count}} to the list",
     "addMembers_other": "Add {{count}} to the list",
     "rxGroups": "Receive groups",
     "scanLists": "Scan lists",
-    "clearZones": "Clear all zones?",
-    "clearZonesText": "All zones are removed, and one empty zone is left. The channels stay, and the radio does not change. Revert to loaded puts the zones back as they were loaded.",
-    "hidden": "Hidden on the radio"
+    "hidden": "Hidden on the radio",
+    "memberCount": "Members",
+    "show": "Show the members of {{name}}",
+    "position": "Position",
+    "clearMembersText": "The list is left empty. What it lists stays in the radio."
   },
   "scan": {
     "priority": "Priority channels",
@@ -185,14 +174,12 @@
   "messages": {
     "about": "Texts ready to be sent, of up to {{max}} characters, without accents.",
     "text": "Text",
-    "textOf": "Text of message {{number}}",
-    "remove": "Remove message {{number}}"
+    "textOf": "Text of message {{number}}"
   },
   "roaming": {
     "channels": "Roaming channels",
     "zones": "Roaming zones",
-    "about": "The repeaters that the radio tries in turn. They are separate from the channels of the zones. A TX frequency can be typed as a shift from RX, such as -0.6.",
-    "inUse": "In a roaming zone: take it out of there first"
+    "about": "The repeaters that the radio tries in turn. They are separate from the channels of the zones. A TX frequency can be typed as a shift from RX, such as -0.6."
   },
   "part": {
     "startup": "Startup",
@@ -719,8 +706,7 @@
     "functionKey": "Function + {{key}}",
     "ownCode": "Own code",
     "atStart": "Sent at the start",
-    "atEnd": "Sent at the end",
-    "remove": "Remove {{number}}"
+    "atEnd": "Sent at the end"
   },
   "column": {
     "keyId": "Key ID",
@@ -777,8 +763,8 @@
   },
   "rowsAbout": {
     "basicKeys": "Four hexadecimal digits each. Anyone who can open the saved .bin file can read every key on this page: keep it private. Many countries forbid encryption on amateur frequencies.",
-    "aesKeys": "32 or 64 hexadecimal digits. A new key is random: put the same one, with the same number, in the other radios. Used when the setting “Encryption used” is AES and ARC4.",
-    "arc4Keys": "10 hexadecimal digits. A new key is random too.",
+    "aesKeys": "32 or 64 hexadecimal digits. A new key is random: put the same one, with the same number, in the other radios. The radios find a key by its number, so a key cannot be moved. Used when the setting “Encryption used” is AES and ARC4.",
+    "arc4Keys": "10 hexadecimal digits. A new key is random too, and cannot be moved.",
     "hotKeys": "What a key does: it opens a menu entry, or makes a call. The number is the one of the talk group, or of the analog quick call below.",
     "statusMessages": "Texts of up to 32 characters that a hot key can send.",
     "quickCalls": "The code to send, by its number in the Signalling tab.",
@@ -846,5 +832,26 @@
     "background1": "Standby background 1",
     "background2": "Standby background 2",
     "none": "The radio holds no picture of its own here."
+  },
+  "gone": {
+    "channels": "Removed channels are also taken out of the zones and the scan lists. A digital APRS that used one takes the current channel, and an alarm the first channel left.",
+    "zones": "The channels of a removed zone stay in the radio. A setting that names the zone takes the first one left, or none.",
+    "scanLists": "The channels that use a removed scan list are left without one.",
+    "rxGroups": "The channels that use a removed receive group are left without one.",
+    "talkGroups": "Removed talk groups are also taken out of the receive groups and the hot keys, and the channels that call them take the first one left.",
+    "radioIds": "The channels that use a removed ID take the first one left.",
+    "roamingChannels": "Removed channels are also taken out of the roaming zones.",
+    "roamingZones": "The setting that names a removed zone takes the first one left, and the positions that choose it are left with none.",
+    "messages": "The hot keys that send a removed message are left with none.",
+    "statusMessages": "The hot keys that send a removed message are left with none.",
+    "basicKeys": "The channels that use a removed key are left without it: they then transmit without encryption.",
+    "aesKeys": "The channels that use a removed key are left without it: they then transmit without encryption.",
+    "arc4Keys": "The channels that use a removed key are left without it: they then transmit without encryption.",
+    "offsets": "The settings that use a removed shift are switched off.",
+    "dtmfCodes": "The channels, the quick calls and the alarm that send a removed code are left with no signalling.",
+    "twoToneCodes": "The channels, the quick calls and the alarm that send a removed code are left with no signalling.",
+    "fiveToneCodes": "The channels, the quick calls and the alarm that send a removed code are left with no signalling.",
+    "oneLeft": "{{text}} The radio needs at least one, so a new one is left.",
+    "nothing": "Nothing else in the radio refers to them."
   }
 }

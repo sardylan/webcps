@@ -1,10 +1,11 @@
 // The quick messages: 100 texts at fixed places, a byte for each telling whether it is in use, and a chain that
-// gives their order. Other settings refer to a message by its place, so none ever moves.
+// gives their order. Hot keys refer to a message by its place.
 
 import { decodeText, printable } from '../../../codec/settings'
 import { fail, message, ok, type Result } from '../../../codec/result'
 import { byteAt, bytesAt, inBanks, patchImage, type Area, type D878Image } from './image'
 
+export const MESSAGES_ID = 'messages'
 export const MESSAGE_COUNT = 100
 /** The most characters that every known description of this memory agrees on. */
 export const MESSAGE_LENGTH = 99
@@ -27,7 +28,7 @@ export const usedMessages = (image: D878Image): number[] => {
 export const readMessage = (image: D878Image, place: number): string => decodeText(bytesAt(image, messageAt(place), FIELD))
 
 /** Makes the chain again: one item for each message, naming itself and the next one. */
-const listed = (image: D878Image): D878Image => {
+export const listMessages = (image: D878Image): D878Image => {
   const used = usedMessages(image)
   const order = new Uint8Array(ORDER[1]).fill(0xff)
   used.forEach((place, i) => order.set([used[i + 1] ?? END, place], i * 16 + 2))
@@ -50,7 +51,7 @@ export const writeMessage = (image: D878Image, place: number, text: string): Res
           : fail('error.nameCharacter')
 
 export const addMessage = (image: D878Image, place: number, text: string): D878Image =>
-  listed(patchImage(store(image, place, text), [[IN_USE[0] + place, [0]]]))
+  listMessages(patchImage(store(image, place, text), [[IN_USE[0] + place, [0]]]))
 
-export const removeMessage = (image: D878Image, place: number): D878Image =>
-  listed(patchImage(image, [[messageAt(place), new Uint8Array(FIELD).fill(0xff)], [IN_USE[0] + place, [0xff]]]))
+/** Everything of a message: its text, and the byte that tells whether it is in use. */
+export const messageParts = (place: number): Area[] => [[messageAt(place), STEP], [IN_USE[0] + place, 1]]

@@ -1,46 +1,45 @@
 import { printable } from '../../../codec/settings'
 import { tr } from '../../../i18n'
+import { useItems } from '../../../ui/items'
 import type { SettingsPanelProps } from '../../../ui/model'
+import { MESSAGE_ITEMS } from '../codec/arrange'
 import type { D878Image } from '../codec/image'
-import { addMessage, MESSAGE_COUNT, MESSAGE_LENGTH, readMessage, removeMessage, usedMessages, writeMessage } from '../codec/messages'
-import { TextField } from './TextField'
+import { addMessage, MESSAGE_COUNT, MESSAGE_LENGTH, readMessage, usedMessages, writeMessage } from '../codec/messages'
+import { TextField } from '../../../ui/TextField'
+import { arranged } from './arranging'
 
 /** The quick messages in use, each on a line. */
-export function MessagesPanel({ image, changed, onSave, onTyped, onRevert }: SettingsPanelProps<D878Image>) {
+export function MessagesPanel({ image, loaded, onSave, onTyped }: SettingsPanelProps<D878Image>) {
   const used = usedMessages(image)
   const free = Array.from({ length: MESSAGE_COUNT }, (_, place) => place).find((place) => !used.includes(place))
+  const items = useItems({
+    ...arranged({ image, loaded, kind: MESSAGE_ITEMS, places: used, onSave }),
+    label: (i) => String((used[i] ?? 0) + 1),
+    add: {
+      label: tr('anytone/d878uvii:entries.add'),
+      typed: free !== undefined && free > (used.at(-1) ?? -1),
+      onAdd: free === undefined ? null : () => onSave(addMessage(image, free, tr('anytone/d878uvii:entries.newName', { number: free + 1 }))),
+    },
+  })
   return (
     <div className="settings-panel">
-      <div className="toolbar">
-        <button
-          type="button"
-          disabled={free === undefined}
-          onClick={() => {
-            if (free !== undefined) onSave(addMessage(image, free, tr('anytone/d878uvii:entries.newName', { number: free + 1 })))
-          }}
-        >
-          {tr('anytone/d878uvii:entries.add')}
-        </button>
-        {changed && (
-          <button type="button" onClick={onRevert}>
-            {tr('channel.revert')}
-          </button>
-        )}
-      </div>
+      {items.bar}
       <p className="hint">{tr('anytone/d878uvii:messages.about', { max: MESSAGE_LENGTH })}</p>
       <table className="channels messages">
         <thead>
           <tr>
+            {items.heading}
             <th scope="col">{tr('anytone/d878uvii:entries.number')}</th>
             <th scope="col">{tr('anytone/d878uvii:messages.text')}</th>
             <th scope="col">{tr('channels.actions')}</th>
           </tr>
         </thead>
         <tbody>
-          {used.map((place) => {
+          {used.map((place, i) => {
             const number = place + 1
             return (
-              <tr key={place}>
+              <tr key={place} {...items.row(i)}>
+                {items.pick(i)}
                 <th scope="row">{number}</th>
                 <td>
                   <TextField
@@ -54,14 +53,7 @@ export function MessagesPanel({ image, changed, onSave, onTyped, onRevert }: Set
                   />
                 </td>
                 <td>
-                  <button
-                    type="button"
-                    title={tr('anytone/d878uvii:messages.remove', { number })}
-                    aria-label={tr('anytone/d878uvii:messages.remove', { number })}
-                    onClick={() => onSave(removeMessage(image, place))}
-                  >
-                    ×
-                  </button>
+                  {items.actions(i)}
                 </td>
               </tr>
             )

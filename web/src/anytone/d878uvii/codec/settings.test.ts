@@ -1,15 +1,14 @@
+import { CHANNEL_ITEMS, MESSAGE_ITEMS, removeItems, ROAMING_CHANNEL_ITEMS, ROAMING_ZONE_ITEMS, ZONE_ITEMS } from './arrange'
 import { describe, expect, it } from 'vitest'
 import { readForm, saveForm, type SettingsForm } from '../../../codec/settings'
 import type { Result } from '../../../codec/result'
-import { setChannelUsed } from './channel'
 import { bytesAt, FILE_LENGTH, loadImage, offsetOf, patchImage, type D878Image } from './image'
 import { readMembers, ROAMING_KIND, writeMembers, ZONE_KIND } from './members'
-import { addMessage, readMessage, removeMessage, usedMessages, writeMessage } from './messages'
-import { dropLost, referredTo } from './references'
+import { addMessage, readMessage, usedMessages, writeMessage } from './messages'
 import { readRoamingChannels, writeRoamingChannel } from './roaming'
 import { sampleBytes } from './sample.test-helper'
 import { MENU_SETTINGS, SETTINGS_AREAS, SETTINGS_PARTS, settingsOf, textsOf } from './settings'
-import { addAt, removeAt, ROAMING_CHANNELS, ROAMING_ZONES, ZONES } from './tables'
+import { addAt, ROAMING_CHANNELS } from './tables'
 
 const must = <T>(result: Result<T>): T => {
   if (!result.ok) throw new Error(result.error.key)
@@ -130,11 +129,9 @@ describe('the settings', () => {
 
   it('never name a zone or a channel that is no longer there', () => {
     const set = change({ priorityZoneA: '1', digital1Channel: '200' }).image
-    expect(referredTo(set, ROAMING_ZONES).size).toBe(0)
-    const next = dropLost(removeAt(removeAt(set, ZONES, 1), ROAMING_ZONES, 0))
+    const next = removeItems(removeItems(set, ZONE_ITEMS, [1]), ROAMING_ZONE_ITEMS, [0])
     expect(readForm(next.bytes, all)).toMatchObject({ zoneA: '0', zoneB: '0', bootZoneA: '0', priorityZoneA: '255', priorityZoneB: '255', roamingZone: '0' })
-    expect(readForm(dropLost(setChannelUsed(set, 200, false)).bytes, all).digital1Channel).toBe('4002')
-    expect(differences(image, dropLost(image))).toBe(0)
+    expect(readForm(removeItems(set, CHANNEL_ITEMS, [200]).bytes, all).digital1Channel).toBe('4002')
   })
 
   it('start on the same channel when its zone is put in another order', () => {
@@ -147,11 +144,11 @@ describe('the quick messages', () => {
   it('keep their places, and are in one chain', () => {
     expect(usedMessages(image).map((place) => readMessage(image, place))).toEqual(['On my way', 'QRX'])
     // The chain made here is the one written by hand in the sample.
-    expect(differences(removeMessage(addMessage(image, 5, 'x'), 5), image)).toBe(0)
+    expect(differences(removeItems(addMessage(image, 5, 'x'), MESSAGE_ITEMS, [5]), image)).toBe(0)
     const next = addMessage(image, 5, 'Hello')
     expect(usedMessages(next)).toEqual([0, 5, 8])
     expect([0, 1, 2, 3].map((i) => at(next, 0x1640002 + i * 16, 2))).toEqual([[5, 0], [8, 5], [255, 8], [255, 255]])
-    expect(at(removeMessage(removeMessage(image, 0), 8), 0x1640000, 32)).toEqual(new Array<number>(32).fill(255))
+    expect(at(removeItems(image, MESSAGE_ITEMS, [0, 8]), 0x1640000, 32)).toEqual(new Array<number>(32).fill(255))
   })
 
   it('refuse a text that is empty, too long or with accents', () => {
@@ -176,10 +173,9 @@ describe('the roaming', () => {
     expect(differences(image, must(writeRoamingChannel(image, first, {})))).toBe(0)
   })
 
-  it('keeps a channel while a zone holds it', () => {
-    expect(referredTo(image, ROAMING_CHANNELS)).toEqual(new Set([0, 1]))
+  it('adds a channel, and takes a removed one out of its zones', () => {
     const more = addAt(image, ROAMING_CHANNELS, 2, 'New 3')
     expect(readRoamingChannels(more)[2]).toEqual({ place: 2, name: 'New 3', rxHz: 145_500_000, txHz: 145_500_000, colorCode: 16, slotCode: 2 })
-    expect(readMembers(dropLost(removeAt(image, ROAMING_CHANNELS, 0)), ROAMING_KIND, 0)).toEqual([1])
+    expect(readMembers(removeItems(image, ROAMING_CHANNEL_ITEMS, [0]), ROAMING_KIND, 0)).toEqual([1])
   })
 })

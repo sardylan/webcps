@@ -2,12 +2,12 @@
 // numbered from 1 by their place, so each change writes them all again, and with them what refers to a
 // channel by its number: the scan lists, the GPS and the digital APRS.
 
-import { moved } from '../../../codec/moved'
-import { LIST_COUNT, readChannels } from './channel'
+import { isChanged, LIST_COUNT, readChannels } from './channel'
 import { byteAt, CHANNEL_COUNT, numberBytes, originOf, PAGE_SIZE, readNumber, RECORD_LENGTH, ZONE_COUNT, zoneChannels, zoneCount, zonesOffset, type Gd88Image } from './image'
-import { renumberContacts } from './contactOrder'
-import { channelNumber, CURRENT_CHANNEL, SCAN_LISTS } from './lists'
-import { encodeName } from './name'
+import { contactNumbers, renumberContacts } from './contactOrder'
+import { listPlaces, renumberLists } from './listOrder'
+import { channelNumber, CURRENT_CHANNEL, RX_GROUPS, SCAN_LISTS } from './lists'
+import { encodeName, freeName } from './name'
 import { DIGITAL_APRS, GPS_CHANNEL } from './settings'
 import { readZones } from './zone'
 
@@ -26,8 +26,12 @@ interface Entry {
 }
 interface Block {
   record: Uint8Array
+  /** As in `Gd88Image.zoneOrigins`. */
+  origin: number | null
   channels: Entry[]
 }
+
+const zoneOrigin = (image: Gd88Image, zone: number): number | null => (image.zoneOrigins ? (image.zoneOrigins[zone] ?? null) : zone)
 
 const blocksOf = (image: Gd88Image): Block[] =>
   Array.from({ length: zoneCount(image) }, (_, zone) => {
@@ -35,6 +39,7 @@ const blocksOf = (image: Gd88Image): Block[] =>
     const { offset, count } = zoneChannels(image, zone)
     return {
       record: image.bytes.slice(start, start + RECORD_LENGTH),
+      origin: zoneOrigin(image, zone),
       channels: Array.from({ length: count }, (__, index) => ({
         record: image.bytes.slice(offset + index * RECORD_LENGTH, offset + (index + 1) * RECORD_LENGTH),
         number: channelNumber(image, zone, index),
@@ -94,17 +99,12 @@ const arrange = (image: Gd88Image, blocks: readonly Block[]): Gd88Image => {
     })
   })
   renumber(bytes, numbers)
-  return { ...image, bytes, origins: blocks.map(({ channels }) => channels.map(({ origin }) => origin)) }
-}
-
-
-/** "Zone 3": the first number, from the next place on, that no other one has. */
-const freeName = (prefix: string, names: readonly string[]): string => {
-  let number = names.length + 1
-  while (names.includes(`${prefix} ${number}`)) {
-    number++
+  return {
+    ...image,
+    bytes,
+    origins: blocks.map(({ channels }) => channels.map(({ origin }) => origin)),
+    zoneOrigins: blocks.map(({ origin }) => origin),
   }
-  return `${prefix} ${number}`
 }
 
 /** Digital, 144 MHz, low power, receiving only. */
@@ -131,23 +131,32 @@ const checkRoom = (image: Gd88Image): void => {
   }
 }
 
+const newZone = (names: readonly string[]): Block => ({
+  record: named(new Uint8Array(RECORD_LENGTH), 3, freeName('Zone', names)),
+  origin: null,
+  channels: [{ record: named(newChannel(), 2, 'CH 1'), number: null, origin: null }],
+})
+
 /** Adds a zone after the others, with one channel. */
 export const addZone = (image: Gd88Image): Gd88Image => {
   checkRoom(image)
-  const name = freeName('Zone', readZones(image).map((zone) => zone.name))
-  const channel = { record: named(newChannel(), 2, 'CH 1'), number: null, origin: null }
-  return arrange(image, [...blocksOf(image), { record: named(new Uint8Array(RECORD_LENGTH), 3, name), channels: [channel] }])
+  return arrange(image, [...blocksOf(image), newZone(readZones(image).map((zone) => zone.name))])
 }
 
-/** Removes a zone and its channels; the last zone stays. */
-export const removeZone = (image: Gd88Image, zone: number): Gd88Image => {
-  if (zoneCount(image) <= 1) {
-    throw new RangeError('the last zone')
+/** What `order` picks, each at most once and at least one: the radio needs a zone, and a channel in each. */
+const chosen = <T>(items: readonly T[], order: readonly number[]): T[] => {
+  const picked = order.flatMap((i) => items.slice(i, i + 1))
+  if (order.length === 0 || picked.length !== order.length || new Set(order).size !== order.length) {
+    throw new RangeError('not items of the list, once each')
   }
-  return arrange(image, blocksOf(image).filter((_, i) => i !== zone))
+  return picked
 }
 
-export const moveZone = (image: Gd88Image, from: number, to: number): Gd88Image => arrange(image, moved(blocksOf(image), from, to))
+/** Leaves only the zones of `order`, given as their places now, in that order, with their channels. */
+export const arrangeZones = (image: Gd88Image, order: readonly number[]): Gd88Image => arrange(image, chosen(blocksOf(image), order))
+
+/** Removes every zone and channel, and leaves a new one of each. */
+export const clearZones = (image: Gd88Image): Gd88Image => arrange(image, [newZone([])])
 
 const editZone = (image: Gd88Image, zone: number, edit: (channels: Entry[]) => Entry[]): Gd88Image =>
   arrange(image, blocksOf(image).map((block, i) => (i === zone ? { ...block, channels: edit(block.channels) } : block)))
@@ -162,21 +171,17 @@ export const addChannel = (image: Gd88Image, zone: number): Gd88Image => {
   ])
 }
 
-/** Removes a channel; the last one of a zone stays. */
-export const removeChannel = (image: Gd88Image, zone: number, index: number): Gd88Image => {
-  if (zoneChannels(image, zone).count <= 1) {
-    throw new RangeError('the last channel of the zone')
-  }
-  return editZone(image, zone, (channels) => channels.filter((_, i) => i !== index))
-}
+/** Leaves only the channels of `order` in a zone, given as their places now, in that order. */
+export const arrangeChannels = (image: Gd88Image, zone: number, order: readonly number[]): Gd88Image =>
+  editZone(image, zone, (channels) => chosen(channels, order))
 
-export const moveChannel = (image: Gd88Image, zone: number, from: number, to: number): Gd88Image =>
-  editZone(image, zone, (channels) => moved(channels, from, to))
+/** Removes every channel of a zone, and leaves a new one. */
+export const clearChannels = (image: Gd88Image, zone: number): Gd88Image => editZone(image, zone, () => newZone([]).channels)
 
 const aligned = new WeakMap<Gd88Image, { loaded: Gd88Image; result: Gd88Image }>()
 
 /**
- * The loaded image, with everything in it referring to channels and contacts by the numbers they have in
+ * The loaded image, with everything in it referring to channels, contacts and lists by the numbers they have in
  * `image`: what to compare with and to restore from. It is asked for each channel, so the last one is kept.
  */
 export const renumbered = (loaded: Gd88Image, image: Gd88Image): Gd88Image => {
@@ -186,7 +191,12 @@ export const renumbered = (loaded: Gd88Image, image: Gd88Image): Gd88Image => {
   }
   let result = loaded
   if (image.contactOrigins) {
-    result = renumberContacts(result, new Map(image.contactOrigins.map((origin, i) => [origin, i + 1])))
+    result = renumberContacts(result, contactNumbers(loaded, image.contactOrigins))
+  }
+  for (const kind of [RX_GROUPS, SCAN_LISTS]) {
+    if (image[kind.origins]) {
+      result = renumberLists(result, kind, listPlaces(image, kind))
+    }
   }
   if (image.origins) {
     const numbers = new Map(
@@ -218,14 +228,32 @@ export const zonesChanged = (loaded: Gd88Image, image: Gd88Image): boolean => {
   )
 }
 
-/** Puts back every zone and channel as loaded. A scan list does not get back a channel that was removed. */
-export const restoreZones = (image: Gd88Image, loaded: Gd88Image): Gd88Image => {
+/** The zones as loaded, to put back in `image`: its channels keep what refers to them now. */
+const loadedBlocks = (image: Gd88Image, loaded: Gd88Image): Block[] => {
   const numbers = new Map(blocksOf(image).flatMap(({ channels }) => channels.map((c) => [c.origin, c.number] as const)))
-  return arrange(
-    image,
-    blocksOf(renumbered(loaded, image)).map((block) => ({
-      ...block,
-      channels: block.channels.map((c) => ({ ...c, number: numbers.get(c.origin) ?? null })),
-    })),
+  return blocksOf(renumbered(loaded, image)).map((block) => ({
+    ...block,
+    channels: block.channels.map((c) => ({ ...c, number: numbers.get(c.origin) ?? null })),
+  }))
+}
+
+/** Puts back every zone and channel as loaded. A scan list does not get back a channel that was removed. */
+export const restoreZones = (image: Gd88Image, loaded: Gd88Image): Gd88Image => arrange(image, loadedBlocks(image, loaded))
+
+/** True when the channels of a zone are not the loaded ones, or not in their order; a new zone has none to compare. */
+export const channelsChanged = (loaded: Gd88Image, image: Gd88Image, zone: number): boolean => {
+  const origin = zoneOrigin(image, zone)
+  const { count } = zoneChannels(image, zone)
+  const source = renumbered(loaded, image)
+  return (
+    origin !== null &&
+    (zoneChannels(loaded, origin).count !== count ||
+      Array.from({ length: count }, (_, i) => i).some((i) => originOf(image, zone, i) !== origin + i * 0x10000 || isChanged(source, image, zone, i)))
   )
+}
+
+/** Puts back the channels of a zone as loaded; the zone keeps its name and place. */
+export const restoreZoneChannels = (image: Gd88Image, loaded: Gd88Image, zone: number): Gd88Image => {
+  const source = loadedBlocks(image, loaded).find(({ origin }) => origin === zoneOrigin(image, zone))
+  return source ? editZone(image, zone, () => source.channels) : image
 }

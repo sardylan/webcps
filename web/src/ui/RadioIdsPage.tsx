@@ -5,6 +5,7 @@ import { browserSerialSupport } from '../serial/support'
 import { ConfirmDialog } from './ConfirmDialog'
 import { downloadFile } from './download'
 import { filteredInput, fitText } from './fields'
+import { useItems } from './items'
 import type { Device } from '../devices'
 import type { TransferOptions } from '../serial/port'
 import type { CableGuide, TextKey } from './model'
@@ -136,8 +137,10 @@ export function RadioIdsPage({ model }: { model: RadioIdsModel }) {
   const [list, setList] = useState<readonly RadioId[]>([])
   /** How the radio keeps the list: as it was read, or as it will be written. */
   const [kind, setKind] = useState<ListKind>('full')
-  /** The list has changes that are neither in a file nor in the radio. */
-  const [unsaved, setUnsaved] = useState(false)
+  /** The list as it was opened or read, and as it was last in a file or in the radio. */
+  const [loaded, setLoaded] = useState(list)
+  const [saved, setSaved] = useState(list)
+  const unsaved = list !== saved
   const [radio, setRadio] = useState<RadioDirection | null>(null)
   const serial = useMemo(() => browserSerialSupport(), [])
   const [typedSearch, setSearch] = useState('')
@@ -161,14 +164,14 @@ export function RadioIdsPage({ model }: { model: RadioIdsModel }) {
   }
   const change = (next: readonly RadioId[]) => {
     setList(next)
-    setUnsaved(true)
     setNotice(null)
   }
 
   /** Shows another list, from a file or from the radio. */
   const show = (next: readonly RadioId[], text: Message) => {
     setList(next)
-    setUnsaved(false)
+    setLoaded(next)
+    setSaved(next)
     clearFilter()
     setNotice({ error: false, text })
   }
@@ -190,7 +193,7 @@ export function RadioIdsPage({ model }: { model: RadioIdsModel }) {
   }
   const exportFile = () => {
     downloadFile(model.fileName, radioIdsFile(list))
-    setUnsaved(false)
+    setSaved(list)
   }
   /** Keeps or removes the entries found, once the user confirms. */
   const askBulk = (keeping: boolean) => {
@@ -199,13 +202,43 @@ export function RadioIdsPage({ model }: { model: RadioIdsModel }) {
     setAsked({
       title: tr(keeping ? 'ids.keepTitle' : 'ids.removeTitle', { count: found.length }),
       text: tr('ids.bulkText', { removed: list.length - next.length, left: next.length }),
-      confirm: tr(keeping ? 'ids.keep' : 'ids.remove'),
+      confirm: tr(keeping ? 'ids.keep' : 'items.remove'),
       go: () => {
         change(next)
         clearFilter()
       },
     })
   }
+
+  const rows = found.slice(current * PAGE, (current + 1) * PAGE)
+  // The radio needs the list sorted by ID, so its order is not free.
+  const items = useItems({
+    count: rows.length,
+    scope: [current, search, ...chosen, ...rows.map((entry) => entry.dmrId)].join(),
+    label: (i) => String(rows[i]?.dmrId ?? ''),
+    onRemove: (indexes) => {
+      const gone = new Set(indexes.map((i) => rows[i]))
+      change(list.filter((entry) => !gone.has(entry)))
+    },
+    add: { label: tr('ids.add'), onAdd: () => setEditing('new') },
+    clear: {
+      text: tr('ids.clearText'),
+      onClear:
+        list.length === 0
+          ? null
+          : () => {
+              change([])
+              clearFilter()
+            },
+    },
+    onRevert:
+      list === loaded
+        ? null
+        : () => {
+            change(loaded)
+            clearFilter()
+          },
+  })
 
   return (
     <PartPage
@@ -239,9 +272,6 @@ export function RadioIdsPage({ model }: { model: RadioIdsModel }) {
         )}
 
         <div className="toolbar">
-          <button type="button" onClick={() => setEditing('new')}>
-            {tr('ids.add')}
-          </button>
           <p className="count-line">
             {tr('ids.total', { count: list.length })}
             {unsaved && ` · ${tr('ids.unsaved')}`}
@@ -265,6 +295,7 @@ export function RadioIdsPage({ model }: { model: RadioIdsModel }) {
           <p className="hint note">{list.length > max ? tr('ids.tooMany', { max }) : tr('ids.newFirmware', { max: oldMax ?? max, more: max })}</p>
         )}
 
+        {items.bar}
         {list.length > 0 && (
           <>
             <div className="toolbar">
@@ -315,6 +346,7 @@ export function RadioIdsPage({ model }: { model: RadioIdsModel }) {
             <table className="channels">
               <thead>
                 <tr>
+                  {items.heading}
                   <th scope="col">{tr('ids.dmrId')}</th>
                   {TEXT_FIELDS.map((field) => (
                     <th key={field} scope="col">
@@ -325,8 +357,9 @@ export function RadioIdsPage({ model }: { model: RadioIdsModel }) {
                 </tr>
               </thead>
               <tbody>
-                {found.slice(current * PAGE, (current + 1) * PAGE).map((entry) => (
+                {rows.map((entry, i) => (
                   <tr key={entry.dmrId}>
+                    {items.pick(i)}
                     <th scope="row">
                       <button type="button" className="link" title={tr('ids.edit', { id: entry.dmrId })} onClick={() => setEditing(entry)}>
                         {entry.dmrId}
@@ -336,16 +369,7 @@ export function RadioIdsPage({ model }: { model: RadioIdsModel }) {
                       <td key={field}>{entry[field]}</td>
                     ))}
                     <td>
-                      <span className="row-actions">
-                        <button
-                          type="button"
-                          title={tr('ids.removeOne', { id: entry.dmrId })}
-                          aria-label={tr('ids.removeOne', { id: entry.dmrId })}
-                          onClick={() => change(list.filter((other) => other !== entry))}
-                        >
-                          ×
-                        </button>
-                      </span>
+                      {items.actions(i)}
                     </td>
                   </tr>
                 ))}
@@ -391,7 +415,7 @@ export function RadioIdsPage({ model }: { model: RadioIdsModel }) {
             write: (port, options) => writing.write(port, list, kind, options),
           }}
           onWritten={() => {
-            setUnsaved(false)
+            setSaved(list)
             setNotice({ error: false, text: message('ids.written') })
             setRadio(null)
           }}

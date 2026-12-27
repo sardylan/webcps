@@ -1,5 +1,5 @@
 // The tables of small records: encryption keys, hot keys, offsets of the repeaters, APRS filters, places of the GPS
-// roaming, FM stations and signalling. Others refer to a record by its place, so none ever moves.
+// roaming, FM stations and signalling.
 
 import { formatMhz } from '../../../codec/frequency'
 import { message, ok, type Label } from '../../../codec/result'
@@ -7,18 +7,19 @@ import { callsign } from '../../../codec/settings'
 import { bcdBytes, byteAt, bytesAt, numberBytes, patchImage, readBcd, readNumber, type Area, type D878Image } from './image'
 import { choice, code, column, decodeDigits, DTMF_DIGITS, HEX_DIGITS, hertz, hexBytes, key, megahertz, named, number, packed, text, type Cell, type RowTable, type TextCell } from './rows'
 import { degreesText, encodeDegrees, latitudeOrLongitude } from './position'
-import { CHANNELS, isUsed, readNames, ROAMING_ZONES, setUsed, TALK_GROUPS, usedPlaces, type Table } from './tables'
+import { isUsed, readNames, ROAMING_ZONES, setUsed, TALK_GROUPS, usedPlaces, type Bits } from './tables'
 
 const option = (name: string): Label => message(`anytone/d878uvii:option.${name}`)
 const OFF_ON = named(['OFF', 'ON'])
 const range = (count: number): number[] => Array.from({ length: count }, (_, place) => place)
 
-type Bits = Pick<Table, 'count' | 'inUse' | 'usedBit'>
 /** Records at a fixed distance, with a bit for each that tells whether it is in use; `empty` fills one not in use. */
 const inBits = (bits: Bits, record: Area, blank: (place: number, random: Uint8Array) => ArrayLike<number>, empty: 0 | 0xff) => {
   const [start, step] = record
   return {
     count: bits.count,
+    parts: (place: number): Area[] => [[start + place * step, step]],
+    bits: [bits],
     used: (image: D878Image) => usedPlaces(image, bits),
     add: (image: D878Image, place: number, random: Uint8Array) => setUsed(patchImage(image, [[start + place * step, blank(place, random)]]), bits, place, true),
     remove: (image: D878Image, place: number) => setUsed(patchImage(image, [[start + place * step, new Uint8Array(step).fill(empty)]]), bits, place, false),
@@ -29,6 +30,7 @@ const byContent = (count: number, record: Area, blank: ArrayLike<number>, empty:
   const [start, step] = record
   return {
     count,
+    parts: (place: number): Area[] => [[start + place * step, step]],
     used: (image: D878Image) => range(count).filter((place) => inUse(bytesAt(image, start + place * step, step))),
     add: (image: D878Image, place: number) => patchImage(image, [[start + place * step, blank]]),
     remove: (image: D878Image, place: number) => patchImage(image, [[start + place * step, new Uint8Array(step).fill(empty)]]),
@@ -37,8 +39,6 @@ const byContent = (count: number, record: Area, blank: ArrayLike<number>, empty:
 
 /** Where a channel tells its keys: the place of each plus 1, or 0 for none. */
 export const CHANNEL_KEYS = { basic: 0x3a, aes: 0x22, arc4: 0x3d } as const
-const keysOfChannels = (kind: keyof typeof CHANNEL_KEYS) => (image: D878Image): ReadonlySet<number> =>
-  new Set(usedPlaces(image, CHANNELS).map((place) => byteAt(bytesAt(image, CHANNELS.record(place) + CHANNEL_KEYS[kind], 1), 0) - 1))
 
 const BASIC_ID = (place: number): number => 0x24c1700 + place * 2
 const BASIC_KEY = (place: number): number => 0x24c1810 + place * 0x28
@@ -49,20 +49,23 @@ export const BASIC_KEYS: RowTable = {
   count: 32,
   used: (image) => range(32).filter((place) => isBasic(image, place)),
   cells: (image, place) => [key(image, 'keyId', BASIC_ID(place), 2, [4]), key(image, 'key', BASIC_KEY(place), 2, [4])],
+  // A key has an ID of its own, beside it, so its place is free.
+  parts: (place) => [[BASIC_ID(place), 2], [BASIC_KEY(place), 2]],
   // FFFF is a key not set.
   add: (image, place, random) => patchImage(image, [[BASIC_ID(place), [0, place + 1]], [BASIC_KEY(place), [byteAt(random, 0) & 0x7f, byteAt(random, 1)]]]),
   remove: (image, place) => patchImage(image, [[BASIC_ID(place), [0xff, 0xff]], [BASIC_KEY(place), [0xff, 0xff]]]),
-  kept: keysOfChannels('basic'),
 }
 
+// The number of an AES or ARC4 key is what the radios tell each other to find it, and is its place: moving a key would
+// make it another one for the other radios, so these two have no order to choose.
 const AES: Area = [0x24c4000, 0x40]
 export const AES_KEYS: RowTable = {
   id: 'aesKeys',
   areas: [[0x24c4000, 0x4000], [0x24c8000, 0x20]],
   // The first byte is the number of the key.
   ...inBits({ count: 255, inUse: 0x24c8000, usedBit: 1 }, AES, (place, random) => [place + 1, ...random.subarray(0, 32), 0, 64], 0),
+  parts: undefined,
   cells: (image, place) => [key(image, 'aesKey', AES[0] + place * AES[1] + 1, 32, [32, 64], AES[0] + place * AES[1] + 0x22)],
-  kept: keysOfChannels('aes'),
 }
 
 const ARC4: Area = [0x25c0c00, 0x10]
@@ -70,21 +73,22 @@ export const ARC4_KEYS: RowTable = {
   id: 'arc4Keys',
   areas: [[0x25c0c00, 0xff0], [0x25c1c00, 0x20]],
   ...inBits({ count: 255, inUse: 0x25c1c00, usedBit: 1 }, ARC4, (place, random) => [place + 1, ...random.subarray(0, 5)], 0),
+  parts: undefined,
   cells: (image, place) => [key(image, 'arc4Key', ARC4[0] + place * ARC4[1] + 1, 5, [10])],
-  kept: keysOfChannels('arc4'),
 }
 
 const NO_CONTACT = 0xffffffff
-const HOT_KEY: Area = [0x25c0500, 0x30]
+export const HOT_KEY_COUNT = 18
+export const hotKeyAt = (place: number): number => 0x25c0500 + place * 0x30
 const HOT_KEY_MENU = ['off', 'messages', 'newMessage', 'hotText', 'inbox', 'outbox', 'contacts', 'manualDial', 'callLog', 'dialedCalls', 'receivedCalls', 'missedCalls', 'zone', 'radioSettings', 'channelSettings']
 export const HOT_KEYS: RowTable = {
   id: 'hotKeys',
-  areas: [[0x25c0500, 18 * 0x30]],
-  count: 18,
-  used: () => range(18),
+  areas: [[hotKeyAt(0), HOT_KEY_COUNT * 0x30]],
+  count: HOT_KEY_COUNT,
+  used: () => range(HOT_KEY_COUNT),
   rowName: (place) => (place < 6 ? message('anytone/d878uvii:rows.hotKey', { number: place + 1 }) : message('anytone/d878uvii:rows.functionKey', { key: '0123456789*#'[place - 6] ?? '' })),
   cells: (image, place) => {
-    const at = HOT_KEY[0] + place * HOT_KEY[1]
+    const at = hotKeyAt(place)
     return [
       choice(image, 'does', at, named([option('call'), option('menu')])),
       choice(image, 'menuEntry', at + 1, named(HOT_KEY_MENU.map((name) => (name === 'off' ? 'OFF' : message(`anytone/d878uvii:hotKeyMenu.${name}`))))),
@@ -96,22 +100,15 @@ export const HOT_KEYS: RowTable = {
     ]
   },
 }
-/** The hot keys that call a talk group: where each tells it, and its place. */
-export const hotKeyContacts = (image: D878Image): { address: number; talkGroup: number }[] =>
-  range(18).flatMap((place) => {
-    const address = HOT_KEY[0] + place * HOT_KEY[1]
-    const [type, , callType, call] = bytesAt(image, address, 4)
-    const talkGroup = readNumber(bytesAt(image, address + 4, 4), 0, 4)
-    return type === 0 && callType === 1 && call !== 0xff && talkGroup !== NO_CONTACT ? [{ address: address + 4, talkGroup }] : []
-  })
 
 const SIGNALLING = named(['OFF', 'DTMF', '2-tone', '5-tone'])
+export const QUICK_CALLS_AT = 0x25c0000
 export const QUICK_CALLS: RowTable = {
   id: 'quickCalls',
-  areas: [[0x25c0000, 8]],
+  areas: [[QUICK_CALLS_AT, 8]],
   count: 4,
   used: () => range(4),
-  cells: (image, place) => [choice(image, 'signalling', 0x25c0000 + place * 2, SIGNALLING), number(image, 'codeNumber', 0x25c0001 + place * 2, 1, { min: 1, max: 128, none: 0xff, by: 1 })],
+  cells: (image, place) => [choice(image, 'signalling', QUICK_CALLS_AT + place * 2, SIGNALLING), number(image, 'codeNumber', QUICK_CALLS_AT + 1 + place * 2, 1, { min: 1, max: 128, none: 0xff, by: 1 })],
 }
 
 export const STATUS_MESSAGES: RowTable = {
@@ -131,7 +128,6 @@ export const REPEATER_OFFSETS: RowTable = {
   cells: (image, place) => [
     megahertz(image, 'offset', OFFSETS[0] + place * 4, offsetHz(image, place), (hz) => numberBytes(hz / 10, 4), (hz) => hz > 0 && hz < 100_000_000 && hz % 10 === 0, 'anytone/d878uvii:error.offset'),
   ],
-  kept: (image) => new Set(OFFSET_REFERENCES.map((address) => byteAt(bytesAt(image, address, 1), 0))),
 }
 const offsetHz = (image: D878Image, place: number): number => readNumber(bytesAt(image, OFFSETS[0] + place * 4, 4), 0, 4) * 10
 /** The offsets to choose from. */
@@ -181,14 +177,10 @@ export const GPS_ROAMING: RowTable = {
     ]
   },
 }
-/** The places that name a zone no longer there: none instead. */
-export const lostRoamingPlaces = (image: D878Image): [number, number[]][] =>
-  GPS_ROAMING.used(image).flatMap((place): [number, number[]][] => {
-    const address = PLACE[0] + place * PLACE[1] + 1
-    const zone = byteAt(bytesAt(image, address, 1), 0)
-    return zone === 0xff || isUsed(image, ROAMING_ZONES, zone) ? [] : [[address, [0xff]]]
-  })
+/** Where a place names its zone. */
+export const gpsZoneAt = (place: number): number => PLACE[0] + place * PLACE[1] + 1
 
+const FM_USED: Bits = { count: 100, inUse: 0x2480210, usedBit: 1 }
 const FM_SCANNED: Bits = { count: 100, inUse: 0x2480220, usedBit: 1 }
 /** BCD, in units of 100 Hz. */
 export const readFm = (field: Uint8Array): number => (readBcd(field, 0) ?? 0) * 100
@@ -197,9 +189,10 @@ export const isFm = (hz: number): boolean => hz >= 76_000_000 && hz <= 108_000_0
 export const FM_STATIONS: RowTable = {
   id: 'fmStations',
   areas: [[0x2480000, 400], [0x2480210, 0x20]],
-  ...inBits({ count: 100, inUse: 0x2480210, usedBit: 1 }, [0x2480000, 4], () => fmBytes(88_000_000), 0xff),
+  ...inBits(FM_USED, [0x2480000, 4], () => fmBytes(88_000_000), 0xff),
+  bits: [FM_USED, FM_SCANNED],
   remove: (image, place) =>
-    setUsed(setUsed(patchImage(image, [[0x2480000 + place * 4, [0xff, 0xff, 0xff, 0xff]]]), { count: 100, inUse: 0x2480210, usedBit: 1 }, place, false), FM_SCANNED, place, false),
+    setUsed(setUsed(patchImage(image, [[0x2480000 + place * 4, [0xff, 0xff, 0xff, 0xff]]]), FM_USED, place, false), FM_SCANNED, place, false),
   cells: (image, place) => [
     megahertz(image, 'frequency', 0x2480000 + place * 4, readFm(bytesAt(image, 0x2480000 + place * 4, 4)), fmBytes, isFm, 'anytone/d878uvii:error.fm'),
     { label: column('scanned'), value: isUsed(image, FM_SCANNED, place) ? 1 : 0, options: OFF_ON, write: (scanned: number) => setUsed(image, FM_SCANNED, place, scanned === 1) },
@@ -221,6 +214,8 @@ export const ANALOG_CONTACTS: RowTable = {
   areas: [CONTACT_ORDER, [CONTACT_IN_USE, 0x80], [0x2940000, 128 * 24]],
   count: 128,
   used: analogContacts,
+  // The places in use stay the same ones, so the list of them does too.
+  parts: (place) => [[CONTACT[0] + place * CONTACT[1], CONTACT[1]]],
   cells: (image, place) => {
     const at = CONTACT[0] + place * CONTACT[1]
     // The number has room for 14 digits, but only 10 are known to work.
@@ -236,14 +231,7 @@ export const DTMF_CODES: RowTable = {
   areas: [[0x2500500, 0x100]],
   ...byContent(16, [0x2500500, 16], [1, ...new Array<number>(15).fill(0xff)], 0xff, (record) => byteAt(record, 0) !== 0xff),
   cells: (image, place) => [code(image, 'code', dtmfAt(place), 16, DTMF_DIGITS)],
-  kept: (image) => new Set(channelCodes(image, 1, 0x1f)),
 }
-/** The codes that channels with this signalling use. */
-const channelCodes = (image: D878Image, signalling: number, at: number): number[] =>
-  usedPlaces(image, CHANNELS).flatMap((place) => {
-    const record = bytesAt(image, CHANNELS.record(place), CHANNELS.length)
-    return byteAt(record, 0x1a) >> 4 === signalling ? [byteAt(record, at)] : []
-  })
 
 /** The first tone 1000 Hz, the second one 1500 Hz. */
 const NEW_TONES = [0x10, 0x27, 0x98, 0x3a]
@@ -256,7 +244,6 @@ export const TWO_TONE_CODES: RowTable = {
     const at = 0x24c1100 + place * 16
     return [text(image, 'name', at + 8, 7), hertz(image, 'firstTone', at), hertz(image, 'secondTone', at + 2)]
   },
-  kept: (image) => new Set(channelCodes(image, 2, 0x1d)),
 }
 export const TWO_TONE_FUNCTIONS: RowTable = {
   id: 'twoToneFunctions',
@@ -278,7 +265,6 @@ export const FIVE_TONE_CODES: RowTable = {
     const at = 0x24c0000 + place * 32
     return [text(image, 'name', at + 0x18, 7, undefined, 0x20), choice(image, 'standard', at + 1, STANDARDS), packed(image, 'code', at + 4, 20, HEX_DIGITS, at + 2), toneTime(image, at + 3)]
   },
-  kept: (image) => new Set(channelCodes(image, 3, 0x1e)),
 }
 const FUNCTIONS = named(['openSquelch', 'callAll', 'alarm', 'remoteKill', 'remoteStun', 'remoteWake', 'messageGroup'].map(option))
 export const FIVE_TONE_FUNCTIONS: RowTable = {
@@ -320,4 +306,3 @@ export const ENCRYPTION_TABLES = [BASIC_KEYS, AES_KEYS, ARC4_KEYS]
 export const HOT_KEY_TABLES = [HOT_KEYS, STATUS_MESSAGES, QUICK_CALLS]
 export const ROAMING_TABLES = [GPS_ROAMING, REPEATER_OFFSETS]
 export const SIGNALLING_TABLES = [DTMF_CODES, TWO_TONE_CODES, TWO_TONE_FUNCTIONS, FIVE_TONE_CODES, FIVE_TONE_FUNCTIONS, FIVE_TONE_OWN, ANALOG_CONTACTS]
-export const areasOf = (tables: readonly RowTable[]): Area[] => tables.flatMap((table) => [...table.areas])

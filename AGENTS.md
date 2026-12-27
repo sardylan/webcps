@@ -16,6 +16,7 @@ radio's cable (Web Serial) or from a file. It is a **static web application with
 | `web/src/` | the home page, and the code every radio shares |
 | `web/src/<brand>/` | the brand's page, its list of radios (`devices.ts`), and the code its radios share |
 | `web/src/<brand>/<radio>/` | the radio's page, and its own code |
+| `doc/` | documents for who develops: `doc/guidelines/` holds the rules |
 
 The source follows the addresses of the pages. At each level `index.tsx` is the script of the page, and
 the code is in the same folders, where there is any:
@@ -32,6 +33,8 @@ the code is in the same folders, where there is any:
 - The user's files MUST stay in the browser: no upload, no analytics, no backend. The service worker
   (`web/src/offline.worker.js`) keeps only the site's own files, and a new version MUST NOT reload a page
   by itself.
+- Every radio MUST follow [`doc/guidelines/radio.md`](doc/guidelines/radio.md), such as the controls that each table
+  of items has. Read it before adding a radio or changing a page of one.
 - A codec MUST change only the bits whose meaning is known, and keep every other byte as read.
 - Writing to a radio can erase its memory: a change to a cable protocol MUST be tested against
   the simulated radio, and SHOULD be checked on a real one before a release.

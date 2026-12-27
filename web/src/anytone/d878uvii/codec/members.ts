@@ -1,7 +1,7 @@
 // Zones and scan lists, which hold channels, receive groups, which hold talk groups, and the zones of the roaming.
 
 import { bytesAt, numberBytes, patchImage, readNumber, type Area, type D878Image, type Patch } from './image'
-import { addAt, CHANNELS, recordOf, removeAll, ROAMING_CHANNELS, ROAMING_ZONES, RX_GROUPS, SCAN_LISTS, TALK_GROUPS, ZONES, type Table } from './tables'
+import { CHANNELS, recordOf, ROAMING_CHANNELS, ROAMING_ZONES, RX_GROUPS, SCAN_LISTS, TALK_GROUPS, ZONES, type Table } from './tables'
 
 export interface ListKind {
   table: Table
@@ -16,9 +16,9 @@ export interface ListKind {
 }
 
 /** The position, in each zone, of the channels selected on sides A and B. */
-const SELECTED = [0x2500100, 0x2500300] as const
+export const SELECTED = [0x2500100, 0x2500300] as const
 /** The same for the startup, a byte each: the zone, and the position of the channel, or 0xFF for the VFO. */
-const STARTUP = [[0x25000d8, 0x25000da], [0x25000d9, 0x25000db]] as const
+export const STARTUP = [[0x25000d8, 0x25000da], [0x25000d9, 0x25000db]] as const
 
 /** The zones that the radio does not show. */
 export const HIDDEN_ZONES = { count: ZONES.count, inUse: 0x24c1360, usedBit: 1 } as const
@@ -112,11 +112,3 @@ export const writeScanOptions = (image: D878Image, place: number, { priorityCode
   const channel = (value: number | null): number[] => numberBytes(value === null ? NONE : value + 1, 2)
   return patchImage(image, [[start + 1, [priorityCode, ...channel(first), ...channel(second)]], [start + 0x0e, [revertCode]]])
 }
-
-/** Takes out every zone, and leaves an empty one: the last zone is never removed. */
-export const clearZones = (image: D878Image, name: string): D878Image =>
-  patchImage(addAt(removeAll(image, ZONES), ZONES, 0, name), [
-    [HIDDEN_ZONES.inUse, new Uint8Array(32)],
-    ...SELECTED.map((start) => [start, new Uint8Array(ZONES.count * 2)] as const),
-    ...STARTUP.filter(([, channel]) => bytesAt(image, channel, 1)[0] !== 0xff).map(([, channel]) => [channel, [0]] as const),
-  ])

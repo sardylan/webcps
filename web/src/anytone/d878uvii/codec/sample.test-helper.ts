@@ -1,6 +1,6 @@
 // A made-up memory, with no real radio's data: 3 channels, 2 zones, a scan list, a receive group, 3 talk groups
 // a radio ID, 2 quick messages, 2 roaming channels in a roaming zone, the
-// settings, and a few records of the small tables. Written byte by byte, so that the tests do not trust the code they
+// VFOs, the settings, and a few records of the small tables. Written byte by byte, so that the tests do not trust the code they
 // check.
 
 import { FILE_LENGTH, HEADER_LENGTH, offsetOf } from './image'
@@ -31,6 +31,15 @@ export const sampleBytes = (): Uint8Array => {
     put(record + 0x23, name)
   }
 
+  // The two VFOs, on side A with radio ID 1, talk group 2 and scan list 1.
+  for (const vfo of [0xfc0800, 0xfc0840]) {
+    zeros(vfo, 0x40)
+    zeros(vfo + 0x2000, 0x40)
+    put(vfo, [0x14, 0x55, 0, 0])
+    put(vfo + 0x1b, [0xff, 0xff])
+  }
+  put(0xfc0814, [1])
+  put(0xfc081b, [0])
   // Small tables: nothing in most of them; keys and codes here are made up.
   for (const [address, length] of [[0x2480200, 0x30], [0x24c0c80, 0x10], [0x24c0d00, 0x400], [0x24c1280, 0x20], [0x24c2000, 0x400], [0x24c2600, 0x10], [0x24c4000, 0x4000], [0x24c8000, 0x20]] as const) {
     zeros(address, length)

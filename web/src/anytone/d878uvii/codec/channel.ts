@@ -4,12 +4,11 @@
 
 import { fail, message, ok, type Message, type Result } from '../../../codec/result'
 import { CTCSS_TONES_HZ, DCS_CODES } from '../../../codec/tones'
-import { bcdBytes, byteAt, bytesAt, numberBytes, patchImage, readBcd, readNumber, type D878Image } from './image'
+import { bcdBytes, byteAt, numberBytes, patchImage, readBcd, readNumber, type D878Image } from './image'
 import { checkName, encodeName } from './name'
-import { loadedChannel } from './radioIdOrder'
-import { CHANNELS, isUsed, RADIO_IDS, readName, recordOf, removeAll, RX_GROUPS, SCAN_LISTS, setUsed, TALK_GROUPS, type Table } from './tables'
+import { CHANNELS, isUsed, RADIO_IDS, readName, recordOf, RX_GROUPS, SCAN_LISTS, setUsed, TALK_GROUPS, type Table } from './tables'
 
-const SECOND_PART = 0x2000
+export const SECOND_PART = 0x2000
 
 /** What the radio transmits and receives on, in MHz. */
 export const BANDS = [[136, 174], [400, 480]] as const
@@ -101,23 +100,6 @@ export const readChannel = (image: D878Image, place: number): Channel => {
   }
 }
 
-/** True for a channel in use that differs from the loaded one, or that was switched on or off. */
-export const isChanged = (loaded: D878Image, image: D878Image, place: number): boolean => {
-  const used = isUsed(image, CHANNELS, place)
-  if (used !== isUsed(loaded, CHANNELS, place)) {
-    return true
-  }
-  const before = loadedChannel(image, loaded, place)
-  return used && recordOf(image, CHANNELS, place).some((byte, i) => byte !== before[i])
-}
-
-export const restoreChannel = (image: D878Image, loaded: D878Image, place: number): D878Image => {
-  const start = CHANNELS.record(place)
-  const second = bytesAt(loaded, start + SECOND_PART, CHANNELS.length)
-  const next = patchImage(image, [[start, loadedChannel(image, loaded, place)], [start + SECOND_PART, second]])
-  return setUsed(next, CHANNELS, place, isUsed(loaded, CHANNELS, place))
-}
-
 /** True for a channel never programmed. */
 export const isBlank = (image: D878Image, place: number): boolean => readBcd(recordOf(image, CHANNELS, place), 0) === null
 
@@ -133,13 +115,6 @@ export const setChannelUsed = (image: D878Image, place: number, used: boolean): 
     : image
   return setUsed(filled, CHANNELS, place, used)
 }
-
-/** Takes out every channel, also the ones switched off. The VFOs, which follow them in the memory, stay. */
-export const clearChannels = (image: D878Image): D878Image =>
-  patchImage(
-    removeAll(image, CHANNELS),
-    Array.from({ length: CHANNELS.count }, (_, place) => [CHANNELS.record(place) + SECOND_PART, new Uint8Array(CHANNELS.length).fill(0xff)]),
-  )
 
 export type ChannelErrors = Partial<Record<keyof Channel, Message>>
 

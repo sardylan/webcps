@@ -134,7 +134,40 @@
     "mode": "Mode",
     "enabled": "{{channel}} enabled",
     "changed": "changed",
-    "actions": "Actions"
+    "actions": "Actions",
+    "add": "Add channel…",
+    "clearText": "Every channel of this tab is deleted, also the ones switched off. The other tabs stay as they are.",
+    "switchOn": "Switch on",
+    "switchOff": "Switch off",
+    "empty": "There is no channel here"
+  },
+  "items": {
+    "pickAll": "Select every row",
+    "pick": "Select {{item}}",
+    "picked_one": "{{count}} selected",
+    "picked_other": "{{count}} selected",
+    "selected": "Selected items",
+    "drag": "Drag to move",
+    "up": "Move up",
+    "down": "Move down",
+    "remove": "Remove",
+    "removeItem": "Remove {{item}}",
+    "removeOneTitle": "Remove {{item}}?",
+    "removeTitle_one": "Remove {{count}} item?",
+    "removeTitle_other": "Remove {{count}} items?",
+    "atLeast_one": "At least {{count}} must stay",
+    "atLeast_other": "At least {{count}} must stay",
+    "revert": "Revert all changes…",
+    "revertTitle": "Revert all changes?",
+    "revertText": "Everything in this table goes back to how it was loaded: your changes to it, and what you added, are lost.",
+    "revertConfirm": "Revert all changes",
+    "clear": "Delete all…",
+    "clearTitle": "Delete all items?",
+    "clearConfirm": "Delete all"
+  },
+  "move": {
+    "up": "Move {{item}} up",
+    "down": "Move {{item}} down"
   },
   "channel": {
     "enabled": "Enabled",
@@ -156,15 +189,6 @@
     "revert": "Revert to loaded",
     "cancel": "Cancel",
     "save": "Save"
-  },
-  "clear": {
-    "button": "Clear all…",
-    "confirm": "Clear all",
-    "channels": "Clear all channels?"
-  },
-  "move": {
-    "up": "Move {{item}} up",
-    "down": "Move {{item}} down"
   },
   "settings": {
     "revert": "Revert settings to loaded",
@@ -457,7 +481,8 @@
     },
     "simpleHint": "The radio gets only the ID and the callsign, and shows no names. The CSV file keeps everything that is in this list.",
     "dmrId": "DMR ID",
-    "remove": "Remove"
+    "remove": "Remove",
+    "clearText": "Every ID is removed from this list. The file you opened, and the list in the radio until you write this one, do not change."
   },
   "picture": {
     "import": "Import picture…",

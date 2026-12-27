@@ -1,100 +1,106 @@
-// What refers to what: an item that others refer to is not removed, and putting back one part of the memory as it
-// was loaded must not leave references to items that are no longer there.
+// What refers to what. Everything refers to an item by its place, so whoever moves or removes one changes these too
+// (arrange.ts). Everything known of this memory that refers to an item is here, the two VFOs included.
 
-import { byteAt, bytesAt, numberBytes, patchImage, type D878Image, type Patch } from './image'
-import { readChannel } from './channel'
-import { GROUP_KIND, readMembers, readScanOptions, ROAMING_KIND, SCAN_KIND, SELECTED_CHANNEL, writeMembers, writeScanOptions, ZONE_KIND } from './members'
-import { hotKeyContacts, lostRoamingPlaces } from './rowTables'
-import { aprsChannels, CURRENT_CHANNEL, DIGITAL_APRS, ROAMING_REFERENCE, ZONE_REFERENCES } from './settings'
-import { CHANNELS, isUsed, RADIO_IDS, recordOf, ROAMING_CHANNELS, ROAMING_ZONES, RX_GROUPS, SCAN_LISTS, TALK_GROUPS, usedPlaces, ZONES, type Table } from './tables'
+import { byteAt, bytesAt, numberBytes, readBcd, readNumber, type D878Image, type Patch } from './image'
+import { GROUP_KIND, readMembers, ROAMING_KIND, SCAN_KIND, STARTUP, ZONE_KIND, type ListKind } from './members'
+import { MESSAGES_ID } from './messages'
+import { CHANNEL_KEYS, GPS_ROAMING, gpsZoneAt, HOT_KEY_COUNT, hotKeyAt, OFFSET_REFERENCES, QUICK_CALLS_AT } from './rowTables'
+import { ALARM_CHANNELS, ALARM_CODE, CURRENT_CHANNEL, DIGITAL_APRS, ROAMING_REFERENCE, ZONE_REFERENCES } from './settings'
+import { CHANNELS, RADIO_IDS, ROAMING_ZONES, RX_GROUPS, SCAN_LISTS, TALK_GROUPS, usedPlaces, ZONES } from './tables'
 
-const channelsOfLists = (image: D878Image): (number | null)[] => [
-  ...[ZONE_KIND, SCAN_KIND].flatMap((kind) => usedPlaces(image, kind.table).flatMap((place) => readMembers(image, kind, place))),
-  ...usedPlaces(image, SCAN_LISTS).flatMap((place) => {
-    const { first, second } = readScanOptions(image, place)
-    return [first, second]
-  }),
-]
-
-/** The places of a table that something in use refers to. */
-export const referredTo = (image: D878Image, table: Table): ReadonlySet<number | null> => {
-  // The settings that name a removed zone take another one (dropLost).
-  if (table === ZONES || table === ROAMING_ZONES) {
-    return new Set()
-  }
-  if (table === ROAMING_CHANNELS) {
-    return new Set(usedPlaces(image, ROAMING_ZONES).flatMap((place) => readMembers(image, ROAMING_KIND, place)))
-  }
-  if (table === CHANNELS) {
-    return new Set([...channelsOfLists(image), ...aprsChannels(image)])
-  }
-  const channels = usedPlaces(image, CHANNELS).map((place) => readChannel(image, place))
-  const digital = channels.filter((c) => c.type !== 'analog')
-  return new Set(
-    table === SCAN_LISTS
-      ? channels.map((c) => c.scanList)
-      : table === RX_GROUPS
-        ? channels.map((c) => c.rxGroup)
-        : table === RADIO_IDS
-          ? digital.map((c) => c.radioId)
-          : [...digital.map((c) => c.talkGroup), ...hotKeyContacts(image).map((key) => key.talkGroup), ...usedPlaces(image, RX_GROUPS).flatMap((place) => readMembers(image, GROUP_KIND, place))],
-  )
+export interface Reference {
+  address: number
+  size: 1 | 2 | 4
+  /** The place it names; what is stored may be 1 more. */
+  place: number
+  bias: 0 | 1
+  /** What is stored once the item is gone; `first` is the place of the first one left. */
+  lost: (first: number) => Patch[]
 }
 
-/** The settings that name a zone or a channel no longer there: the first zone instead, none, or the current channel. */
-const lostSettings = (image: D878Image): Patch[] => {
-  const [firstZone = 0, firstRoaming = 0] = [usedPlaces(image, ZONES)[0], usedPlaces(image, ROAMING_ZONES)[0]]
-  const lost = (address: number, table: Table): boolean => {
-    const place = byteAt(bytesAt(image, address, 1), 0)
-    return place !== 0xff && !isUsed(image, table, place)
-  }
+const reference = (image: D878Image, address: number, size: 1 | 2 | 4, lost: number | 'first', bias: 0 | 1 = 0): Reference => ({
+  address,
+  size,
+  place: readNumber(bytesAt(image, address, size), 0, size) - bias,
+  bias,
+  lost: (first) => [[address, numberBytes(lost === 'first' ? first : lost, size)]],
+})
+
+/** The channels that hold something, also switched off, and the two VFOs, which follow them. */
+const channelRecords = (image: D878Image): { start: number; record: Uint8Array }[] =>
+  Array.from({ length: CHANNELS.count + 2 }, (_, place) => CHANNELS.record(place))
+    .map((start) => ({ start, record: bytesAt(image, start, CHANNELS.length) }))
+    .filter(({ record }) => readBcd(record, 0) !== null)
+
+const ofChannels = (image: D878Image, at: number, size: 1 | 4, lost: number | 'first', bias: 0 | 1 = 0): Reference[] =>
+  channelRecords(image).map(({ start }) => reference(image, start + at, size, lost, bias))
+
+/** A signalling code: whoever sends one that is gone is left with no signalling. */
+const codes = (image: D878Image, signalling: number, at: number, alarmType: number | null): Reference[] => {
+  const quickCalls = [0, 1, 2, 3].map((i) => QUICK_CALLS_AT + i * 2).filter((address) => bytesAt(image, address, 1)[0] === signalling)
   return [
-    // The last two are the priority zones, which may be none.
-    ...ZONE_REFERENCES.flatMap((address, i): Patch[] => (lost(address, ZONES) ? [[address, [i < 4 ? firstZone : 0xff]]] : [])),
-    ...(lost(ROAMING_REFERENCE, ROAMING_ZONES) ? [[ROAMING_REFERENCE, [firstRoaming]] as const] : []),
-    ...aprsChannels(image).flatMap((channel, i): Patch[] => {
-      const entry = DIGITAL_APRS[i]
-      return entry && channel < CHANNELS.count && !isUsed(image, CHANNELS, channel) ? [[entry.channel, numberBytes(CURRENT_CHANNEL, 2)]] : []
-    }),
+    ...channelRecords(image)
+      .filter(({ record }) => byteAt(record, 0x1a) >> 4 === signalling)
+      .map(({ start, record }) => ({ ...reference(image, start + at, 1, 0), lost: (): Patch[] => [[start + 0x1a, [byteAt(record, 0x1a) & 0x0f]], [start + at, [0]]] })),
+    ...quickCalls.map((address) => ({ ...reference(image, address + 1, 1, 0), lost: (): Patch[] => [[address, [0, 0xff]]] })),
+    ...(bytesAt(image, ALARM_CODE, 1)[0] === alarmType ? [{ ...reference(image, ALARM_CODE + 1, 1, 0), lost: (): Patch[] => [[ALARM_CODE, [0, 0]]] }] : []),
   ]
 }
 
-/** Drops the references to items not in use; a digital channel takes the first talk group and radio ID instead. */
-export const dropLost = (image: D878Image): D878Image => {
-  let next = image
-  for (const kind of [ZONE_KIND, SCAN_KIND, GROUP_KIND, ROAMING_KIND]) {
-    for (const place of usedPlaces(image, kind.table)) {
-      const members = readMembers(image, kind, place)
-      const kept = members.filter((member) => isUsed(image, kind.of, member))
-      if (kept.length < members.length) {
-        next = writeMembers(next, kind, place, kept)
-      }
-    }
-  }
-  for (const place of usedPlaces(image, SCAN_LISTS)) {
-    const options = readScanOptions(image, place)
-    const lost = (channel: number | null): boolean => channel !== null && channel !== SELECTED_CHANNEL && !isUsed(image, CHANNELS, channel)
-    if (lost(options.first) || lost(options.second)) {
-      next = writeScanOptions(next, place, { ...options, first: lost(options.first) ? null : options.first, second: lost(options.second) ? null : options.second })
-    }
-  }
-  const firstTalkGroup = usedPlaces(image, TALK_GROUPS)[0] ?? 0
-  const firstRadioId = usedPlaces(image, RADIO_IDS)[0] ?? 0
-  const patches = usedPlaces(image, CHANNELS).flatMap((place): Patch[] => {
-    const start = CHANNELS.record(place)
-    const channel = readChannel(image, place)
-    const digital = channel.type !== 'analog'
-    const none = (at: number, table: Table): Patch[] => {
-      const value = byteAt(recordOf(image, CHANNELS, place), at)
-      return value === 0xff || isUsed(image, table, value) ? [] : [[start + at, [0xff]]]
-    }
-    return [
-      ...none(0x1b, SCAN_LISTS),
-      ...none(0x1c, RX_GROUPS),
-      ...(digital && !isUsed(image, TALK_GROUPS, channel.talkGroup) ? [[start + 0x14, numberBytes(firstTalkGroup, 4)] as const] : []),
-      ...(digital && !isUsed(image, RADIO_IDS, channel.radioId) ? [[start + 0x18, [firstRadioId]] as const] : []),
-    ]
+const HOT_TEXT = 3
+const STATUS = 5
+/** The hot keys that make a digital call: its kind, and where each names what it calls and what it sends. */
+const digitalHotKeys = (image: D878Image): { call: number; contact: number; text: number }[] =>
+  Array.from({ length: HOT_KEY_COUNT }, (_, place) => hotKeyAt(place)).flatMap((at) => {
+    const [does, , callType, call = 0xff] = bytesAt(image, at, 4)
+    return does === 0 && callType === 1 && call !== 0xff ? [{ call, contact: at + 4, text: at + 8 }] : []
   })
-  const hotKeys = hotKeyContacts(image).flatMap(({ address, talkGroup }): Patch[] => (isUsed(image, TALK_GROUPS, talkGroup) ? [] : [[address, [0xff, 0xff, 0xff, 0xff]]]))
-  return patchImage(next, [...patches, ...lostSettings(image), ...hotKeys, ...lostRoamingPlaces(image)])
+const textsOfHotKeys = (image: D878Image, kind: number): Reference[] =>
+  digitalHotKeys(image).filter(({ call }) => call === kind).map(({ text }) => reference(image, text, 1, 0xff))
+
+/** Everything but the members of the lists, by the id of the table. */
+const REFERENCES: Readonly<Record<string, (image: D878Image) => Reference[]>> = {
+  [CHANNELS.id]: (image) => [
+    ...usedPlaces(image, SCAN_LISTS).flatMap((place) => [2, 4].map((at) => reference(image, SCAN_LISTS.record(place) + at, 2, 0xffff, 1))),
+    ...DIGITAL_APRS.map(({ channel }) => reference(image, channel, 2, CURRENT_CHANNEL)),
+    ...ALARM_CHANNELS.map((address) => reference(image, address, 2, 'first')),
+  ],
+  [TALK_GROUPS.id]: (image) => [...ofChannels(image, 0x14, 4, 'first'), ...digitalHotKeys(image).map(({ contact }) => reference(image, contact, 4, 0xffffffff))],
+  [RADIO_IDS.id]: (image) => ofChannels(image, 0x18, 1, 'first'),
+  [SCAN_LISTS.id]: (image) => ofChannels(image, 0x1b, 1, 0xff),
+  [RX_GROUPS.id]: (image) => ofChannels(image, 0x1c, 1, 0xff),
+  // The last two are the priority zones, which may be none. A startup zone also tells the position of its channel.
+  [ZONES.id]: (image) =>
+    ZONE_REFERENCES.map((address, i) => {
+      const found = reference(image, address, 1, i < 4 ? 'first' : 0xff)
+      const channel = STARTUP.find(([zone]) => zone === address)?.[1]
+      return channel === undefined || bytesAt(image, channel, 1)[0] === 0xff ? found : { ...found, lost: (first: number) => [...found.lost(first), [channel, [0]] as const] }
+    }),
+  [ROAMING_ZONES.id]: (image) => [reference(image, ROAMING_REFERENCE, 1, 'first'), ...GPS_ROAMING.used(image).map((place) => reference(image, gpsZoneAt(place), 1, 0xff))],
+  [MESSAGES_ID]: (image) => textsOfHotKeys(image, HOT_TEXT),
+  statusMessages: (image) => textsOfHotKeys(image, STATUS),
+  basicKeys: (image) => ofChannels(image, CHANNEL_KEYS.basic, 1, 0, 1),
+  aesKeys: (image) => ofChannels(image, CHANNEL_KEYS.aes, 1, 0, 1),
+  arc4Keys: (image) => ofChannels(image, CHANNEL_KEYS.arc4, 1, 0, 1),
+  offsets: (image) => OFFSET_REFERENCES.map((address) => reference(image, address, 1, 0xff)),
+  dtmfCodes: (image) => codes(image, 1, 0x1f, 1),
+  twoToneCodes: (image) => codes(image, 2, 0x1d, null),
+  fiveToneCodes: (image) => codes(image, 3, 0x1e, 2),
 }
+
+/** What names an item by its place; the codes in place of one, such as "the current channel", are left out. */
+export const referencesTo = (image: D878Image, id: string, count: number): Reference[] =>
+  (REFERENCES[id]?.(image) ?? []).filter(({ place }) => place >= 0 && place < count)
+
+/** True for the items that something can name. */
+export const canBeNamed = (id: string): boolean => id in REFERENCES || listsOf(id).length > 0
+
+/** The lists whose members are items of a table. */
+export const listsOf = (id: string): ListKind[] => [ZONE_KIND, SCAN_KIND, GROUP_KIND, ROAMING_KIND].filter((list) => list.of.id === id)
+
+/** The channels that a list or a setting names, which cannot be switched off. */
+export const channelsReferredTo = (image: D878Image): ReadonlySet<number> =>
+  new Set([
+    ...referencesTo(image, CHANNELS.id, CHANNELS.count).map(({ place }) => place),
+    ...listsOf(CHANNELS.id).flatMap((list) => usedPlaces(image, list.table).flatMap((place) => readMembers(image, list, place))),
+  ])

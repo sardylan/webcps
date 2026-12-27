@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { isChanged, readChannel, restoreChannel, setChannelUsed, writeChannel, type Channel } from './channel'
-import { addEntry, readEntries, removeEntry, TALK_GROUP_KIND, writeEntry } from './entries'
+import { isChannelChanged as isChanged, restoreChannel, TALK_GROUP_ITEMS, ZONE_ITEMS, SCAN_ITEMS, GROUP_ITEMS, removeItems } from './arrange'
+import { readChannel, setChannelUsed, writeChannel, type Channel } from './channel'
+import { addEntry, readEntries, TALK_GROUP_KIND, writeEntry } from './entries'
 import { bytesAt, copyAreas, FILE_LENGTH, loadImage, type D878Image } from './image'
 import { GROUP_KIND, readMembers, readScanOptions, SCAN_KIND, SELECTED_CHANNEL, writeMembers, writeScanOptions, ZONE_KIND } from './members'
-import { dropLost, referredTo } from './references'
 import { sampleBytes } from './sample.test-helper'
-import { CURRENT_CHANNEL } from './settings'
-import { addAt, CHANNELS, freePlace, isUsed, readNames, removeAt, rename, RX_GROUPS, SCAN_LISTS, TALK_GROUPS, usedPlaces, ZONES } from './tables'
+import { addAt, CHANNELS, freePlace, isUsed, readNames, rename, RX_GROUPS, SCAN_LISTS, TALK_GROUPS, usedPlaces, ZONES } from './tables'
 import { MAX_DMR_ID } from '../../../codec/radioIds'
 import type { Result } from '../../../codec/result'
 
@@ -17,7 +16,6 @@ const must = <T>(result: Result<T>): T => {
 const image = must(loadImage('radio.bin', sampleBytes()))
 /** Comparing nine million bytes with toEqual is slow. */
 const same = (a: D878Image, b: D878Image): boolean => a.bytes.length === b.bytes.length && a.bytes.every((byte, i) => byte === b.bytes[i])
-const differences = (a: D878Image, b: D878Image): number => a.bytes.reduce((n, byte, i) => n + (byte === b.bytes[i] ? 0 : 1), 0)
 const change = (place: number, values: Partial<Channel>) => writeChannel(image, place, { ...readChannel(image, place), ...values })
 
 describe('the file', () => {
@@ -105,13 +103,13 @@ describe('zones, scan lists and receive groups', () => {
   })
 
   it('are renamed, added, removed and put back', () => {
-    for (const kind of [ZONE_KIND, SCAN_KIND, GROUP_KIND]) {
+    for (const [kind, items] of [[ZONE_KIND, ZONE_ITEMS], [SCAN_KIND, SCAN_ITEMS], [GROUP_KIND, GROUP_ITEMS]] as const) {
       const place = freePlace(image, kind.table) ?? -1
       const added = writeMembers(must(rename(addAt(image, kind.table, place, 'x'), kind.table, place, 'Added')), kind, place, [1])
       expect(readNames(added, kind.table).get(place)).toBe('Added')
       expect(readMembers(added, kind, place)).toEqual([1])
-      expect(readMembers(removeAt(added, kind.table, place), kind, place)).toEqual([])
-      expect(isUsed(removeAt(added, kind.table, place), kind.table, place)).toBe(false)
+      expect(readMembers(removeItems(added, items, [place]), kind, place)).toEqual([])
+      expect(isUsed(removeItems(added, items, [place]), kind.table, place)).toBe(false)
       expect(same(copyAreas(added, image, kind.areas), image)).toBe(true)
     }
   })
@@ -154,29 +152,6 @@ describe('talk groups', () => {
     const added = addEntry(image, TALK_GROUP_KIND, place, 'Added')
     expect(orderOf(added)).toEqual([0, 1, 2, 3, 255, 255, 255, 255, 255])
     expect(byId(added, 5)).toEqual([3, 0, 2, 1, 255])
-    expect(same(removeEntry(added, TALK_GROUP_KIND, place), image)).toBe(true)
-  })
-})
-
-describe('references', () => {
-  it('tell what cannot be removed', () => {
-    // The second one is of a hot key.
-    expect([...referredTo(image, TALK_GROUPS)]).toEqual([1, 2])
-    expect(referredTo(image, CHANNELS)).toEqual(new Set([0, 1, 200, CURRENT_CHANNEL, SELECTED_CHANNEL]))
-    expect(referredTo(image, SCAN_LISTS).has(0)).toBe(true)
-    expect(referredTo(image, ZONES).size).toBe(0)
-  })
-
-  it('are dropped when lost, and otherwise left as they are', () => {
-    expect(differences(dropLost(image), image)).toBe(0)
-    let next = setChannelUsed(image, 1, false)
-    next = removeAt(removeAt(next, SCAN_LISTS, 0), TALK_GROUPS, 1)
-    next = dropLost(next)
-    expect(readMembers(next, ZONE_KIND, 0)).toEqual([0, 200])
-    expect(readMembers(next, GROUP_KIND, 0)).toEqual([])
-    expect(readChannel(next, 0).scanList).toBeNull()
-    const lost = dropLost(removeAt(image, TALK_GROUPS, 1))
-    expect(readChannel(lost, 1).talkGroup).toBe(0)
-    expect(readScanOptions(dropLost(setChannelUsed(image, 1, false)), 0)).toMatchObject({ first: SELECTED_CHANNEL, second: null })
+    expect(same(removeItems(added, TALK_GROUP_ITEMS, [place]), image)).toBe(true)
   })
 })

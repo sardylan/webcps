@@ -1,19 +1,22 @@
 import { useMemo, useState } from 'react'
+import { fail, message } from '../../../codec/result'
 import { tr } from '../../../i18n'
 import { ChannelTable } from '../../../ui/ChannelTable'
-import { ConfirmDialog } from '../../../ui/ConfirmDialog'
-import { fitText, filteredInput } from '../../../ui/fields'
+import { useItems } from '../../../ui/items'
 import type { SettingsPanelProps } from '../../../ui/model'
+import { TextField } from '../../../ui/TextField'
 import {
   addChannel,
   addZone,
+  arrangeChannels,
+  arrangeZones,
+  channelsChanged,
   channelTotal,
+  clearChannels,
+  clearZones,
   MAX_CHANNELS,
-  moveChannel,
-  moveZone,
-  removeChannel,
-  removeZone,
   renumbered,
+  restoreZoneChannels,
   USUAL_ZONE_CHANNELS,
   USUAL_ZONES,
 } from '../codec/arrange'
@@ -21,9 +24,8 @@ import { isChanged, readChannels, restoreChannel } from '../codec/channel'
 import { readContacts } from '../codec/contact'
 import { originOf, type Gd88Image } from '../codec/image'
 import { NAME_LENGTH } from '../codec/name'
-import { readZones, renameZone, type Zone } from '../codec/zone'
+import { readZones, renameZone } from '../codec/zone'
 import { ChannelEditor } from './ChannelEditor'
-import { useMoveButtons, useReorder } from '../../../ui/reorder'
 import { placeOf, slotLabel, slotOf } from './slots'
 import { viewOf } from './view'
 
@@ -32,63 +34,25 @@ const nameCharacter = (c: string): string | null => (/^[ -~]$/.test(c) ? c : nul
 /** The zone shown last, to come back to it from another tab of the editor. */
 let lastZone = 0
 
-/** The name of a zone, stored while it is typed; an empty one is not. */
-function ZoneName({ zone, onRename }: { zone: Zone; onRename: (name: string) => void }) {
-  /** What is typed while it cannot be stored, or null. */
-  const [blank, setBlank] = useState<string | null>(null)
-  return (
-    <label>
-      {tr('radioddity/gd88:zones.name')}
-      <input
-        value={blank ?? zone.name}
-        spellCheck={false}
-        autoComplete="off"
-        title={tr('radioddity/gd88:channel.nameHint', { max: NAME_LENGTH })}
-        onChange={filteredInput(
-          (text, caret) => fitText(text, caret, nameCharacter, NAME_LENGTH),
-          (name) => {
-            const isBlank = name.trim() === ''
-            setBlank(isBlank ? name : null)
-            if (!isBlank) {
-              onRename(name)
-            }
-          },
-        )}
-        onBlur={() => setBlank(null)}
-      />
-    </label>
-  )
-}
-
-/** Something to remove or put back, waiting for the user's confirmation. */
-interface Asked {
-  title: string
-  text: string
-  confirm: string
-  go: () => void
-}
-
-/** The zones, one tab each, with their channels. */
-export function ZonesPanel({ image, loaded, changed, onSave, onRevert }: SettingsPanelProps<Gd88Image>) {
+/** The zones, and the channels of the chosen one. */
+export function ZonesPanel({ image, loaded, changed, onSave, onTyped, onRevert }: SettingsPanelProps<Gd88Image>) {
   const zones = readZones(image)
-  const [chosen, setChosen] = useState(lastZone)
+  /** `shown` counts the times a zone was chosen: ticks on the channels of the one before are dropped. */
+  const [{ chosen, shown }, setChosen] = useState({ chosen: lastZone, shown: 0 })
   const [editing, setEditing] = useState<number | null>(null)
-  const [asked, setAsked] = useState<Asked | null>(null)
   const current = Math.min(chosen, zones.length - 1)
-  const zone = zones[current]
+  const anyChanged = useMemo(() => changed || readZones(image).some(({ index }) => channelsChanged(loaded, image, index)), [changed, loaded, image])
 
   const show = (index: number) => {
     lastZone = index
-    setChosen(index)
+    setChosen({ chosen: index, shown: shown + 1 })
   }
-  const placeZone = (from: number, to: number) => {
-    onSave(moveZone(image, from, to))
-    // The zone shown stays the same one.
-    show(current === from ? to : current + (from < current ? -1 : 0) + (to < current || (to === current && from > current) ? 1 : 0))
+  /** Leaves these zones in this order; the one shown stays the same, where it is still there. */
+  const placeZones = (order: number[]) => {
+    onSave(arrangeZones(image, order))
+    const next = order.indexOf(current)
+    show(next === -1 ? Math.min(current, order.length - 1) : next)
   }
-  const placeChannel = (from: number, to: number) => onSave(moveChannel(image, current, from, to))
-  const zoneDrag = useReorder(placeZone)
-  const channelDrag = useReorder(placeChannel)
 
   const rows = useMemo(() => {
     const contacts = new Map(readContacts(image).map((c) => [c.id, c.name]))
@@ -96,150 +60,119 @@ export function ZonesPanel({ image, loaded, changed, onSave, onRevert }: Setting
   }, [image, current])
   const changedRows = new Set(rows.map((c) => c.slot).filter((slot) => isChanged(renumbered(loaded, image), image, placeOf(slot).zone, placeOf(slot).index)))
   const full = channelTotal(image) >= MAX_CHANNELS
+  const without = (count: number, indexes: readonly number[]): number[] => Array.from({ length: count }, (_, i) => i).filter((i) => !indexes.includes(i))
 
-  const moveButtons = useMoveButtons(rows.length, placeChannel)
-  const actions = (slot: number) => {
-    const { index } = placeOf(slot)
-    const channel = slotLabel(slot)
-    return (
-      <span className="row-actions">
-        {moveButtons(index, channel)}
-        <button
-          type="button"
-          disabled={rows.length === 1}
-          title={rows.length === 1 ? tr('radioddity/gd88:zones.lastChannel') : tr('radioddity/gd88:zones.removeChannel', { channel })}
-          aria-label={tr('radioddity/gd88:zones.removeChannel', { channel })}
-          onClick={() =>
-            setAsked({
-              title: tr('radioddity/gd88:zones.removeChannelTitle', { channel, name: rows[index]?.name ?? '' }),
-              text: tr('radioddity/gd88:zones.removeChannelText'),
-              confirm: tr('radioddity/gd88:zones.remove'),
-              go: () => onSave(removeChannel(image, current, index)),
-            })
-          }
-        >
-          ×
-        </button>
-      </span>
-    )
-  }
+  const zoneItems = useItems({
+    count: zones.length,
+    label: (i) => zones[i]?.name ?? '',
+    onOrder: placeZones,
+    onRemove: (indexes) => placeZones(without(zones.length, indexes)),
+    removeText: (indexes) => tr('radioddity/gd88:zones.removeText', { count: indexes.reduce((sum, i) => sum + (zones[i]?.channelCount ?? 0), 0) }),
+    atLeast: 1,
+    add: {
+      label: tr('radioddity/gd88:zones.add'),
+      typed: true,
+      onAdd: full
+        ? null
+        : () => {
+            onSave(addZone(image))
+            show(zones.length)
+          },
+    },
+    clear: {
+      text: tr('radioddity/gd88:zones.clearText'),
+      onClear: () => {
+        onSave(clearZones(image))
+        show(0)
+      },
+    },
+    onRevert: anyChanged
+      ? () => {
+          onRevert()
+          show(0)
+        }
+      : null,
+    revertText: tr('radioddity/gd88:zones.revertText'),
+  })
+  const channelItems = useItems({
+    count: rows.length,
+    scope: String(shown),
+    label: (i) => `${slotLabel(slotOf(current, i))} ${rows[i]?.name ?? ''}`,
+    onOrder: (order) => onSave(arrangeChannels(image, current, order)),
+    onRemove: (indexes) => onSave(arrangeChannels(image, current, without(rows.length, indexes))),
+    removeText: (indexes) => tr('radioddity/gd88:zones.removeChannelText', { count: indexes.length }),
+    atLeast: 1,
+    add: {
+      label: tr('radioddity/gd88:zones.addChannel'),
+      onAdd:
+        full || current < 0
+          ? null
+          : () => {
+              onSave(addChannel(image, current))
+              setEditing(slotOf(current, rows.length))
+            },
+    },
+    clear: { text: tr('radioddity/gd88:zones.clearChannelsText'), onClear: current < 0 ? null : () => onSave(clearChannels(image, current)) },
+    onRevert: current >= 0 && channelsChanged(loaded, image, current) ? () => onSave(restoreZoneChannels(image, loaded, current)) : null,
+  })
 
   return (
     <div className="zones-panel">
-      <div className="tabs sub" role="tablist" aria-label={tr('radioddity/gd88:zones.zones')}>
-        {zones.map(({ index, name, channelCount }) => (
-          // The wrapper is dragged: Firefox does not drag buttons.
-          <span key={index} role="presentation" {...zoneDrag.handle(index)} {...zoneDrag.target(index)}>
-            <button
-              type="button"
-              role="tab"
-              id={`zone-${index}`}
-              aria-selected={index === current}
-              aria-controls="zone-channels"
-              className={index === current ? 'active' : ''}
-              onClick={() => show(index)}
-            >
-              {name} <span className="count">{channelCount}</span>
-            </button>
-          </span>
-        ))}
-      </div>
-
-      <div className="toolbar">
-        {zone && (
-          <ZoneName
-            key={current}
-            zone={zone}
-            onRename={(name) => {
-              const result = renameZone(image, current, name)
-              if (result.ok) {
-                onSave(result.value)
-              }
-            }}
-          />
-        )}
-        <button type="button" disabled={current <= 0} title={tr('radioddity/gd88:zones.leftTitle')} onClick={() => placeZone(current, current - 1)}>
-          {tr('radioddity/gd88:zones.left')}
-        </button>
-        <button
-          type="button"
-          disabled={current >= zones.length - 1}
-          title={tr('radioddity/gd88:zones.rightTitle')}
-          onClick={() => placeZone(current, current + 1)}
-        >
-          {tr('radioddity/gd88:zones.right')}
-        </button>
-        <button
-          type="button"
-          disabled={full}
-          onClick={() => {
-            onSave(addZone(image))
-            show(zones.length)
-          }}
-        >
-          {tr('radioddity/gd88:zones.add')}
-        </button>
-        <button
-          type="button"
-          disabled={zones.length <= 1}
-          onClick={() =>
-            setAsked({
-              title: tr('radioddity/gd88:zones.removeTitle', { zone: zone?.name ?? '' }),
-              text: tr('radioddity/gd88:zones.removeText', { count: rows.length }),
-              confirm: tr('radioddity/gd88:zones.remove'),
-              go: () => {
-                onSave(removeZone(image, current))
-                show(Math.max(0, Math.min(current, zones.length - 2)))
-              },
-            })
-          }
-        >
-          {tr('radioddity/gd88:zones.removeZone')}
-        </button>
-        {changed && (
-          <button
-            type="button"
-            onClick={() =>
-              setAsked({
-                title: tr('radioddity/gd88:zones.revertTitle'),
-                text: tr('radioddity/gd88:zones.revertText'),
-                confirm: tr('radioddity/gd88:zones.revert'),
-                go: onRevert,
-              })
-            }
-          >
-            {tr('radioddity/gd88:zones.revert')}
-          </button>
-        )}
+      {zoneItems.bar}
+      <div className="item-list">
+        <table className="channels">
+          <thead>
+            <tr>
+              {zoneItems.heading}
+              <th scope="col">{tr('radioddity/gd88:contacts.number')}</th>
+              <th scope="col">{tr('radioddity/gd88:zones.name')}</th>
+              <th scope="col">{tr('radioddity/gd88:zones.channels')}</th>
+              <th scope="col">{tr('channels.actions')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {zones.map(({ index, name, channelCount }) => (
+              <tr key={index} {...zoneItems.row(index)} className={index === current ? 'chosen' : ''}>
+                {zoneItems.pick(index)}
+                <th scope="row">
+                  <button
+                    type="button"
+                    className="link"
+                    aria-pressed={index === current}
+                    aria-label={tr('radioddity/gd88:zones.show', { zone: name })}
+                    title={tr('radioddity/gd88:zones.show', { zone: name })}
+                    onClick={() => show(index)}
+                  >
+                    {index + 1}
+                  </button>
+                </th>
+                <td>
+                  <TextField
+                    label={tr('radioddity/gd88:zones.nameOf', { number: index + 1 })}
+                    value={name}
+                    character={nameCharacter}
+                    max={NAME_LENGTH}
+                    write={(text) => (text.trim() === '' ? fail(message('radioddity/gd88:error.noZoneName')) : renameZone(image, index, text))}
+                    onSave={onSave}
+                    onTyped={onTyped}
+                  />
+                </td>
+                <td>{channelCount}</td>
+                <td>{zoneItems.actions(index)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
 
       {(zones.length > USUAL_ZONES || rows.length > USUAL_ZONE_CHANNELS) && (
         <p className="hint note">{tr('radioddity/gd88:zones.usual', { zones: USUAL_ZONES, channels: USUAL_ZONE_CHANNELS })}</p>
       )}
 
-      <div id="zone-channels" role="tabpanel" aria-labelledby={`zone-${current}`}>
-        <ChannelTable
-          rows={rows}
-          changed={changedRows}
-          slotLabel={slotLabel}
-          onEdit={setEditing}
-          actions={actions}
-          rowProps={(slot) => ({ ...channelDrag.handle(placeOf(slot).index), ...channelDrag.target(placeOf(slot).index) })}
-        />
-        <div className="toolbar below">
-          <button
-            type="button"
-            disabled={full || current < 0}
-            onClick={() => {
-              onSave(addChannel(image, current))
-              setEditing(slotOf(current, rows.length))
-            }}
-          >
-            {tr('radioddity/gd88:zones.addChannel')}
-          </button>
-          <p className="count-line">{tr('radioddity/gd88:zones.total', { count: channelTotal(image), max: MAX_CHANNELS })}</p>
-        </div>
-      </div>
+      <h2>{tr('radioddity/gd88:zones.channelsOf', { zone: zones[current]?.name ?? '' })}</h2>
+      {channelItems.bar}
+      <ChannelTable rows={rows} changed={changedRows} slotLabel={slotLabel} onEdit={setEditing} items={channelItems} />
+      <p className="count-line">{tr('radioddity/gd88:zones.total', { count: channelTotal(image), max: MAX_CHANNELS })}</p>
 
       {editing !== null && (
         <ChannelEditor
@@ -257,21 +190,6 @@ export function ZonesPanel({ image, loaded, changed, onSave, onRevert }: Setting
           }}
           onClose={() => setEditing(null)}
         />
-      )}
-
-      {asked && (
-        <ConfirmDialog
-          title={asked.title}
-          confirm={asked.confirm}
-          cancel={tr('channel.cancel')}
-          onConfirm={() => {
-            setAsked(null)
-            asked.go()
-          }}
-          onCancel={() => setAsked(null)}
-        >
-          <p>{asked.text}</p>
-        </ConfirmDialog>
       )}
     </div>
   )

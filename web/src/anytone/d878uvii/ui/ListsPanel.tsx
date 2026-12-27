@@ -1,12 +1,11 @@
 import { useMemo, useState } from 'react'
 import { tr } from '../../../i18n'
-import { ConfirmDialog } from '../../../ui/ConfirmDialog'
-import { moved } from '../../../codec/moved'
+import { useItems } from '../../../ui/items'
 import type { SettingsPanelProps, TextKey } from '../../../ui/model'
-import { useMoveButtons, useReorder } from '../../../ui/reorder'
-import { areasChanged, copyAreas, type D878Image } from '../codec/image'
+import { TextField } from '../../../ui/TextField'
+import { originOf, sourceOf, type ItemKind } from '../codec/arrange'
+import type { D878Image } from '../codec/image'
 import {
-  clearZones,
   HIDDEN_ZONES,
   readMembers,
   readScanOptions,
@@ -21,199 +20,183 @@ import {
   type ScanOptions,
 } from '../codec/members'
 import { nameCharacter, NAME_LENGTH } from '../codec/name'
-import { dropLost, referredTo } from '../codec/references'
-import { addAt, freePlace, isUsed, readNames, removeAt, rename, setUsed } from '../codec/tables'
-import { TextField } from './TextField'
+import { addAt, freePlace, isUsed, readNames, rename, setUsed } from '../codec/tables'
+import { arranged } from './arranging'
 
-/** The zones, the scan lists, the receive groups or the zones of the roaming: one is chosen, and its members are put in order. */
-export function ListsPanel({ image, loaded, kind, title, onSave, onTyped }: SettingsPanelProps<D878Image> & { kind: ListKind; title?: TextKey }) {
+type Props = Pick<SettingsPanelProps<D878Image>, 'image' | 'loaded' | 'onSave' | 'onTyped'> & { kind: ListKind; lists: ItemKind }
+
+/** The zones, the scan lists, the receive groups or the zones of the roaming; the members of the chosen one are below. */
+export function ListsPanel({ image, loaded, kind, lists, title, onSave, onTyped }: Props & { title?: TextKey }) {
   const { table } = kind
-  const changed = areasChanged(loaded, image, kind.areas)
-  const lists = useMemo(() => readNames(image, table), [image, table])
-  const available = useMemo(() => readNames(image, kind.of), [image, kind])
-  const places = [...lists.keys()]
+  const names = useMemo(() => readNames(image, table), [image, table])
+  const places = [...names.keys()]
   const [chosen, setChosen] = useState<number | undefined>(places[0])
-  const [picked, setPicked] = useState<readonly number[]>([])
-  const [asked, setAsked] = useState(false)
-  const [clearing, setClearing] = useState(false)
-  const place = chosen !== undefined && lists.has(chosen) ? chosen : places[0]
-  const members = place === undefined ? [] : readMembers(image, kind, place)
+  const place = chosen !== undefined && names.has(chosen) ? chosen : places[0]
   const free = freePlace(image, table)
-  const kept = place === undefined || referredTo(image, table).has(place) || (kind === ZONE_KIND && lists.size === 1)
-  const labelOf = (member: number): string => `${member + 1} - ${available.get(member) ?? tr('value.none')}`
-
-  const setMembers = (next: readonly number[]) => {
-    if (place !== undefined) onSave(writeMembers(image, kind, place, next))
-  }
-  const move = (from: number, to: number) => setMembers(moved(members, from, to))
-  const drag = useReorder(move)
-  const moveButtons = useMoveButtons(members.length, move, kind === SCAN_KIND ? 'scan' : '')
-
-  const choose = (next: number | undefined) => {
-    setChosen(next)
-    setPicked([])
-  }
+  const options = arranged({ image, loaded, kind: lists, places, onSave })
+  const items = useItems({
+    ...options,
+    label: (i) => names.get(places[i] ?? -1) ?? '',
+    onOrder: (order) => {
+      options.onOrder?.(order)
+      // The list shown stays the same one.
+      setChosen(places[order.findIndex((i) => places[i] === place)])
+    },
+    add: {
+      label: tr('anytone/d878uvii:lists.add'),
+      onAdd:
+        free === null
+          ? null
+          : () => {
+              onSave(addAt(image, table, free, tr('anytone/d878uvii:entries.newName', { number: free + 1 })))
+              setChosen(free)
+            },
+    },
+  })
 
   return (
     <div className="settings-panel">
       {title && <h2>{tr(title)}</h2>}
+      {items.bar}
+      {places.length > 0 && (
+        <div className="item-list">
+          <table className="channels">
+            <thead>
+              <tr>
+                {items.heading}
+                <th scope="col">{tr('anytone/d878uvii:entries.number')}</th>
+                <th scope="col">{tr('channel.name')}</th>
+                <th scope="col">{tr('anytone/d878uvii:lists.memberCount')}</th>
+                {kind === ZONE_KIND && <th scope="col">{tr('anytone/d878uvii:lists.hidden')}</th>}
+                <th scope="col">{tr('channels.actions')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {places.map((p, i) => {
+                const name = names.get(p) ?? ''
+                return (
+                  <tr key={p} {...items.row(i)} className={p === place ? 'chosen' : ''}>
+                    {items.pick(i)}
+                    <th scope="row">
+                      <button type="button" className="link" aria-pressed={p === place} aria-label={tr('anytone/d878uvii:lists.show', { name })} title={tr('anytone/d878uvii:lists.show', { name })} onClick={() => setChosen(p)}>
+                        {p + 1}
+                      </button>
+                    </th>
+                    <td>
+                      <TextField
+                        label={tr('anytone/d878uvii:entries.nameOf', { number: p + 1 })}
+                        value={name}
+                        character={nameCharacter}
+                        max={NAME_LENGTH}
+                        write={(next) => rename(image, table, p, next)}
+                        onSave={onSave}
+                        onTyped={onTyped}
+                      />
+                    </td>
+                    <td>{readMembers(image, kind, p).length}</td>
+                    {kind === ZONE_KIND && (
+                      <td>
+                        <input
+                          type="checkbox"
+                          aria-label={`${tr('anytone/d878uvii:lists.hidden')}, ${name}`}
+                          checked={isUsed(image, HIDDEN_ZONES, p)}
+                          onChange={(e) => onSave(setUsed(image, HIDDEN_ZONES, p, e.target.checked))}
+                        />
+                      </td>
+                    )}
+                    <td>{items.actions(i)}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {/* The ticks and the choices are of one list. */}
+      {place !== undefined && <Members key={place} image={image} loaded={loaded} kind={kind} lists={lists} place={place} name={names.get(place) ?? ''} onSave={onSave} />}
+    </div>
+  )
+}
+
+function Members({ image, loaded, kind, lists, place, name, onSave }: Omit<Props, 'onTyped'> & { place: number; name: string }) {
+  const [chosen, setChosen] = useState<readonly number[]>([])
+  const available = useMemo(() => readNames(image, kind.of), [image, kind])
+  const members = readMembers(image, kind, place)
+  const origin = originOf(image, lists, place)
+  const source = sourceOf(loaded, image)
+  /** The ones it was loaded with, or null for a new list. */
+  const before = isUsed(source, kind.table, origin) ? readMembers(source, kind, origin) : null
+  const labelOf = (member: number): string => `${member + 1} - ${available.get(member) ?? tr('value.none')}`
+  const set = (next: readonly number[]) => onSave(writeMembers(image, kind, place, next))
+  const items = useItems({
+    count: members.length,
+    label: (i) => labelOf(members[i] ?? -1),
+    onOrder: (order) => set(order.flatMap((i) => members.slice(i, i + 1))),
+    onRemove: (indexes) => set(members.filter((_, i) => !indexes.includes(i))),
+    clear: { text: tr('anytone/d878uvii:lists.clearMembersText'), onClear: members.length === 0 ? null : () => set([]) },
+    onRevert: before && before.join() !== members.join() ? () => set(before) : null,
+  })
+  const others = [...available.keys()].filter((member) => !members.includes(member))
+  // One that was added or removed elsewhere is not chosen any more.
+  const adding = chosen.filter((member) => others.includes(member))
+
+  return (
+    <>
+      <h3>{tr('anytone/d878uvii:lists.members', { name, count: members.length, max: kind.max })}</h3>
+      {kind === SCAN_KIND && (
+        <div className="fields">
+          {scanFields(readScanOptions(image, place), [...available.keys()].map((channel) => [channel, labelOf(channel)]), (options) =>
+            onSave(writeScanOptions(image, place, options)),
+          )}
+        </div>
+      )}
       <div className="toolbar">
         <label className="grow">
-          {tr('anytone/d878uvii:lists.list')}
-          <select value={place ?? ''} disabled={place === undefined} onChange={(e) => choose(Number(e.target.value))}>
-            {place === undefined && <option value="">{tr('value.none')}</option>}
-            {[...lists].map(([p, name]) => (
-              <option key={p} value={p}>{`${p + 1} - ${name}`}</option>
+          {tr('anytone/d878uvii:lists.available')}
+          <select multiple size={6} value={adding.map(String)} onChange={(e) => setChosen([...e.target.selectedOptions].map((option) => Number(option.value)))}>
+            {others.map((member) => (
+              <option key={member} value={member}>
+                {labelOf(member)}
+              </option>
             ))}
           </select>
+          <span className="hint">{tr('anytone/d878uvii:lists.pickHint')}</span>
         </label>
         <button
           type="button"
-          disabled={free === null}
+          disabled={adding.length === 0 || members.length + adding.length > kind.max}
           onClick={() => {
-            if (free !== null) {
-              onSave(addAt(image, table, free, tr('anytone/d878uvii:lists.newName', { number: free + 1 })))
-              choose(free)
-            }
+            set([...members, ...adding])
+            setChosen([])
           }}
         >
-          {tr('anytone/d878uvii:lists.add')}
+          {tr('anytone/d878uvii:lists.addMembers', { count: adding.length })}
         </button>
-        <button type="button" disabled={kept} title={kept ? tr('anytone/d878uvii:entries.inUse') : undefined} onClick={() => setAsked(true)}>
-          {tr('anytone/d878uvii:lists.remove')}
-        </button>
-        {kind === ZONE_KIND && (
-          <button type="button" disabled={lists.size === 0 || (lists.size === 1 && members.length === 0)} onClick={() => setClearing(true)}>
-            {tr('clear.button')}
-          </button>
-        )}
-        {changed && (
-          <button type="button" onClick={() => onSave(dropLost(copyAreas(image, loaded, kind.areas)))}>
-            {tr('channel.revert')}
-          </button>
-        )}
       </div>
-
-      {place !== undefined && (
-        <>
-          <div className="fields">
-            <label>
-              {tr('channel.name')}
-              <TextField
-                key={place}
-                label={tr('channel.name')}
-                value={lists.get(place) ?? ''}
-                character={nameCharacter}
-                max={NAME_LENGTH}
-                write={(name) => rename(image, table, place, name)}
-                onSave={onSave}
-                onTyped={onTyped}
-              />
-              <span className="hint">{tr('anytone/d878uvii:channel.nameHint', { max: NAME_LENGTH })}</span>
-            </label>
-            {kind === ZONE_KIND && (
-              <label className="check">
-                <input type="checkbox" checked={isUsed(image, HIDDEN_ZONES, place)} onChange={(e) => onSave(setUsed(image, HIDDEN_ZONES, place, e.target.checked))} />
-                {tr('anytone/d878uvii:lists.hidden')}
-              </label>
-            )}
-            {kind === SCAN_KIND &&
-              scanFields(readScanOptions(image, place), [...available.keys()].map((channel) => [channel, labelOf(channel)]), (options) =>
-                onSave(writeScanOptions(image, place, options)),
-              )}
-          </div>
-
-          <table className="channels">
-            <caption>{tr('anytone/d878uvii:lists.members', { count: members.length, max: kind.max })}</caption>
-            <tbody>
-              {members.map((member, i) => (
-                <tr key={`${member} ${i}`} {...drag.handle(i)} {...drag.target(i)}>
-                  <th scope="row">{i + 1}</th>
-                  <td className="name">{labelOf(member)}</td>
-                  <td>
-                    <span className="row-actions">
-                      {moveButtons(i, labelOf(member))}
-                      <button
-                        type="button"
-                        title={tr('anytone/d878uvii:lists.removeMember', { name: labelOf(member) })}
-                        aria-label={tr('anytone/d878uvii:lists.removeMember', { name: labelOf(member) })}
-                        onClick={() => setMembers(members.filter((_, at) => at !== i))}
-                      >
-                        ×
-                      </button>
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-
-          <div className="fields">
-            <label>
-              {tr('anytone/d878uvii:lists.available')}
-              <select
-                multiple
-                size={10}
-                value={picked.map(String)}
-                onChange={(e) => setPicked([...e.target.selectedOptions].map((option) => Number(option.value)))}
-              >
-                {[...available.keys()]
-                  .filter((member) => !members.includes(member))
-                  .map((member) => (
-                    <option key={member} value={member}>
-                      {labelOf(member)}
-                    </option>
-                  ))}
-              </select>
-              <span className="hint">{tr('anytone/d878uvii:lists.pickHint')}</span>
-            </label>
-          </div>
-          <button
-            type="button"
-            disabled={picked.length === 0 || members.length + picked.length > kind.max}
-            onClick={() => {
-              setMembers([...members, ...picked])
-              setPicked([])
-            }}
-          >
-            {tr('anytone/d878uvii:lists.addMembers', { count: picked.length })}
-          </button>
-        </>
+      {items.bar}
+      {members.length > 0 && (
+        <table className="channels">
+          <thead>
+            <tr>
+              {items.heading}
+              <th scope="col">{tr('anytone/d878uvii:lists.position')}</th>
+              <th scope="col">{tr('channel.name')}</th>
+              <th scope="col">{tr('channels.actions')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {members.map((member, i) => (
+              <tr key={`${member} ${i}`} {...items.row(i)}>
+                {items.pick(i)}
+                <th scope="row">{i + 1}</th>
+                <td className="name">{labelOf(member)}</td>
+                <td>{items.actions(i)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       )}
-
-      {clearing && (
-        <ConfirmDialog
-          title={tr('anytone/d878uvii:lists.clearZones')}
-          confirm={tr('clear.confirm')}
-          cancel={tr('channel.cancel')}
-          onConfirm={() => {
-            setClearing(false)
-            choose(undefined)
-            onSave(dropLost(clearZones(image, tr('anytone/d878uvii:lists.newName', { number: 1 }))))
-          }}
-          onCancel={() => setClearing(false)}
-        >
-          <p>{tr('anytone/d878uvii:lists.clearZonesText')}</p>
-        </ConfirmDialog>
-      )}
-
-      {asked && place !== undefined && (
-        <ConfirmDialog
-          title={tr('anytone/d878uvii:lists.removeTitle', { name: lists.get(place) ?? '' })}
-          confirm={tr('anytone/d878uvii:lists.removeConfirm')}
-          cancel={tr('channel.cancel')}
-          onConfirm={() => {
-            setAsked(false)
-            choose(undefined)
-            const next = removeAt(image, table, place)
-            onSave(dropLost(kind === ZONE_KIND ? setUsed(next, HIDDEN_ZONES, place, false) : next))
-          }}
-          onCancel={() => setAsked(false)}
-        >
-          <p>{tr('anytone/d878uvii:lists.removeText')}</p>
-        </ConfirmDialog>
-      )}
-    </div>
+    </>
   )
 }
 

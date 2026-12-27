@@ -134,7 +134,40 @@
     "mode": "Modo",
     "enabled": "{{channel}} attivo",
     "changed": "modificato",
-    "actions": "Azioni"
+    "actions": "Azioni",
+    "add": "Aggiungi canale…",
+    "clearText": "Tutti i canali di questa scheda vengono eliminati, anche quelli disattivati. Le altre schede restano come sono.",
+    "switchOn": "Attiva",
+    "switchOff": "Disattiva",
+    "empty": "Qui non c'è nessun canale"
+  },
+  "items": {
+    "pickAll": "Seleziona tutte le righe",
+    "pick": "Seleziona {{item}}",
+    "picked_one": "{{count}} selezionato",
+    "picked_other": "{{count}} selezionati",
+    "selected": "Elementi selezionati",
+    "drag": "Trascina per spostare",
+    "up": "Sposta su",
+    "down": "Sposta giù",
+    "remove": "Rimuovi",
+    "removeItem": "Rimuovi {{item}}",
+    "removeOneTitle": "Rimuovere {{item}}?",
+    "removeTitle_one": "Rimuovere {{count}} elemento?",
+    "removeTitle_other": "Rimuovere {{count}} elementi?",
+    "atLeast_one": "Ne deve restare almeno {{count}}",
+    "atLeast_other": "Ne devono restare almeno {{count}}",
+    "revert": "Annulla tutte le modifiche…",
+    "revertTitle": "Annullare tutte le modifiche?",
+    "revertText": "Tutto ciò che è in questa tabella torna com'era quando è stato caricato: le tue modifiche e ciò che hai aggiunto vanno persi.",
+    "revertConfirm": "Annulla le modifiche",
+    "clear": "Elimina tutto…",
+    "clearTitle": "Eliminare tutti gli elementi?",
+    "clearConfirm": "Elimina tutto"
+  },
+  "move": {
+    "up": "Sposta {{item}} in su",
+    "down": "Sposta {{item}} in giù"
   },
   "channel": {
     "enabled": "Attivo",
@@ -156,15 +189,6 @@
     "revert": "Ripristina come caricato",
     "cancel": "Annulla",
     "save": "Salva"
-  },
-  "clear": {
-    "button": "Cancella tutto…",
-    "confirm": "Cancella tutto",
-    "channels": "Cancellare tutti i canali?"
-  },
-  "move": {
-    "up": "Sposta {{item}} in su",
-    "down": "Sposta {{item}} in giù"
   },
   "settings": {
     "revert": "Ripristina le impostazioni caricate",
@@ -457,7 +481,8 @@
     },
     "simpleHint": "La radio riceve solo l'ID e il nominativo, e non mostra i nomi. Il file CSV conserva tutto ciò che c'è in questa lista.",
     "dmrId": "ID DMR",
-    "remove": "Rimuovi"
+    "remove": "Rimuovi",
+    "clearText": "Tutti gli ID vengono rimossi da questa lista. Il file che hai aperto, e la lista nella radio finché non scrivi questa, non cambiano."
   },
   "picture": {
     "import": "Importa immagine…",
