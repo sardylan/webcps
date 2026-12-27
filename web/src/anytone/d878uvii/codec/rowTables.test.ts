@@ -79,15 +79,22 @@ describe('the small tables', () => {
   })
 })
 
+describe('the 5-tone codes of the radio', () => {
+  it('have a digit in each byte, but two when sent at the start or the end', () => {
+    expect(at(must(write(tables.FIVE_TONE_OWN, 0, 1, '1A3')), 0x24c1023, 5)).toEqual([3, 0, 1, 10, 3])
+    expect(at(must(write(tables.FIVE_TONE_OWN, 1, 1, '1A3')), 0x24c1042, 5)).toEqual([3, 0, 0x1a, 0x30, 0])
+  })
+})
+
 describe('the encryption keys', () => {
-  it('are read, and written at the end of their field', () => {
+  it('are read, and written at the start of their field', () => {
     expect(values(tables.AES_KEYS, 1)).toEqual(['0102030405060708090A0B0C0D0E0F10'])
     expect(values(tables.ARC4_KEYS, 0)).toEqual(['ABCDEF0123'])
     expect(tables.BASIC_KEYS.used(image)).toEqual([1])
     expect(values(tables.BASIC_KEYS, 1)).toEqual(['0002', '1234'])
     const long = must(write(tables.AES_KEYS, 1, 0, 'F'.repeat(64)))
     expect(at(long, 0x24c4040, 36)).toEqual([2, ...new Array<number>(32).fill(255), 0, 64, 0])
-    expect(at(must(write(tables.AES_KEYS, 1, 0, '0A'.repeat(16), long)), 0x24c4040, 36)).toEqual([2, ...new Array<number>(16).fill(0), ...new Array<number>(16).fill(10), 0, 32, 0])
+    expect(at(must(write(tables.AES_KEYS, 1, 0, '0A'.repeat(16), long)), 0x24c4040, 36)).toEqual([2, ...new Array<number>(16).fill(10), ...new Array<number>(16).fill(0), 0, 32, 0])
     expect(at(must(write(tables.BASIC_KEYS, 1, 1, 'BEEF')), 0x24c1838, 2)).toEqual([0xbe, 0xef])
   })
 
