@@ -5,6 +5,7 @@ import { browserSerialSupport } from '../../../serial/support'
 import { ConfirmDialog } from '../../../ui/ConfirmDialog'
 import { downloadFile } from '../../../ui/download'
 import { filteredInput, fitText } from '../../../ui/fields'
+import { useItems } from '../../../ui/items'
 import type { CableGuide } from '../../../ui/model'
 import { RadioDialog, type RadioDirection } from '../../../ui/RadioDialog'
 import {
@@ -125,8 +126,10 @@ export function RadioIdsPage() {
   const [list, setList] = useState<readonly RadioId[]>([])
   /** How the radio keeps the list: as it was read, or as it will be written. */
   const [kind, setKind] = useState<ListKind>('full')
-  /** The list has changes that are neither in a file nor in the radio. */
-  const [unsaved, setUnsaved] = useState(false)
+  /** The list as it was opened or read, and as it was last in a file or in the radio. */
+  const [loaded, setLoaded] = useState(list)
+  const [saved, setSaved] = useState(list)
+  const unsaved = list !== saved
   const [radio, setRadio] = useState<RadioDirection | null>(null)
   const serial = useMemo(() => browserSerialSupport(), [])
   const [typedSearch, setSearch] = useState('')
@@ -150,14 +153,14 @@ export function RadioIdsPage() {
   }
   const change = (next: readonly RadioId[]) => {
     setList(next)
-    setUnsaved(true)
     setNotice(null)
   }
 
   /** Shows another list, from a file or from the radio. */
   const show = (next: readonly RadioId[], text: Message) => {
     setList(next)
-    setUnsaved(false)
+    setLoaded(next)
+    setSaved(next)
     clearFilter()
     setNotice({ error: false, text })
   }
@@ -179,7 +182,7 @@ export function RadioIdsPage() {
   }
   const exportFile = () => {
     downloadFile(FILE_NAME, radioIdsFile(list))
-    setUnsaved(false)
+    setSaved(list)
   }
   /** Keeps or removes the entries found, once the user confirms. */
   const askBulk = (keeping: boolean) => {
@@ -188,13 +191,43 @@ export function RadioIdsPage() {
     setAsked({
       title: tr(keeping ? 'radioddity/gd88:ids.keepTitle' : 'radioddity/gd88:ids.removeTitle', { count: found.length }),
       text: tr('radioddity/gd88:ids.bulkText', { removed: list.length - next.length, left: next.length }),
-      confirm: tr(keeping ? 'radioddity/gd88:ids.keep' : 'radioddity/gd88:zones.remove'),
+      confirm: tr(keeping ? 'radioddity/gd88:ids.keep' : 'items.remove'),
       go: () => {
         change(next)
         clearFilter()
       },
     })
   }
+
+  const rows = found.slice(current * PAGE, (current + 1) * PAGE)
+  // The radio needs the list sorted by ID, so its order is not free.
+  const items = useItems({
+    count: rows.length,
+    scope: [current, search, ...chosen, ...rows.map((entry) => entry.dmrId)].join(),
+    label: (i) => String(rows[i]?.dmrId ?? ''),
+    onRemove: (indexes) => {
+      const gone = new Set(indexes.map((i) => rows[i]))
+      change(list.filter((entry) => !gone.has(entry)))
+    },
+    add: { label: tr('radioddity/gd88:ids.add'), onAdd: () => setEditing('new') },
+    clear: {
+      text: tr('radioddity/gd88:ids.clearText'),
+      onClear:
+        list.length === 0
+          ? null
+          : () => {
+              change([])
+              clearFilter()
+            },
+    },
+    onRevert:
+      list === loaded
+        ? null
+        : () => {
+            change(loaded)
+            clearFilter()
+          },
+  })
 
   return (
     <PartPage
@@ -227,9 +260,6 @@ export function RadioIdsPage() {
         )}
 
         <div className="toolbar">
-          <button type="button" onClick={() => setEditing('new')}>
-            {tr('radioddity/gd88:ids.add')}
-          </button>
           <p className="count-line">
             {tr('radioddity/gd88:ids.total', { count: list.length })}
             {unsaved && ` · ${tr('radioddity/gd88:ids.unsaved')}`}
@@ -255,6 +285,7 @@ export function RadioIdsPage() {
           </p>
         )}
 
+        {items.bar}
         {list.length > 0 && (
           <>
             <div className="toolbar">
@@ -305,6 +336,7 @@ export function RadioIdsPage() {
             <table className="channels">
               <thead>
                 <tr>
+                  {items.heading}
                   <th scope="col">{tr('radioddity/gd88:contacts.dmrId')}</th>
                   {TEXT_FIELDS.map((field) => (
                     <th key={field} scope="col">
@@ -315,8 +347,9 @@ export function RadioIdsPage() {
                 </tr>
               </thead>
               <tbody>
-                {found.slice(current * PAGE, (current + 1) * PAGE).map((entry) => (
+                {rows.map((entry, i) => (
                   <tr key={entry.dmrId}>
+                    {items.pick(i)}
                     <th scope="row">
                       <button type="button" className="link" title={tr('radioddity/gd88:ids.edit', { id: entry.dmrId })} onClick={() => setEditing(entry)}>
                         {entry.dmrId}
@@ -326,16 +359,7 @@ export function RadioIdsPage() {
                       <td key={field}>{entry[field]}</td>
                     ))}
                     <td>
-                      <span className="row-actions">
-                        <button
-                          type="button"
-                          title={tr('radioddity/gd88:ids.removeOne', { id: entry.dmrId })}
-                          aria-label={tr('radioddity/gd88:ids.removeOne', { id: entry.dmrId })}
-                          onClick={() => change(list.filter((other) => other !== entry))}
-                        >
-                          ×
-                        </button>
-                      </span>
+                      {items.actions(i)}
                     </td>
                   </tr>
                 ))}
@@ -381,7 +405,7 @@ export function RadioIdsPage() {
             write: (port, options) => writeRadioIds(port, list, kind, options),
           }}
           onWritten={() => {
-            setUnsaved(false)
+            setSaved(list)
             setNotice({ error: false, text: message('radioddity/gd88:ids.written') })
             setRadio(null)
           }}

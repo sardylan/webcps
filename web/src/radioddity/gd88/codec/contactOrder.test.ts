@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { addChannel, moveChannel, renumbered, restoreZones } from './arrange'
+import { addChannel, arrangeChannels, channelTotal, renumbered, restoreZones } from './arrange'
 import { isChanged, readChannel, readChannels, restoreChannel, writeChannel } from './channel'
 import { contactsChanged, readContact, readContacts, writeContact } from './contact'
-import { orderContacts, restoreAllContacts } from './contactOrder'
-import { loadImage, type Gd88Image } from './image'
-import { listsChanged, readList, restoreLists, RX_GROUPS, writeList } from './lists'
+import { arrangeContacts, MAX_CONTACTS, restoreAllContacts } from './contactOrder'
+import { contactCount, loadImage, zonesOffset, type Gd88Image } from './image'
+import { restoreLists } from './listOrder'
+import { listsChanged, readList, RX_GROUPS, writeList } from './lists'
 import { sampleBytes } from './sample.test-helper'
 import { readZones } from './zone'
 
@@ -26,7 +27,7 @@ const calls = (image: Gd88Image) => {
     readList(image, RX_GROUPS, 2).members.map(name),
   ]
 }
-const image = orderContacts(loaded, [3, 1, 2])
+const image = arrangeContacts(loaded, [3, 1, 2])
 
 describe('the order of the contacts', () => {
   it('changes, and channels and RX groups keep their contacts', () => {
@@ -39,7 +40,7 @@ describe('the order of the contacts', () => {
   })
 
   it('is as loaded once moved back or restored', () => {
-    expect(orderContacts(image, [2, 3, 1]).bytes).toEqual(loaded.bytes)
+    expect(arrangeContacts(image, [2, 3, 1]).bytes).toEqual(loaded.bytes)
     const edited = value(writeContact(image, { ...readContact(image, 1), name: 'Other' }))
     expect(contactsChanged(loaded, edited)).toBe(true)
     expect(restoreAllContacts(edited, loaded).bytes).toEqual(loaded.bytes)
@@ -57,16 +58,44 @@ describe('the order of the contacts', () => {
   })
 
   it('goes with moved and new channels', () => {
-    const both = addChannel(orderContacts(moveChannel(image, 0, 1, 0), [2, 3, 1]), 0)
+    const both = addChannel(arrangeContacts(arrangeChannels(image, 0, [1, 0]), [2, 3, 1]), 0)
     expect(readContacts(both)).toEqual(readContacts(loaded))
     expect(restoreAllContacts(restoreZones(both, loaded), loaded).bytes).toEqual(loaded.bytes)
-    const zonesOnly = restoreZones(moveChannel(image, 0, 1, 0), loaded)
+    const zonesOnly = restoreZones(arrangeChannels(image, 0, [1, 0]), loaded)
     expect(calls(zonesOnly)).toEqual(calls(loaded))
   })
 
-  it('has every contact once', () => {
-    expect(() => orderContacts(loaded, [1, 2])).toThrow(RangeError)
-    expect(() => orderContacts(loaded, [1, 1, 2])).toThrow(RangeError)
-    expect(() => orderContacts(loaded, [1, 2, 4])).toThrow(RangeError)
+  it('removes contacts, also from channels and RX groups', () => {
+    const fewer = arrangeContacts(loaded, [2, 3])
+    expect(readContacts(fewer).map((c) => [c.id, c.name])).toEqual([[1, 'N0CALL'], [2, 'All']])
+    expect(readList(fewer, RX_GROUPS, 2).members).toEqual([2, 9])
+    expect(readChannel(loaded, 0, 1).contactId).toBe(1)
+    expect([readChannel(fewer, 0, 1).contactId, readChannel(fewer, 1, 0).contactId]).toEqual([0, 1])
+    expect(contactsChanged(loaded, fewer)).toBe(true)
+    const back = restoreAllContacts(fewer, loaded)
+    expect(readContacts(back)).toEqual(readContacts(loaded))
+    expect([readChannel(back, 0, 1).contactId, readChannel(back, 1, 0).contactId]).toEqual([0, 2])
+  })
+
+  it('adds contacts, and moves the zones when they need another page', () => {
+    const more = arrangeContacts(loaded, [1, null, 2, 3])
+    expect(readContact(more, 2)).toEqual({ id: 2, typeCode: 4, name: 'TG 4', dmrId: 1 })
+    expect(calls(more)).toEqual(calls(loaded))
+    const plain = value(writeList(loaded, RX_GROUPS, 2, { name: 'Group two', members: [3, 1] }))
+    // 1 KiB holds 64 contacts, and the zones start in the middle of a page.
+    const many = arrangeContacts(plain, [3, 1, 2, ...Array.from({ length: 62 }, () => null)])
+    expect(zonesOffset(many) - zonesOffset(plain)).toBe(2_048)
+    expect(many.bytes.length - plain.bytes.length).toBe(2_048)
+    const opened = value(loadImage('radio.bin', many.bytes))
+    expect([contactCount(opened), channelTotal(opened)]).toEqual([65, 3])
+    expect(calls(opened)).toEqual(calls(plain))
+    expect(isChanged(renumbered(plain, many), many, 0, 1)).toBe(false)
+    expect(restoreAllContacts(many, plain).bytes).toEqual(plain.bytes)
+  })
+
+  it('has contacts once each, at least one and as many as the radio holds', () => {
+    for (const order of [[], [1, 1, 2], [1, 2, 4], Array.from({ length: MAX_CONTACTS + 1 }, () => null)]) {
+      expect(() => arrangeContacts(loaded, order)).toThrow(RangeError)
+    }
   })
 })

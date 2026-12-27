@@ -22,3 +22,12 @@ export const checkName = (name: string, stored?: string): Message | null =>
       : /^[ -~]*$/.test(name)
         ? null
         : message('radioddity/gd88:error.nameCharacter')
+
+/** "Zone 3": the first number, from the next place on, that no other one has. */
+export const freeName = (prefix: string, names: readonly string[]): string => {
+  let number = names.length + 1
+  while (names.includes(`${prefix} ${number}`)) {
+    number++
+  }
+  return `${prefix} ${number}`
+}

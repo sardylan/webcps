@@ -1,5 +1,6 @@
 // The FT-70D in the shared editor: its codec, channel dialog, settings panel and cable.
 
+import { groupOf, orderChannels, removeChannels, restoreChannels } from '../codec/arrange'
 import { isChanged, listOf, readChannels, restoreChannel, setEnabled, slotLabel, type Channel } from '../codec/channel'
 import {
   ft70dFile,
@@ -101,7 +102,7 @@ const view = (c: Channel): ChannelView =>
         step: textOf(formatStep(c.stepCode)),
         mode: modeText(c),
       }
-    : { slot: c.slot, used: c.used, name: '', rxHz: 0, shift: '', squelch: '', power: '', skip: '', step: '', mode: '' }
+    : { slot: c.slot, used: c.used, empty: !c.used, name: '', rxHz: 0, shift: '', squelch: '', power: '', skip: '', step: '', mode: '' }
 
 export const ft70d: RadioModel<Ft70Image> = {
   device: FT70D,
@@ -156,6 +157,7 @@ export const ft70d: RadioModel<Ft70Image> = {
   isChanged,
   setEnabled,
   restoreChannel,
+  arrange: { groupOf, order: orderChannels, remove: removeChannels, restore: restoreChannels },
   ChannelDialog,
 
   panels: [
