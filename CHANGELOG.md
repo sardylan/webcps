@@ -6,6 +6,8 @@ What changes for the users of WebCPS, newest version first. Versions follow
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-27
+
 ### Added
 
 - Every table of items (channels, zones, contacts, lists and their members) now has the same controls: add, remove, checkboxes to act on several items at once, moving with buttons or by dragging, revert all changes and delete all. The last two always ask for confirmation. The list of all radio IDs has them too, except moving, because the radio needs it sorted.
